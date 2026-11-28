@@ -9,6 +9,7 @@ import '../../../app/router.dart';
 import '../../../app/theme.dart';
 import '../../../domain/entities/entities.dart';
 import '../../providers.dart';
+import '../../widgets/app_logo.dart';
 import '../../widgets/category_badge.dart';
 import '../../widgets/money_text.dart';
 import '../../widgets/state_views.dart';
@@ -57,7 +58,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Taka Tracker'),
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppLogo(size: 28, borderRadius: 8),
+            SizedBox(width: 10),
+            Text('Taka Tracker'),
+          ],
+        ),
         actions: [
           IconButton(
             icon: Icon(privacy

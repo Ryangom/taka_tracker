@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:taka_tracker/data/security/app_lock_service.dart';
 import 'package:taka_tracker/presentation/widgets/app_lock_gate.dart';
+import 'package:taka_tracker/presentation/widgets/app_logo.dart';
 
 class _InMemoryPinStorage implements PinStorage {
   final Map<String, String> data = <String, String>{};
@@ -170,7 +171,7 @@ void main() {
 
       expect(find.text('Protected Vault'), findsNothing);
       expect(find.text('Unlock Taka Tracker'), findsOneWidget);
-      expect(find.text('৳'), findsOneWidget);
+      expect(find.byType(AppLogo), findsOneWidget);
 
       // Enter wrong PIN 9999.
       await tapDigits(tester, '9999');

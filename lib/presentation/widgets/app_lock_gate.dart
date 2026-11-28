@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
 import '../../data/security/app_lock_service.dart';
+import 'app_logo.dart';
 
 /// Wraps the app and gates access behind a 4-digit PIN / biometric lock screen
 /// when [enabled] is `true`.
@@ -198,27 +199,10 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white.withValues(alpha: 0.14),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.35),
-                          width: 1.5,
-                        ),
-                      ),
-                      alignment: Alignment.center,
-                      child: const Text(
-                        '৳',
-                        style: TextStyle(
-                          fontSize: 34,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                          height: 1.0,
-                        ),
-                      ),
+                    const AppLogo(
+                      size: 76,
+                      showShadow: true,
+                      borderColor: Color(0x59FFFFFF),
                     ),
                     const SizedBox(height: 14),
                     const Text(

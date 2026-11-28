@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../app/theme.dart';
 import '../../providers.dart';
+import '../../widgets/app_logo.dart';
 import '../../widgets/state_views.dart';
 
 /// More screen — account info, Finance navigation, Sync & Data tools, and
@@ -194,6 +195,24 @@ class MoreScreen extends ConsumerWidget {
           _DestinationGroup(items: syncAndDataDestinations),
           const SectionHeader(title: 'Security & Preferences'),
           _DestinationGroup(items: securityDestinations),
+          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const AppLogo(size: 28, borderRadius: 7),
+                const SizedBox(width: 10),
+                Text(
+                  'Taka Tracker • Personal Finance (BDT)',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
         ],
       ),
     );

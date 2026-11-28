@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taka_tracker/presentation/providers.dart';
+import 'package:taka_tracker/presentation/widgets/app_bottom_sheet.dart';
 import 'package:taka_tracker/presentation/widgets/money_text.dart';
 import 'package:taka_tracker/presentation/widgets/month_selector_bar.dart';
 
@@ -94,6 +95,47 @@ void main() {
       await tester.tap(find.byIcon(Icons.chevron_left_rounded));
       await tester.pumpAndSettle();
       expect(picked, DateTime(2026, 12, 1));
+    });
+  });
+
+  group('showAppBottomSheet', () {
+    testWidgets('shifts sheet content above the on-screen keyboard',
+        (tester) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (ctx) => ElevatedButton(
+                onPressed: () => showAppBottomSheet<void>(
+                  context: ctx,
+                  builder: (_) => const SizedBox(
+                    height: 200,
+                    child: Center(child: Text('Sheet Save')),
+                  ),
+                ),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      final bottomBefore = tester.getBottomLeft(find.text('Sheet Save')).dy;
+
+      // Simulate a 300px software keyboard appearing.
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+
+      final bottomAfter = tester.getBottomLeft(find.text('Sheet Save')).dy;
+      expect(bottomAfter, lessThanOrEqualTo(500));
+      expect(bottomBefore - bottomAfter, closeTo(300, 1));
     });
   });
 }

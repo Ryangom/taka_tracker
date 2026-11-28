@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/router.dart';
 import '../../../domain/entities/entities.dart';
 import '../../providers.dart';
+import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/category_badge.dart';
 import '../../widgets/money_text.dart';
 import '../../widgets/month_selector_bar.dart';
@@ -505,9 +506,8 @@ class _TxnRow extends ConsumerWidget {
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
         onTap: () => unawaited(
-          showModalBottomSheet<void>(
+          showAppBottomSheet<void>(
             context: context,
-            isScrollControlled: true,
             builder: (_) => TransactionDetailSheet(txn: txn),
           ),
         ),

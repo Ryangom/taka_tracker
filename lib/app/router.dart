@@ -26,6 +26,7 @@ import '../presentation/screens/recurring/recurring_screen.dart';
 import '../presentation/screens/reports/reports_screen.dart';
 import '../presentation/screens/savings/savings_screen.dart';
 import '../presentation/screens/transactions/transactions_screen.dart';
+import '../presentation/widgets/app_bottom_sheet.dart';
 import '../presentation/widgets/scaffold_with_nav.dart';
 
 class _AuthRefreshListenable extends ChangeNotifier {
@@ -170,19 +171,8 @@ Future<void> showQuickAdd(
   QuickAddPrefill? prefill,
   TxnView? editing,
 }) {
-  return showModalBottomSheet<void>(
+  return showAppBottomSheet<void>(
     context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: Theme.of(context).colorScheme.surface,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
-    builder: (ctx) => Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(ctx).viewInsets.bottom,
-      ),
-      child: QuickAddSheet(initial: prefill, editing: editing),
-    ),
+    builder: (_) => QuickAddSheet(initial: prefill, editing: editing),
   );
 }

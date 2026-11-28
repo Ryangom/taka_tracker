@@ -7,6 +7,7 @@ import '../../../app/theme.dart';
 import '../../../domain/calculators/recurring_calculator.dart';
 import '../../../domain/entities/entities.dart';
 import '../../providers.dart';
+import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/money_text.dart';
 import '../../widgets/state_views.dart';
 import 'recurring_form_sheet.dart';
@@ -21,9 +22,8 @@ class RecurringScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Recurring')),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => showModalBottomSheet<void>(
+        onPressed: () => showAppBottomSheet<void>(
           context: context,
-          isScrollControlled: true,
           builder: (_) => const RecurringFormSheet(),
         ),
         icon: const Icon(Icons.add_rounded),
@@ -96,9 +96,8 @@ class _RuleRow extends ConsumerWidget {
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: InkWell(
-        onTap: () => showModalBottomSheet<void>(
+        onTap: () => showAppBottomSheet<void>(
           context: context,
-          isScrollControlled: true,
           builder: (_) => RecurringFormSheet(editing: rule),
         ),
         child: ListTile(

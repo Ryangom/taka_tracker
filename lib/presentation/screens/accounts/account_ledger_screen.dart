@@ -6,6 +6,7 @@ import '../../../domain/calculators/amount_parser.dart';
 import '../../../domain/calculators/money_format.dart';
 import '../../../domain/entities/entities.dart';
 import '../../providers.dart';
+import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/category_badge.dart';
 import '../../widgets/money_text.dart';
 import '../../widgets/state_views.dart';
@@ -48,9 +49,8 @@ class AccountLedgerScreen extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.edit_outlined),
             tooltip: 'Edit account',
-            onPressed: () => showModalBottomSheet<void>(
+            onPressed: () => showAppBottomSheet<void>(
               context: context,
-              isScrollControlled: true,
               builder: (_) => AccountFormSheet(editing: acc),
             ),
           ),

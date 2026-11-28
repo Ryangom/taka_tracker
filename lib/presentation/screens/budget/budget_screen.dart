@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme.dart';
 import '../../providers.dart';
+import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/money_text.dart';
 import '../../widgets/month_selector_bar.dart';
 import '../../widgets/state_views.dart';
@@ -20,9 +21,8 @@ class BudgetScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Budget')),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => showModalBottomSheet<void>(
+        onPressed: () => showAppBottomSheet<void>(
           context: context,
-          isScrollControlled: true,
           builder: (_) => const BudgetFormSheet(),
         ),
         icon: const Icon(Icons.add_rounded),
@@ -163,9 +163,8 @@ class _BudgetRow extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: InkWell(
-        onTap: () => showModalBottomSheet<void>(
+        onTap: () => showAppBottomSheet<void>(
           context: context,
-          isScrollControlled: true,
           builder: (_) => BudgetFormSheet(editing: item.line),
         ),
         child: Padding(

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../domain/entities/entities.dart';
 import '../../providers.dart';
+import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/category_badge.dart';
 import '../../widgets/state_views.dart';
 import 'category_form_sheet.dart';
@@ -17,9 +18,8 @@ class CategoriesScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Categories')),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => showModalBottomSheet<void>(
+        onPressed: () => showAppBottomSheet<void>(
           context: context,
-          isScrollControlled: true,
           builder: (_) => const CategoryFormSheet(),
         ),
         icon: const Icon(Icons.add_rounded),
@@ -54,9 +54,8 @@ class CategoriesScreen extends ConsumerWidget {
                       c.isSystem ? 'System' : 'Custom',
                     ),
                     trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => showModalBottomSheet<void>(
+                    onTap: () => showAppBottomSheet<void>(
                       context: context,
-                      isScrollControlled: true,
                       builder: (_) => CategoryFormSheet(editing: c),
                     ),
                   ),

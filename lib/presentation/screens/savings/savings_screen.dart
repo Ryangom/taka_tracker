@@ -6,6 +6,7 @@ import '../../../app/theme.dart';
 import '../../../domain/calculators/savings_calculator.dart';
 import '../../../domain/entities/entities.dart';
 import '../../providers.dart';
+import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/money_text.dart';
 import '../../widgets/state_views.dart';
 import '../quick_add/quick_add_sheet.dart';
@@ -21,9 +22,8 @@ class SavingsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Savings Goals')),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => showModalBottomSheet<void>(
+        onPressed: () => showAppBottomSheet<void>(
           context: context,
-          isScrollControlled: true,
           builder: (_) => const SavingsFormSheet(),
         ),
         icon: const Icon(Icons.add_rounded),
@@ -83,9 +83,8 @@ class _GoalCard extends ConsumerWidget {
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       child: InkWell(
-        onTap: () => showModalBottomSheet<void>(
+        onTap: () => showAppBottomSheet<void>(
           context: context,
-          isScrollControlled: true,
           builder: (_) => SavingsFormSheet(editing: goal),
         ),
         child: Padding(

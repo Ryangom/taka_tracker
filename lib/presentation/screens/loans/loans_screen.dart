@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme.dart';
 import '../../providers.dart';
+import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/money_text.dart';
 import '../../widgets/state_views.dart';
 import '../../widgets/status_badge.dart';
@@ -20,9 +21,8 @@ class LoansScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Loans & EMIs')),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => showModalBottomSheet<void>(
+        onPressed: () => showAppBottomSheet<void>(
           context: context,
-          isScrollControlled: true,
           builder: (_) => const LoanFormSheet(),
         ),
         icon: const Icon(Icons.add_rounded),
@@ -94,9 +94,8 @@ class _LoanCard extends ConsumerWidget {
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       child: InkWell(
-        onTap: () => showModalBottomSheet<void>(
+        onTap: () => showAppBottomSheet<void>(
           context: context,
-          isScrollControlled: true,
           builder: (_) => LoanFormSheet(editing: progress.loan),
         ),
         child: Padding(

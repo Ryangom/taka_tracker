@@ -8,6 +8,7 @@ import '../../../app/theme.dart';
 import '../../../domain/calculators/account_calculator.dart';
 import '../../../domain/entities/entities.dart';
 import '../../providers.dart';
+import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/money_text.dart';
 import '../../widgets/state_views.dart';
 import '../../widgets/status_badge.dart';
@@ -25,9 +26,8 @@ class AccountsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Accounts')),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => showModalBottomSheet<void>(
+        onPressed: () => showAppBottomSheet<void>(
           context: context,
-          isScrollControlled: true,
           builder: (_) => const AccountFormSheet(),
         ),
         icon: const Icon(Icons.add_rounded),

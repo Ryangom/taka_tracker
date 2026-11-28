@@ -194,4 +194,34 @@ void main() {
     expect(find.text('Cash Wallet'), findsOneWidget);
     expect(find.text('History (2)'), findsOneWidget);
   });
+
+  testWidgets(
+      'Add Account sheet lifts Opening Balance field above the keyboard',
+      (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final db = await _seededDb();
+    addTearDown(db.close);
+    await tester.pumpWidget(_wrap(db));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FloatingActionButton, 'Add'));
+    await tester.pumpAndSettle();
+
+    final openingField = find.widgetWithText(TextField, 'Opening Balance');
+    expect(openingField, findsOneWidget);
+
+    await tester.tap(openingField);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+    await tester.pumpAndSettle();
+
+    // Keyboard occupies y = 480..800; Opening Balance & Save must sit above y = 480.
+    expect(tester.getBottomLeft(openingField).dy, lessThanOrEqualTo(480));
+    expect(
+      tester.getBottomLeft(find.widgetWithText(FilledButton, 'Save')).dy,
+      lessThanOrEqualTo(480),
+    );
+  });
 }

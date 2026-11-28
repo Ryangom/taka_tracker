@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../widgets/app_bottom_sheet.dart';
 import '../budget/budget_form_sheet.dart';
 import '../budget/budget_screen.dart';
 import '../loans/loan_form_sheet.dart';
@@ -56,13 +57,9 @@ class _PlanScreenState extends State<PlanScreen>
       _ => const BudgetFormSheet(),
     };
     unawaited(
-      showModalBottomSheet<void>(
+      showAppBottomSheet<void>(
         context: context,
-        isScrollControlled: true,
-        builder: (ctx) => Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
-          child: sheet,
-        ),
+        builder: (_) => sheet,
       ),
     );
   }

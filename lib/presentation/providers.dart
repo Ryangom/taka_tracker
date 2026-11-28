@@ -1,12 +1,16 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/database/database.dart';
+import '../data/notifications/reminder_notification_service.dart';
 import '../data/onesync/sync_merger.dart';
+import '../data/security/app_lock_service.dart';
 import '../data/supabase/auth_service.dart';
 import '../data/supabase/supabase_sync_service.dart';
+import '../data/supabase/sync_scheduler.dart';
 import '../domain/calculators/account_calculator.dart';
 import '../domain/calculators/budget_calculator.dart';
 import '../domain/calculators/dashboard_calculator.dart';
@@ -45,28 +49,133 @@ final databaseProvider = Provider<AppDatabase>((ref) {
   return db;
 });
 
-/// Mutable privacy-mode state. Toggling this masks every [MoneyText].
+/// Reactive key-value map of all local app settings.
+final settingsMapProvider = StreamProvider<Map<String, String>>((ref) async* {
+  final db = ref.watch(databaseProvider);
+  await for (final map in db.settingsDao.watchAll()) {
+    yield map;
+  }
+});
+
+/// Reactive [ThemeMode] backed by the `'themeMode'` setting.
+final themeModeProvider = Provider<ThemeMode>((ref) {
+  final value = ref.watch(settingsMapProvider).asData?.value['themeMode'];
+  switch (value) {
+    case 'light':
+      return ThemeMode.light;
+    case 'dark':
+      return ThemeMode.dark;
+    default:
+      return ThemeMode.system;
+  }
+});
+
+/// Active UI locale language code (`'en'` or `'bn'`), defaulting to `'en'`.
+final localeCodeProvider = Provider<String>((ref) {
+  return ref.watch(settingsMapProvider).asData?.value['localeCode'] ?? 'en';
+});
+
+/// Whether background auto-sync is enabled (defaults to `true`).
+final autoSyncEnabledProvider = Provider<bool>((ref) {
+  final value =
+      ref.watch(settingsMapProvider).asData?.value['autoSyncEnabled'];
+  if (value == null) return true;
+  return value == '1' || value == 'true';
+});
+
+/// Device-local PIN & biometric lock service.
+final appLockServiceProvider = Provider<AppLockService>((ref) {
+  return AppLockService();
+});
+
+/// Local notification service for upcoming EMI and credit card bill reminders.
+final reminderNotificationServiceProvider =
+    Provider<ReminderNotificationService>((ref) {
+  return ReminderNotificationService();
+});
+
+/// Upcoming EMI and credit card reminders computed from local state.
+final scheduledRemindersProvider =
+    FutureProvider.autoDispose<List<ScheduledReminder>>((ref) async {
+  final loans = await ref.watch(loanViewsProvider.future);
+  final accounts = await ref.watch(accountViewsProvider.future);
+  final txns = await ref.watch(txnViewsProvider.future);
+  final settings = await ref.watch(appSettingsProvider.future);
+  final grouping = ref.watch(numberGroupingProvider);
+  return ReminderPlan.compute(
+    loans: loans,
+    accounts: accounts,
+    txns: txns,
+    trackingStart: settings.trackingStartDate,
+    leadDays: settings.emiReminderLeadDays,
+    now: DateTime.now(),
+    grouping: grouping,
+  );
+});
+
+/// Whether App Lock is currently enabled on this device.
+final appLockEnabledProvider = Provider<bool>((ref) {
+  return ref.watch(settingsMapProvider).asData?.value['appLockEnabled'] == '1';
+});
+
+/// Mutable privacy-mode state. Toggling this masks every [MoneyText] and
+/// persists the preference to [SettingsDao].
 class PrivacyModeNotifier extends Notifier<bool> {
   @override
-  bool build() => false;
+  bool build() {
+    final raw = ref.watch(settingsMapProvider).asData?.value['privacyMode'];
+    return raw == '1' || raw == 'true';
+  }
 
-  void toggle() => state = !state;
+  void toggle() => set(!state);
 
-  void set(bool value) => state = value;
+  void set(bool value) {
+    state = value;
+    unawaited(_persist(value));
+  }
+
+  Future<void> _persist(bool value) async {
+    try {
+      await ref
+          .read(databaseProvider)
+          .settingsDao
+          .put('privacyMode', value ? '1' : '0');
+    } catch (_) {
+      // Ignore persistence failures when DB isn't mounted in standalone tests.
+    }
+  }
 }
 
 final privacyModeNotifierProvider =
     NotifierProvider<PrivacyModeNotifier, bool>(PrivacyModeNotifier.new);
 
 /// Reactive privacy mode. When `true`, every [MoneyText] masks its value as
-/// `৳ ••••••`. Rewired to the settings notifier in Phase 4; defaults to off.
+/// `৳ ••••••`.
 final privacyModeProvider = Provider<bool>(
   (ref) => ref.watch(privacyModeNotifierProvider),
 );
 
-/// Active number grouping (`en_IN` South-Asian vs `en_US` western). Rewired to
-/// the settings notifier in Phase 4; defaults to South-Asian grouping.
-final numberGroupingProvider = Provider<String>((ref) => 'en_IN');
+/// Active number grouping (`en_IN` South-Asian vs `en_US` western).
+final numberGroupingProvider = Provider<String>((ref) {
+  return ref.watch(settingsMapProvider).asData?.value['numberGrouping'] ??
+      'en_IN';
+});
+
+/// Streams the count of local mutations waiting in the sync outbox.
+final pendingOutboxCountProvider = StreamProvider<int>((ref) async* {
+  final db = ref.watch(databaseProvider);
+  await for (final count in db.syncDao.watchPendingCount()) {
+    yield count;
+  }
+});
+
+/// Streams recent sync log entries (newest first).
+final syncLogsProvider = StreamProvider<List<SyncLog>>((ref) async* {
+  final db = ref.watch(databaseProvider);
+  await for (final logs in db.syncDao.watchRecentLogs()) {
+    yield logs;
+  }
+});
 
 /// Bidirectional Drift <-> Supabase Postgres sync engine.
 final supabaseSyncServiceProvider = Provider<SupabaseSyncService>((ref) {
@@ -74,6 +183,22 @@ final supabaseSyncServiceProvider = Provider<SupabaseSyncService>((ref) {
     ref.watch(databaseProvider),
     ref.watch(supabaseClientProvider),
   );
+});
+
+/// Connectivity-aware debounced background sync scheduler.
+final syncSchedulerProvider = Provider<SyncScheduler>((ref) {
+  final db = ref.watch(databaseProvider);
+  final scheduler = SyncScheduler(
+    onSync: () => ref.read(syncControllerProvider.notifier).syncNow(),
+    getPendingCount: () => db.syncDao.pendingCount(),
+    isAutoSyncEnabled: () => db.settingsDao.getBool(
+      'autoSyncEnabled',
+      defaultValue: true,
+    ),
+  );
+  scheduler.start();
+  ref.onDispose(scheduler.dispose);
+  return scheduler;
 });
 
 class SyncUiState {
@@ -112,6 +237,15 @@ class SyncController extends Notifier<SyncUiState> {
     if (_lastAutoSyncedUserId == userId) return;
     _lastAutoSyncedUserId = userId;
     unawaited(syncNow());
+  }
+
+  /// Schedules a debounced background sync via [SyncScheduler].
+  void scheduleSync() {
+    try {
+      ref.read(syncSchedulerProvider).scheduleDebouncedSync();
+    } catch (_) {
+      // Safe no-op when scheduler dependencies are unavailable in tests.
+    }
   }
 
   Future<SyncRoundResult> syncNow() async {
@@ -311,13 +445,16 @@ final selectedMonthProvider =
   SelectedMonthNotifier.new,
 );
 
-/// App settings loaded from the local key-value store.
+/// App settings loaded reactively from the local key-value store.
 final appSettingsProvider = FutureProvider<AppSettings>((ref) async {
-  final db = ref.watch(databaseProvider);
+  final map = await ref.watch(settingsMapProvider.future);
   final now = DateTime.now().toUtc();
-  final tracking =
-      await db.settingsDao.getDate('trackingStartDate') ?? DateTime.utc(now.year, now.month, now.day);
-  final firstMonthStr = await db.settingsDao.get('firstMonthShown');
+  final trackingStr = map['trackingStartDate'];
+  final tracking = trackingStr != null
+      ? (DateTime.tryParse(trackingStr)?.toUtc() ??
+          DateTime.utc(now.year, now.month, now.day))
+      : DateTime.utc(now.year, now.month, now.day);
+  final firstMonthStr = map['firstMonthShown'];
   final firstMonth = firstMonthStr != null
       ? (DateTime.tryParse(firstMonthStr)?.toUtc() ??
           DateTime.utc(now.year, now.month, 1))
@@ -325,10 +462,9 @@ final appSettingsProvider = FutureProvider<AppSettings>((ref) async {
   return AppSettings(
     trackingStartDate: tracking,
     firstMonthShown: firstMonth,
-    currency: await db.settingsDao.get('currency') ?? 'BDT',
-    numberGrouping: await db.settingsDao.get('numberGrouping') ?? 'en_IN',
-    emiReminderLeadDays:
-        await db.settingsDao.getInt('emiReminderLeadDays', defaultValue: 3),
+    currency: map['currency'] ?? 'BDT',
+    numberGrouping: map['numberGrouping'] ?? 'en_IN',
+    emiReminderLeadDays: int.tryParse(map['emiReminderLeadDays'] ?? '') ?? 3,
   );
 });
 
@@ -615,10 +751,8 @@ final dashboardSnapshotProvider =
   final goals = await ref.watch(savingsViewsProvider.future);
 
   const calc = DashboardCalculator();
-  final db = ref.watch(databaseProvider);
-  final now = DateTime.now().toUtc();
-  final tracking = await db.settingsDao.getDate('trackingStartDate') ??
-      DateTime.utc(now.year, now.month, now.day);
+  final settings = await ref.watch(appSettingsProvider.future);
+  final tracking = settings.trackingStartDate;
 
   return DashboardSnapshot(
     cashAndBank: calc.cashAndBank(accounts, txns),

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../../app/theme.dart';
+import '../../../data/export/pdf_report_service.dart';
 import '../../../domain/calculators/monthly_calculator.dart';
 import '../../../domain/calculators/report_calculator.dart';
 import '../../../domain/entities/entities.dart';
@@ -25,8 +27,55 @@ class ReportsScreen extends ConsumerStatefulWidget {
 class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   static const ReportCalculator _reportCalc = ReportCalculator();
   static const MonthlyCalculator _monthlyCalc = MonthlyCalculator();
+  static const PdfReportService _pdfService = PdfReportService();
+  static final DateFormat _pdfMonthFmt = DateFormat('yyyy-MM');
 
   int _monthsRange = 6;
+  bool _exportingPdf = false;
+
+  Future<void> _exportMonthlyPdf() async {
+    if (_exportingPdf) return;
+    setState(() => _exportingPdf = true);
+    try {
+      final month = ref.read(selectedMonthProvider);
+      final snapshot = await ref.read(dashboardSnapshotProvider.future);
+      final safeToSpend = await ref.read(safeToSpendProvider.future);
+      final summary = await ref.read(monthlySummaryProvider.future);
+      final txns = await ref.read(txnViewsProvider.future);
+      final loans = await ref.read(upcomingLoansProvider.future);
+      final accounts = await ref.read(accountBalancesProvider.future);
+      final budgets = await ref.read(budgetWatchProvider.future);
+      final settings = await ref.read(appSettingsProvider.future);
+
+      final monthTxns = _reportCalc.txnsInMonth(txns, month);
+      final expenses = _reportCalc.categoryBreakdown(monthTxns);
+
+      final bytes = await _pdfService.buildMonthlyReportPdf(
+        month: month,
+        snapshot: snapshot,
+        safeToSpend: safeToSpend,
+        summary: summary,
+        expenses: expenses,
+        loans: loans,
+        accounts: accounts,
+        budgets: budgets,
+        grouping: settings.numberGrouping,
+      );
+
+      final filename =
+          'TakaTracker_Statement_${_pdfMonthFmt.format(month)}.pdf';
+      await _pdfService.sharePdf(bytes, filename);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not export monthly PDF: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _exportingPdf = false);
+      }
+    }
+  }
 
   void _retry() {
     ref
@@ -163,7 +212,22 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Reports')),
+      appBar: AppBar(
+        title: const Text('Reports'),
+        actions: [
+          IconButton(
+            icon: _exportingPdf
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.picture_as_pdf_outlined),
+            tooltip: 'Export Monthly PDF',
+            onPressed: _exportingPdf ? null : _exportMonthlyPdf,
+          ),
+        ],
+      ),
       body: Column(
         children: [
           MonthSelectorBar(

@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
+import 'app_localizations_bn.dart';
 import 'app_localizations_en.dart';
 
 // ignore_for_file: type=lint
@@ -92,7 +93,10 @@ abstract class AppLocalizations {
   ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('en')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('bn')
+  ];
 
   /// Application name shown on app bar and launcher.
   ///
@@ -124,29 +128,29 @@ abstract class AppLocalizations {
   /// **'More'**
   String get navMore;
 
-  /// No description provided for @quickAddTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Quick Add'**
-  String get quickAddTitle;
-
-  /// No description provided for @quickAddSave.
-  ///
-  /// In en, this message translates to:
-  /// **'Save'**
-  String get quickAddSave;
-
-  /// No description provided for @quickAddSaveAndAnother.
-  ///
-  /// In en, this message translates to:
-  /// **'Save & add another'**
-  String get quickAddSaveAndAnother;
-
   /// No description provided for @dashboardNetPosition.
   ///
   /// In en, this message translates to:
   /// **'Net Position'**
   String get dashboardNetPosition;
+
+  /// No description provided for @dashboardSafeToSpend.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe to Spend'**
+  String get dashboardSafeToSpend;
+
+  /// No description provided for @dashboardAssets.
+  ///
+  /// In en, this message translates to:
+  /// **'Assets'**
+  String get dashboardAssets;
+
+  /// No description provided for @dashboardLiabilities.
+  ///
+  /// In en, this message translates to:
+  /// **'Liabilities'**
+  String get dashboardLiabilities;
 
   /// No description provided for @dashboardCashAndBank.
   ///
@@ -172,11 +176,305 @@ abstract class AppLocalizations {
   /// **'Savings'**
   String get dashboardSavings;
 
+  /// No description provided for @dashboardThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This Month'**
+  String get dashboardThisMonth;
+
+  /// No description provided for @dashboardActionRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Action Required'**
+  String get dashboardActionRequired;
+
+  /// No description provided for @dashboardRecentActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent Activity'**
+  String get dashboardRecentActivity;
+
+  /// No description provided for @dashboardSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get dashboardSeeAll;
+
+  /// No description provided for @quickAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Add'**
+  String get quickAddTitle;
+
+  /// No description provided for @quickAddEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Transaction'**
+  String get quickAddEditTitle;
+
+  /// No description provided for @quickAddSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get quickAddSave;
+
+  /// No description provided for @quickAddUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get quickAddUpdate;
+
+  /// No description provided for @quickAddSaveAndAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Save & add another'**
+  String get quickAddSaveAndAnother;
+
+  /// No description provided for @typeExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get typeExpense;
+
+  /// No description provided for @typeIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get typeIncome;
+
+  /// No description provided for @typeTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get typeTransfer;
+
+  /// No description provided for @typeEmi.
+  ///
+  /// In en, this message translates to:
+  /// **'EMI'**
+  String get typeEmi;
+
+  /// No description provided for @typeSavings.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings'**
+  String get typeSavings;
+
+  /// No description provided for @actionPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay'**
+  String get actionPay;
+
+  /// No description provided for @actionLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Log'**
+  String get actionLog;
+
+  /// No description provided for @actionSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get actionSkip;
+
+  /// No description provided for @actionDeposit.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposit'**
+  String get actionDeposit;
+
+  /// No description provided for @actionWithdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get actionWithdraw;
+
+  /// No description provided for @planTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get planTitle;
+
+  /// No description provided for @tabLoans.
+  ///
+  /// In en, this message translates to:
+  /// **'Loans'**
+  String get tabLoans;
+
+  /// No description provided for @tabSavings.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings'**
+  String get tabSavings;
+
+  /// No description provided for @tabBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget'**
+  String get tabBudget;
+
+  /// No description provided for @moreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get moreTitle;
+
+  /// No description provided for @moreAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts'**
+  String get moreAccounts;
+
+  /// No description provided for @moreReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get moreReports;
+
+  /// No description provided for @moreRecurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring Bills & Salary'**
+  String get moreRecurring;
+
+  /// No description provided for @moreCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get moreCategories;
+
+  /// No description provided for @moreSyncStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync Status'**
+  String get moreSyncStatus;
+
+  /// No description provided for @moreBackupExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup & Export'**
+  String get moreBackupExport;
+
+  /// No description provided for @moreChangePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Password'**
+  String get moreChangePassword;
+
+  /// No description provided for @moreSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get moreSettings;
+
+  /// No description provided for @moreAssumptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Assumptions'**
+  String get moreAssumptions;
+
+  /// No description provided for @moreSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign Out'**
+  String get moreSignOut;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// No description provided for @settingsAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsAppearance;
+
+  /// No description provided for @settingsLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get settingsLanguage;
+
+  /// No description provided for @settingsFormatting.
+  ///
+  /// In en, this message translates to:
+  /// **'Formatting'**
+  String get settingsFormatting;
+
+  /// No description provided for @settingsPrivacySecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy & Security'**
+  String get settingsPrivacySecurity;
+
+  /// No description provided for @settingsAppLock.
+  ///
+  /// In en, this message translates to:
+  /// **'App Lock'**
+  String get settingsAppLock;
+
+  /// No description provided for @settingsReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get settingsReminders;
+
+  /// No description provided for @backupExportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup & Export'**
+  String get backupExportTitle;
+
+  /// No description provided for @backupExportExcel.
+  ///
+  /// In en, this message translates to:
+  /// **'Export Excel (.xlsx)'**
+  String get backupExportExcel;
+
+  /// No description provided for @backupImportExcel.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Excel (.xlsx)'**
+  String get backupImportExcel;
+
+  /// No description provided for @backupExportPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly PDF Statement'**
+  String get backupExportPdf;
+
   /// No description provided for @transactionsEmpty.
   ///
   /// In en, this message translates to:
   /// **'No transactions yet. Tap + to add one.'**
   String get transactionsEmpty;
+
+  /// No description provided for @emptyLoans.
+  ///
+  /// In en, this message translates to:
+  /// **'No active loans or EMIs.'**
+  String get emptyLoans;
+
+  /// No description provided for @emptySavings.
+  ///
+  /// In en, this message translates to:
+  /// **'No savings goals yet.'**
+  String get emptySavings;
+
+  /// No description provided for @emptyBudgets.
+  ///
+  /// In en, this message translates to:
+  /// **'No budgets set for this month.'**
+  String get emptyBudgets;
+
+  /// No description provided for @emptyRecurring.
+  ///
+  /// In en, this message translates to:
+  /// **'No recurring bills or salary rules yet.'**
+  String get emptyRecurring;
 
   /// No description provided for @syncWiredInPhase4.
   ///
@@ -202,11 +500,41 @@ abstract class AppLocalizations {
   /// **'Due soon'**
   String get statusDueSoon;
 
+  /// No description provided for @statusDueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Due today'**
+  String get statusDueToday;
+
   /// No description provided for @statusOnTrack.
   ///
   /// In en, this message translates to:
   /// **'On track'**
   String get statusOnTrack;
+
+  /// No description provided for @statusActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get statusActive;
+
+  /// No description provided for @statusPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get statusPaused;
+
+  /// No description provided for @statusSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get statusSynced;
+
+  /// No description provided for @statusOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get statusOffline;
 
   /// No description provided for @budgetStatusNone.
   ///
@@ -256,7 +584,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['en'].contains(locale.languageCode);
+      <String>['bn', 'en'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -265,6 +593,8 @@ class _AppLocalizationsDelegate
 AppLocalizations lookupAppLocalizations(Locale locale) {
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
+    case 'bn':
+      return AppLocalizationsBn();
     case 'en':
       return AppLocalizationsEn();
   }

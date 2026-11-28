@@ -14,8 +14,12 @@ import '../presentation/screens/budget/budget_screen.dart';
 import '../presentation/screens/categories/categories_screen.dart';
 import '../presentation/screens/home/home_screen.dart';
 import '../presentation/screens/loans/loans_screen.dart';
+import '../presentation/screens/more/assumptions_screen.dart';
+import '../presentation/screens/more/backup_export_screen.dart';
 import '../presentation/screens/more/change_password_screen.dart';
 import '../presentation/screens/more/more_screen.dart';
+import '../presentation/screens/more/settings_screen.dart';
+import '../presentation/screens/more/sync_status_screen.dart';
 import '../presentation/screens/plan/plan_screen.dart';
 import '../presentation/screens/quick_add/quick_add_sheet.dart';
 import '../presentation/screens/recurring/recurring_screen.dart';
@@ -64,6 +68,22 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/change-password',
         builder: (context, state) => const ChangePasswordScreen(),
+      ),
+      GoRoute(
+        path: '/sync',
+        builder: (context, state) => const SyncStatusScreen(),
+      ),
+      GoRoute(
+        path: '/backup',
+        builder: (context, state) => const BackupExportScreen(),
+      ),
+      GoRoute(
+        path: '/settings',
+        builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: '/assumptions',
+        builder: (context, state) => const AssumptionsScreen(),
       ),
       GoRoute(
         path: '/accounts',

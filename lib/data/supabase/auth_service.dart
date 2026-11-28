@@ -88,6 +88,30 @@ class AuthService {
     }
   }
 
+  /// Updates the signed-in user's display name in Supabase Auth metadata
+  /// and upserts the corresponding `public.profiles` row.
+  Future<void> updateDisplayName(String fullName) async {
+    final user = _client.auth.currentUser;
+    if (user == null) {
+      throw const AuthException('Not signed in.');
+    }
+    final trimmed = fullName.trim();
+    await _client.auth.updateUser(
+      UserAttributes(
+        data: <String, dynamic>{'full_name': trimmed},
+      ),
+    );
+    await _client.from('profiles').upsert(
+      <String, dynamic>{
+        'id': user.id,
+        'full_name': trimmed,
+        'email': user.email ?? '',
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      },
+      onConflict: 'id',
+    );
+  }
+
   Future<void> signOut() async {
     await _client.auth.signOut();
   }

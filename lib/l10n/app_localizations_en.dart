@@ -24,16 +24,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navMore => 'More';
 
   @override
-  String get quickAddTitle => 'Quick Add';
-
-  @override
-  String get quickAddSave => 'Save';
-
-  @override
-  String get quickAddSaveAndAnother => 'Save & add another';
-
-  @override
   String get dashboardNetPosition => 'Net Position';
+
+  @override
+  String get dashboardSafeToSpend => 'Safe to Spend';
+
+  @override
+  String get dashboardAssets => 'Assets';
+
+  @override
+  String get dashboardLiabilities => 'Liabilities';
 
   @override
   String get dashboardCashAndBank => 'Cash & Bank';
@@ -48,7 +48,154 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashboardSavings => 'Savings';
 
   @override
+  String get dashboardThisMonth => 'This Month';
+
+  @override
+  String get dashboardActionRequired => 'Action Required';
+
+  @override
+  String get dashboardRecentActivity => 'Recent Activity';
+
+  @override
+  String get dashboardSeeAll => 'See all';
+
+  @override
+  String get quickAddTitle => 'Quick Add';
+
+  @override
+  String get quickAddEditTitle => 'Edit Transaction';
+
+  @override
+  String get quickAddSave => 'Save';
+
+  @override
+  String get quickAddUpdate => 'Update';
+
+  @override
+  String get quickAddSaveAndAnother => 'Save & add another';
+
+  @override
+  String get typeExpense => 'Expense';
+
+  @override
+  String get typeIncome => 'Income';
+
+  @override
+  String get typeTransfer => 'Transfer';
+
+  @override
+  String get typeEmi => 'EMI';
+
+  @override
+  String get typeSavings => 'Savings';
+
+  @override
+  String get actionPay => 'Pay';
+
+  @override
+  String get actionLog => 'Log';
+
+  @override
+  String get actionSkip => 'Skip';
+
+  @override
+  String get actionDeposit => 'Deposit';
+
+  @override
+  String get actionWithdraw => 'Withdraw';
+
+  @override
+  String get planTitle => 'Plan';
+
+  @override
+  String get tabLoans => 'Loans';
+
+  @override
+  String get tabSavings => 'Savings';
+
+  @override
+  String get tabBudget => 'Budget';
+
+  @override
+  String get moreTitle => 'More';
+
+  @override
+  String get moreAccounts => 'Accounts';
+
+  @override
+  String get moreReports => 'Reports';
+
+  @override
+  String get moreRecurring => 'Recurring Bills & Salary';
+
+  @override
+  String get moreCategories => 'Categories';
+
+  @override
+  String get moreSyncStatus => 'Sync Status';
+
+  @override
+  String get moreBackupExport => 'Backup & Export';
+
+  @override
+  String get moreChangePassword => 'Change Password';
+
+  @override
+  String get moreSettings => 'Settings';
+
+  @override
+  String get moreAssumptions => 'Assumptions';
+
+  @override
+  String get moreSignOut => 'Sign Out';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get settingsAppearance => 'Appearance';
+
+  @override
+  String get settingsLanguage => 'Language';
+
+  @override
+  String get settingsFormatting => 'Formatting';
+
+  @override
+  String get settingsPrivacySecurity => 'Privacy & Security';
+
+  @override
+  String get settingsAppLock => 'App Lock';
+
+  @override
+  String get settingsReminders => 'Reminders';
+
+  @override
+  String get backupExportTitle => 'Backup & Export';
+
+  @override
+  String get backupExportExcel => 'Export Excel (.xlsx)';
+
+  @override
+  String get backupImportExcel => 'Import Excel (.xlsx)';
+
+  @override
+  String get backupExportPdf => 'Monthly PDF Statement';
+
+  @override
   String get transactionsEmpty => 'No transactions yet. Tap + to add one.';
+
+  @override
+  String get emptyLoans => 'No active loans or EMIs.';
+
+  @override
+  String get emptySavings => 'No savings goals yet.';
+
+  @override
+  String get emptyBudgets => 'No budgets set for this month.';
+
+  @override
+  String get emptyRecurring => 'No recurring bills or salary rules yet.';
 
   @override
   String get syncWiredInPhase4 => 'Sync wired up in Phase 4';
@@ -63,7 +210,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusDueSoon => 'Due soon';
 
   @override
+  String get statusDueToday => 'Due today';
+
+  @override
   String get statusOnTrack => 'On track';
+
+  @override
+  String get statusActive => 'Active';
+
+  @override
+  String get statusPaused => 'Paused';
+
+  @override
+  String get statusSynced => 'Synced';
+
+  @override
+  String get statusOffline => 'Offline';
 
   @override
   String get budgetStatusNone => '-';

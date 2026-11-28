@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Hosts the bottom navigation bar with a center FAB for Quick Add.
 ///
@@ -19,11 +20,12 @@ class ScaffoldWithNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     return Scaffold(
       body: navigationShell,
       floatingActionButton: FloatingActionButton(
         onPressed: () async => showQuickAdd(context),
-        tooltip: 'Quick Add',
+        tooltip: l10n?.quickAddTitle ?? 'Quick Add',
         elevation: 4,
         highlightElevation: 2,
         shape: const CircleBorder(),
@@ -42,7 +44,7 @@ class ScaffoldWithNav extends StatelessWidget {
                 child: _NavItem(
                   icon: Icons.home_outlined,
                   activeIcon: Icons.home_rounded,
-                  label: 'Home',
+                  label: l10n?.navHome ?? 'Home',
                   selected: navigationShell.currentIndex == 0,
                   onTap: () => navigationShell.goBranch(0),
                 ),
@@ -51,7 +53,7 @@ class ScaffoldWithNav extends StatelessWidget {
                 child: _NavItem(
                   icon: Icons.receipt_long_outlined,
                   activeIcon: Icons.receipt_long_rounded,
-                  label: 'Activity',
+                  label: l10n?.navActivity ?? 'Activity',
                   selected: navigationShell.currentIndex == 1,
                   onTap: () => navigationShell.goBranch(1),
                 ),
@@ -61,7 +63,7 @@ class ScaffoldWithNav extends StatelessWidget {
                 child: _NavItem(
                   icon: Icons.savings_outlined,
                   activeIcon: Icons.savings_rounded,
-                  label: 'Plan',
+                  label: l10n?.navPlan ?? 'Plan',
                   selected: navigationShell.currentIndex == 2,
                   onTap: () => navigationShell.goBranch(2),
                 ),
@@ -70,7 +72,7 @@ class ScaffoldWithNav extends StatelessWidget {
                 child: _NavItem(
                   icon: Icons.menu_rounded,
                   activeIcon: Icons.menu_rounded,
-                  label: 'More',
+                  label: l10n?.navMore ?? 'More',
                   selected: navigationShell.currentIndex == 3,
                   onTap: () => navigationShell.goBranch(3),
                 ),

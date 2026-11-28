@@ -1,0 +1,725 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../app/theme.dart';
+import '../../../data/notifications/reminder_notification_service.dart';
+import '../../providers.dart';
+import '../../widgets/money_text.dart';
+import '../../widgets/state_views.dart';
+
+/// Live application settings persisted to local SQLite [SettingsDao] and synced
+/// across devices (except device-local App Lock).
+class SettingsScreen extends ConsumerStatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  static final DateFormat _dateFmt = DateFormat('d MMM yyyy');
+  bool _clearingCache = false;
+
+  Future<void> _setSetting(
+    String key,
+    String value, {
+    bool queueOutbox = true,
+  }) async {
+    await ref
+        .read(databaseProvider)
+        .settingsDao
+        .put(key, value, queueOutbox: queueOutbox);
+  }
+
+  Future<void> _handleAppLockToggle(bool enable) async {
+    final lockService = ref.read(appLockServiceProvider);
+    final settingsDao = ref.read(databaseProvider).settingsDao;
+
+    if (!enable) {
+      await lockService.disableLock();
+      await settingsDao.put('appLockEnabled', '0', queueOutbox: false);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('App Lock disabled.')),
+      );
+      return;
+    }
+
+    final pin = await _showPinSetupDialog();
+    if (pin == null) return;
+
+    await lockService.setPin(pin);
+    await settingsDao.put('appLockEnabled', '1', queueOutbox: false);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('App Lock enabled.')),
+    );
+  }
+
+  Future<String?> _showPinSetupDialog() {
+    final formKey = GlobalKey<FormState>();
+    final pinCtrl = TextEditingController();
+    final confirmCtrl = TextEditingController();
+
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Set 4-Digit PIN'),
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Choose a 4-digit PIN to unlock Taka Tracker. You can also use '
+                'device biometrics when supported.',
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: pinCtrl,
+                obscureText: true,
+                keyboardType: TextInputType.number,
+                maxLength: 4,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: const InputDecoration(
+                  labelText: '4-Digit PIN',
+                  counterText: '',
+                ),
+                validator: (v) {
+                  if (v == null || v.length != 4) {
+                    return 'Enter a 4-digit PIN.';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: confirmCtrl,
+                obscureText: true,
+                keyboardType: TextInputType.number,
+                maxLength: 4,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: const InputDecoration(
+                  labelText: 'Confirm PIN',
+                  counterText: '',
+                ),
+                validator: (v) {
+                  if (v != pinCtrl.text) {
+                    return 'PINs do not match.';
+                  }
+                  return null;
+                },
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (formKey.currentState!.validate()) {
+                Navigator.of(ctx).pop(pinCtrl.text);
+              }
+            },
+            child: const Text('Enable Lock'),
+          ),
+        ],
+      ),
+    ).whenComplete(() {
+      pinCtrl.dispose();
+      confirmCtrl.dispose();
+    });
+  }
+
+  Future<void> _pickTrackingStartDate(DateTime current) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: current.toLocal(),
+      firstDate: DateTime(2000, 1, 1),
+      lastDate: DateTime(2100, 12, 31),
+    );
+    if (picked == null) return;
+    await ref.read(databaseProvider).settingsDao.putDate(
+          'trackingStartDate',
+          DateTime.utc(picked.year, picked.month, picked.day),
+        );
+  }
+
+  Future<void> _handleEnableNotifications() async {
+    final service = ref.read(reminderNotificationServiceProvider);
+    final granted = await service.requestPermissions();
+    final reminders = await ref.read(scheduledRemindersProvider.future);
+    if (granted) {
+      await service.syncReminders(reminders);
+    }
+    if (!mounted) return;
+    final count = reminders.length;
+    final message = granted
+        ? (count == 0
+            ? 'Notifications enabled. No upcoming reminders scheduled.'
+            : 'Notifications enabled. Synced $count upcoming '
+                '${count == 1 ? 'reminder' : 'reminders'}.')
+        : 'Notification permission was not granted.';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  Future<void> _handleSendTestReminder() async {
+    await ref.read(reminderNotificationServiceProvider).sendTestReminder();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Test reminder sent.')),
+    );
+  }
+
+  Future<void> _showEditFullNameDialog(String currentName) async {
+    final formKey = GlobalKey<FormState>();
+    final ctrl = TextEditingController(text: currentName);
+
+    final newName = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Edit Full Name'),
+        content: Form(
+          key: formKey,
+          child: TextFormField(
+            controller: ctrl,
+            textCapitalization: TextCapitalization.words,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: 'Full Name',
+              hintText: 'Your display name',
+            ),
+            validator: (v) {
+              if (v == null || v.trim().isEmpty) {
+                return 'Please enter your name.';
+              }
+              return null;
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (formKey.currentState!.validate()) {
+                Navigator.of(ctx).pop(ctrl.text.trim());
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    ).whenComplete(ctrl.dispose);
+
+    if (newName == null || !mounted) return;
+    try {
+      await ref.read(authServiceProvider).updateDisplayName(newName);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Display name updated.')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not update name: $e')),
+      );
+    }
+  }
+
+  Future<void> _confirmClearCacheAndResync(int pendingCount) async {
+    final warning = pendingCount > 0
+        ? 'You currently have $pendingCount unsynced local '
+            '${pendingCount == 1 ? 'change' : 'changes'} that will be lost. '
+            'Local rows will be cleared and re-downloaded from Supabase.'
+        : 'All locally cached rows on this device will be cleared and '
+            're-downloaded from your Supabase account.';
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Clear Local Cache & Re-sync?'),
+        content: Text(warning),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Clear & Re-sync'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+    setState(() => _clearingCache = true);
+    try {
+      await ref.read(databaseProvider).clearAllUserData();
+      final res = await ref.read(syncControllerProvider.notifier).syncNow();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            res.message ??
+                (res.ok
+                    ? 'Local cache cleared and re-synced.'
+                    : 'Cache cleared, but re-sync failed.'),
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to clear cache: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _clearingCache = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final settingsMap = ref.watch(settingsMapProvider).asData?.value ??
+        const <String, String>{};
+    final appSettings = ref.watch(appSettingsProvider).asData?.value;
+    final localeCode = ref.watch(localeCodeProvider);
+    final numberGrouping = ref.watch(numberGroupingProvider);
+    final privacyMode = ref.watch(privacyModeProvider);
+    final appLockEnabled = ref.watch(appLockEnabledProvider);
+    final pendingCount = ref.watch(pendingOutboxCountProvider).asData?.value ?? 0;
+    final scheduledReminders =
+        ref.watch(scheduledRemindersProvider).asData?.value ??
+            const <ScheduledReminder>[];
+
+    User? user;
+    try {
+      user = ref.watch(currentUserProvider);
+    } catch (_) {
+      user = null;
+    }
+
+    final rawThemeMode = settingsMap['themeMode'];
+    final selectedTheme =
+        (rawThemeMode == 'light' || rawThemeMode == 'dark')
+            ? rawThemeMode!
+            : 'system';
+
+    final selectedLocale = localeCode == 'bn' ? 'bn' : 'en';
+    final selectedGrouping = numberGrouping == 'en_US' ? 'en_US' : 'en_IN';
+
+    final now = DateTime.now().toUtc();
+    final trackingStart = appSettings?.trackingStartDate ??
+        DateTime.tryParse(settingsMap['trackingStartDate'] ?? '')?.toUtc() ??
+        DateTime.utc(now.year, now.month, now.day);
+
+    final leadDays = (appSettings?.emiReminderLeadDays ??
+            int.tryParse(settingsMap['emiReminderLeadDays'] ?? '') ??
+            3)
+        .clamp(0, 14);
+
+    final fullName = (user?.userMetadata?['full_name'] as String?)?.trim() ?? '';
+    final email = user?.email ?? 'Not signed in';
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Settings')),
+      body: ListView(
+        padding: const EdgeInsets.only(top: 4, bottom: 32),
+        children: [
+          const SectionHeader(title: 'Appearance'),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Theme Mode',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment<String>(
+                        value: 'system',
+                        label: Text('System'),
+                        icon: Icon(Icons.brightness_auto_outlined, size: 18),
+                      ),
+                      ButtonSegment<String>(
+                        value: 'light',
+                        label: Text('Light'),
+                        icon: Icon(Icons.light_mode_outlined, size: 18),
+                      ),
+                      ButtonSegment<String>(
+                        value: 'dark',
+                        label: Text('Dark'),
+                        icon: Icon(Icons.dark_mode_outlined, size: 18),
+                      ),
+                    ],
+                    selected: <String>{selectedTheme},
+                    onSelectionChanged: (selection) async {
+                      if (selection.isEmpty) return;
+                      await _setSetting('themeMode', selection.first);
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SectionHeader(title: 'Language'),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Display Language',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment<String>(
+                        value: 'en',
+                        label: Text('English'),
+                      ),
+                      ButtonSegment<String>(
+                        value: 'bn',
+                        label: Text('বাংলা'),
+                      ),
+                    ],
+                    selected: <String>{selectedLocale},
+                    onSelectionChanged: (selection) async {
+                      if (selection.isEmpty) return;
+                      await _setSetting('localeCode', selection.first);
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SectionHeader(title: 'Formatting'),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Number Grouping',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment<String>(
+                        value: 'en_IN',
+                        label: Text('South-Asian'),
+                      ),
+                      ButtonSegment<String>(
+                        value: 'en_US',
+                        label: Text('Western'),
+                      ),
+                    ],
+                    selected: <String>{selectedGrouping},
+                    onSelectionChanged: (selection) async {
+                      if (selection.isEmpty) return;
+                      await _setSetting('numberGrouping', selection.first);
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surfaceContainerHighest
+                          .withValues(alpha: 0.45),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Preview',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        MoneyText(
+                          paisa: 100000000,
+                          respectPrivacy: false,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SectionHeader(title: 'Privacy & Security'),
+          Card(
+            child: Column(
+              children: [
+                SwitchListTile(
+                  secondary: Icon(
+                    Icons.visibility_off_outlined,
+                    color: theme.colorScheme.primary,
+                  ),
+                  title: const Text('Default Privacy Mode'),
+                  subtitle: const Text('Mask currency figures as ৳ ••••••'),
+                  value: privacyMode,
+                  onChanged: (value) {
+                    ref.read(privacyModeNotifierProvider.notifier).set(value);
+                  },
+                ),
+                const Divider(height: 1, indent: 56),
+                SwitchListTile(
+                  secondary: Icon(
+                    Icons.fingerprint_rounded,
+                    color: theme.colorScheme.primary,
+                  ),
+                  title: const Text('App Lock (Biometric / PIN)'),
+                  subtitle: const Text(
+                    'Require a 4-digit PIN or biometrics to open the app',
+                  ),
+                  value: appLockEnabled,
+                  onChanged: _handleAppLockToggle,
+                ),
+              ],
+            ),
+          ),
+          const SectionHeader(title: 'Tracking & Reminders'),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: Icon(
+                    Icons.event_outlined,
+                    color: theme.colorScheme.primary,
+                  ),
+                  title: const Text('Tracking Start Date'),
+                  subtitle: Text(_dateFmt.format(trackingStart.toLocal())),
+                  trailing: const Icon(Icons.edit_calendar_outlined),
+                  onTap: () => _pickTrackingStartDate(trackingStart),
+                ),
+                const Divider(height: 1, indent: 56),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.notifications_active_outlined,
+                            color: theme.colorScheme.primary,
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'EMI Reminder Lead Days',
+                                  style: theme.textTheme.bodyLarge,
+                                ),
+                                Text(
+                                  leadDays == 0
+                                      ? 'Same day (0 days)'
+                                      : '$leadDays ${leadDays == 1 ? 'day' : 'days'} before due date',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Decrease lead days',
+                            onPressed: leadDays > 0
+                                ? () => _setSetting(
+                                      'emiReminderLeadDays',
+                                      '${leadDays - 1}',
+                                    )
+                                : null,
+                            icon: const Icon(Icons.remove_circle_outline),
+                          ),
+                          Text(
+                            '$leadDays',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Increase lead days',
+                            onPressed: leadDays < 14
+                                ? () => _setSetting(
+                                      'emiReminderLeadDays',
+                                      '${leadDays + 1}',
+                                    )
+                                : null,
+                            icon: const Icon(Icons.add_circle_outline),
+                          ),
+                        ],
+                      ),
+                      Slider(
+                        value: leadDays.toDouble(),
+                        min: 0,
+                        max: 14,
+                        divisions: 14,
+                        label: '$leadDays d',
+                        onChanged: (v) async {
+                          await _setSetting(
+                            'emiReminderLeadDays',
+                            '${v.round()}',
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1, indent: 56),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.schedule_outlined,
+                            color: theme.colorScheme.primary,
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Upcoming Scheduled Reminders',
+                                  style: theme.textTheme.bodyLarge,
+                                ),
+                                Text(
+                                  scheduledReminders.isEmpty
+                                      ? 'No upcoming EMI or card reminders'
+                                      : '${scheduledReminders.length} upcoming '
+                                          '${scheduledReminders.length == 1 ? 'reminder' : 'reminders'} scheduled',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Chip(
+                            label: Text('${scheduledReminders.length}'),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          FilledButton.tonalIcon(
+                            onPressed: _handleEnableNotifications,
+                            icon: const Icon(
+                              Icons.notifications_outlined,
+                              size: 18,
+                            ),
+                            label: const Text('Enable Notifications'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: _handleSendTestReminder,
+                            icon: const Icon(
+                              Icons.send_outlined,
+                              size: 18,
+                            ),
+                            label: const Text('Send Test Reminder'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SectionHeader(title: 'Profile'),
+          Card(
+            child: ListTile(
+              leading: Icon(
+                Icons.person_outline_rounded,
+                color: theme.colorScheme.primary,
+              ),
+              title: Text(fullName.isNotEmpty ? fullName : 'Set Full Name'),
+              subtitle: Text(email),
+              trailing: TextButton(
+                onPressed: () => _showEditFullNameDialog(fullName),
+                child: const Text('Edit'),
+              ),
+              onTap: () => _showEditFullNameDialog(fullName),
+            ),
+          ),
+          const SectionHeader(title: 'Data Tools'),
+          Card(
+            child: ListTile(
+              leading: const Icon(
+                Icons.cleaning_services_outlined,
+                color: AppColors.red,
+              ),
+              title: const Text('Clear Local Cache & Re-sync'),
+              subtitle: const Text(
+                'Reset local SQLite rows and pull a fresh copy from Supabase',
+              ),
+              trailing: _clearingCache
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.chevron_right_rounded),
+              onTap: _clearingCache
+                  ? null
+                  : () => _confirmClearCacheAndResync(pendingCount),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

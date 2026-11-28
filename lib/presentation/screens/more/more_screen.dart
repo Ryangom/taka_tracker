@@ -1,19 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../app/theme.dart';
 import '../../providers.dart';
+import '../../widgets/state_views.dart';
 
-/// More screen — account info, Supabase cloud sync controls, sign out, and
-/// links to Accounts, Reports, Settings, and Assumptions.
+/// More screen — account info, Finance navigation, Sync & Data tools, and
+/// Security & Preferences.
 class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final user = ref.watch(currentUserProvider);
+    User? user;
+    try {
+      user = ref.watch(currentUserProvider);
+    } catch (_) {
+      user = null;
+    }
     final syncState = ref.watch(syncControllerProvider);
+    final pendingCount = ref.watch(pendingOutboxCountProvider).asData?.value ?? 0;
 
     final fullName = (user?.userMetadata?['full_name'] as String?)?.trim();
     final email = user?.email ?? 'Signed out';
@@ -57,7 +66,7 @@ class MoreScreen extends ConsumerWidget {
       }
     }
 
-    final destinations = <_Destination>[
+    final financeDestinations = <_Destination>[
       _Destination(
         icon: Icons.account_balance_wallet_outlined,
         title: 'Accounts',
@@ -100,13 +109,50 @@ class MoreScreen extends ConsumerWidget {
         subtitle: 'Monthly statement & trend charts',
         onTap: () => context.push('/reports'),
       ),
+    ];
+
+    final syncSubtitle = syncState.isSyncing
+        ? 'Syncing with Supabase…'
+        : pendingCount > 0
+            ? '$pendingCount ${pendingCount == 1 ? 'change' : 'changes'} waiting to sync'
+            : (syncState.lastResult?.message ?? 'Cloud sync status & history');
+
+    final syncAndDataDestinations = <_Destination>[
       _Destination(
         icon: Icons.cloud_sync_outlined,
-        title: 'Sync now',
+        title: 'Sync Status & Log',
+        subtitle: syncSubtitle,
+        badge: pendingCount > 0 ? _PendingBadge(count: pendingCount) : null,
+        onTap: () => context.push('/sync'),
+      ),
+      _Destination(
+        icon: Icons.sync_rounded,
+        title: 'Sync Now',
         subtitle: syncState.isSyncing
-            ? 'Syncing with Supabase…'
-            : (syncState.lastResult?.message ?? 'Supabase cloud sync'),
+            ? 'Sync in progress…'
+            : 'Push & pull latest changes with Supabase',
         onTap: syncState.isSyncing ? () {} : triggerSync,
+      ),
+      _Destination(
+        icon: Icons.import_export_rounded,
+        title: 'Backup & Export',
+        subtitle: 'Excel (.xlsx) backup & Monthly PDF',
+        onTap: () => context.push('/backup'),
+      ),
+      _Destination(
+        icon: Icons.info_outline_rounded,
+        title: 'Assumptions',
+        subtitle: 'EMIs, cycle obligations, opening balances & transfers',
+        onTap: () => context.push('/assumptions'),
+      ),
+    ];
+
+    final securityDestinations = <_Destination>[
+      _Destination(
+        icon: Icons.settings_outlined,
+        title: 'Settings',
+        subtitle: 'Theme, language, number grouping, app lock & reminders',
+        onTap: () => context.push('/settings'),
       ),
       _Destination(
         icon: Icons.lock_reset_rounded,
@@ -114,24 +160,12 @@ class MoreScreen extends ConsumerWidget {
         subtitle: 'Update your account password & device sessions',
         onTap: () => context.push('/change-password'),
       ),
-      _Destination(
-        icon: Icons.settings_outlined,
-        title: 'Settings',
-        subtitle: 'Theme, currency grouping, reminders',
-        onTap: () => _todo(context, 'Settings — Phase 4/5'),
-      ),
-      _Destination(
-        icon: Icons.info_outline,
-        title: 'Assumptions',
-        subtitle: 'Editable assumptions from the seed snapshot',
-        onTap: () => _todo(context, 'Assumptions — Phase 4'),
-      ),
     ];
 
     return Scaffold(
       appBar: AppBar(title: const Text('More')),
       body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.only(top: 8, bottom: 32),
         children: [
           Card(
             child: ListTile(
@@ -154,28 +188,78 @@ class MoreScreen extends ConsumerWidget {
               ),
             ),
           ),
-          const SizedBox(height: 8),
-          for (var i = 0; i < destinations.length; i++) ...[
-            if (i > 0) const Divider(height: 1),
+          const SectionHeader(title: 'Finance'),
+          _DestinationGroup(items: financeDestinations),
+          const SectionHeader(title: 'Sync & Data'),
+          _DestinationGroup(items: syncAndDataDestinations),
+          const SectionHeader(title: 'Security & Preferences'),
+          _DestinationGroup(items: securityDestinations),
+        ],
+      ),
+    );
+  }
+}
+
+class _DestinationGroup extends StatelessWidget {
+  const _DestinationGroup({required this.items});
+
+  final List<_Destination> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Column(
+        children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) const Divider(height: 1, indent: 56),
             ListTile(
               leading: Icon(
-                destinations[i].icon,
+                items[i].icon,
                 color: theme.colorScheme.primary,
               ),
-              title: Text(destinations[i].title),
-              subtitle: Text(destinations[i].subtitle),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: destinations[i].onTap,
+              title: Text(items[i].title),
+              subtitle: Text(items[i].subtitle),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (items[i].badge != null) ...[
+                    items[i].badge!,
+                    const SizedBox(width: 6),
+                  ],
+                  const Icon(Icons.chevron_right_rounded),
+                ],
+              ),
+              onTap: items[i].onTap,
             ),
           ],
         ],
       ),
     );
   }
+}
 
-  void _todo(BuildContext context, String label) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(label)),
+class _PendingBadge extends StatelessWidget {
+  const _PendingBadge({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.amber.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        '$count pending',
+        style: const TextStyle(
+          color: AppColors.amber,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
     );
   }
 }
@@ -186,10 +270,12 @@ class _Destination {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.badge,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
+  final Widget? badge;
 }

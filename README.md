@@ -1,156 +1,119 @@
 # Taka Tracker
 
-A personal finance manager for Bangladesh (BDT ৳). Local-first with optional
-personal OneDrive sync.
+A personal finance manager built for Bangladesh (BDT ৳). Offline-first with local SQLite storage, Supabase Auth & Postgres Row-Level Security (RLS) bidirectional sync, portable `.xlsx` backup/import, monthly PDF statements, and full English + বাংলা (Bangla) localization.
 
-> **Status: Phase 1 complete.** Project scaffold, theme, navigation, drift
-> schema, seed data, pure domain calculators and unit tests are in place.
-> Phases 2–5 (Quick Add UX, Loans/Savings/Budget/Reports, OneDrive sync,
-> export/polish) follow this plan.
+> **Status: Phases 1–5 & Tier 1 features complete.** Local drift database, pure domain calculators, Quick Add & Activity ledger, Loans/EMI, Savings, Monthly Budgets, Reports, Supabase Auth + Postgres RLS bidirectional sync, `.xlsx` 8-sheet export/import, branded A4 Monthly PDF Statement, Safe to Spend, Privacy Mode + Biometric/PIN App Lock, Recurring Bills & Salary, Custom Categories, Credit Card Limits & Due Reminders, and English + বাংলা localization are all implemented.
+
+## Features
+
+### Core Money Management (Phases 1–3)
+- **Home Dashboard**: Net Position (Assets − Liabilities), **Safe to Spend** (liquid cash/bank minus obligations due in the next 14 days), Cash & Bank, Credit Card Owed, EMI Outstanding, Savings, This Month summary, Action Required cards, and Recent Activity.
+- **Quick Add & Activity Ledger**: Fast entry and editing for Expense, Income, Transfer, EMI (Debt Payment), and Savings Deposit/Withdrawal transactions, with search, category/type filters, and running balances.
+- **Plan (Loans, Savings & Budget)**:
+  - **Loans & EMIs**: Remaining installment tracking, next due date calculation, one-tap Pay EMI, and status badges (`Cleared`, `Overdue`, `Due soon`, `On track`).
+  - **Savings Goals**: Target progress tracking with Deposit/Withdraw flows and completion milestones.
+  - **Monthly Budgets**: Per-category limits with `OK`, `Watch`, and `Over` status indicators.
+- **Accounts & Reports**: Multi-account management (Cash, Bank, MFS, Credit Card) and interactive spending/cash-flow charts (`fl_chart`).
+
+### Cloud Sync & Portability (Phases 4–5)
+- **Supabase Auth & Postgres RLS Bidirectional Sync** *(primary cloud sync)*:
+  - Email/password authentication with in-app Change Password and Sign Out.
+  - Bidirectional row-level sync across **7 core data tables** (`accounts`, `categories`, `transactions`, `loans`, `savings_goals`, `budgets`, `recurring_rules`) plus `user_settings`, protected by Postgres Row-Level Security (RLS).
+  - Persistent local **outbox** for offline edits, **5-second debounced** background sync after saves, automatic **reconnect flush** when connectivity returns, pull-to-refresh, and manual "Sync now".
+  - Deterministic last-write-wins merge by `updatedAt` with tombstone preservation so deleted rows stay deleted across devices.
+- **Portable Excel Backup & Import (`.xlsx`)**:
+  - 8-sheet `.xlsx` export covering all domain tables and metadata for offline archival or spreadsheet inspection.
+  - Conflict-safe `.xlsx` import using the same timestamp + tombstone merge semantics.
+- **Branded A4 Monthly PDF Statement**:
+  - Clean printable/shareable A4 monthly financial statement (`pdf` + `printing` + `share_plus`) summarizing net position, cash flow, category spend, and transactions.
+
+### Tier 1 Polish & Security
+- **Safe to Spend**: Instant visibility into truly spendable liquid funds after upcoming credit card bills, EMIs, and recurring bills.
+- **Privacy Mode & Biometric/PIN App Lock**: One-tap balance masking across the UI plus hardware biometric (`local_auth`) and hashed PIN lock backed by `flutter_secure_storage`.
+- **Recurring Bills & Salary**: Automated schedules for rent, utilities, subscriptions, and salary with Log / Skip actions and due reminders.
+- **Custom Categories**: Create, edit, and archive custom expense and income categories.
+- **Credit Card Limits & Due Reminders**: Utilization tracking against credit limits and local notifications (`flutter_local_notifications` + `timezone`) ahead of card and EMI due dates.
+- **English + বাংলা Localization**: Full UI localization (`lib/l10n/app_en.arb`, `lib/l10n/app_bn.arb`) via `flutter gen-l10n`, with South Asian (Lakh/Crore) or standard number formatting options.
 
 ## Stack
 
-- Flutter stable (Dart 3, null-safe), Android-first, iOS-ready.
-- Riverpod 2 (state), go_router (nav), drift + sqlite3_flutter_libs (DB).
-- dio (Microsoft Graph drive file calls), flutter_appauth + flutter_secure_storage
-  (personal-Microsoft-account auth, PKCE).
-- fl_chart, intl, excel, pdf + printing + share_plus.
-- flutter_local_notifications + timezone (EMI reminders).
-- Freezed / json_serializable (optional, on demand).
+- **Flutter** (Dart 3, null-safe), Android-first, iOS-ready.
+- **State & Routing**: Riverpod (`flutter_riverpod`), `go_router`.
+- **Local Database**: `drift` + `sqlite3_flutter_libs` (offline-first SQLite source of truth).
+- **Cloud Auth & Sync**: `supabase_flutter` (Auth + Postgres RLS), `connectivity_plus`, `dio`.
+- **Security**: `local_auth`, `flutter_secure_storage`, `crypto`.
+- **Charts, Export & Localization**: `fl_chart`, `excel`, `pdf`, `printing`, `share_plus`, `intl`, `flutter_localizations`.
+- **Notifications**: `flutter_local_notifications`, `timezone`.
 
-## Project layout
+## Project Layout
 
-```
+```text
 lib/
   app/                  theme, router, secrets (gitignored)
   data/
     database/           drift schema, DAOs, AppDatabase
-    seed/               seed snapshot (22 Nov 2026)
-    onesync/            pure sync merge logic (Phase 4 wires transport)
+    seed/               initial seed snapshot
+    supabase/           Supabase Auth & Postgres RLS sync client, outbox, merger
+    onesync/            portable .xlsx workbook serializer & pure merge engine
+    security/           biometric/PIN lock & secure storage helpers
   domain/
     entities/           TxnView, AccountView, LoanView, SavingsGoalView, …
-    calculators/        pure, unit-tested business logic
+    calculators/        pure, unit-tested financial calculators (Net Position, Safe to Spend, EMI, Budget)
+  l10n/                 app_en.arb, app_bn.arb, generated AppLocalizations
   presentation/
-    screens/            home, transactions, plan, more, quick_add
-    widgets/            scaffold_with_nav (bottom nav + center FAB)
+    screens/            auth, home, transactions, plan, loans, savings, budget,
+                        accounts, categories, recurring, reports, quick_add, more
+    widgets/            shared navigation shell, cards, privacy mask, lock overlay
     providers.dart      Riverpod providers tying DB → domain → UI
 test/
+  data/                 sync, merge, excel/pdf export & persistence tests
   domain/               calculator + validator unit tests
-  widget/               Quick Add widget test
-  golden/               Dashboard golden test (Phase 1: palette swatch)
+  widget/               UI & localization widget tests
+  golden/               visual regression golden tests
 ```
 
-## Build & run
-
-> The Linux sandbox used to scaffold this project does not have the Flutter
-> SDK installed. Run these commands on your dev machine.
+## Build & Run
 
 1. Install Flutter stable (`>=3.19.0`): <https://docs.flutter.dev/get-started>.
-2. `flutter create . --org com.takatracker --platforms=android,ios` *only if*
-   you want to regenerate the `android/` and `ios/` platform folders — the
-   `android/` folder here is already configured for the appauth redirect.
-3. `flutter pub get`
-4. Generate drift / freezed code:
-   `dart run build_runner build --delete-conflicting-outputs`
-5. `cp lib/app/secrets.example.dart lib/app/secrets.dart`
-   and fill in your Azure values (see "Azure app registration" below).
-6. `flutter analyze` — should be clean.
-7. `flutter test` — runs all unit + widget + golden tests.
-8. `flutter run` (debug) or `flutter build apk --release`.
-
-### Required Azure values (Phase 4 uses these; Phase 1 does not)
-
-`lib/app/secrets.dart` (gitignored):
-- `azureClientId` — Application (client) ID from the Azure portal.
-- `azureRedirectUri` — `msauth://com.takatracker.app/<signature-hash>`.
-
-## Azure app registration (click-by-click) — Phase 4
-
-> The brief requires personal OneDrive (consumer Microsoft account) sync.
-> Microsoft's Excel workbook REST endpoints are **not supported** for personal
-> accounts, so we use only the plain Graph drive FILE endpoints with the
-> `Files.ReadWrite.AppFolder` scope.
-
-1. Sign in to <https://portal.azure.com> with any Microsoft account.
-2. **Microsoft Entra ID → App registrations → New registration.**
-3. Name: `Taka Tracker`. Supported account types: **Personal Microsoft
-   accounts only** (or "Accounts in any organizational directory and personal
-   Microsoft accounts" — both work; personal-only is narrower).
-4. Redirect URI: **Mobile and desktop applications** → Add URI:
-   `msauth://com.takatracker.app/<signature-hash>`.
-   To get the signature hash:
+2. Install dependencies:
+   ```bash
+   flutter pub get
    ```
-   keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey \
-     -storepass android -keypass android | grep SHA1
+3. Generate localization and drift/freezed code:
+   ```bash
+   flutter gen-l10n
+   dart run build_runner build --delete-conflicting-outputs
    ```
-   Then URL-encode the SHA1 (e.g. `AB:CD:..` → `AB%3ACD%3A..`) and paste as
-   `msauth://com.takatracker.app/AB%3ACD%3A..`.
-5. **Certificates & secrets**: leave empty — public client, no secret.
-6. **API permissions → Add a permission → Microsoft Graph → Delegated**:
-   - `Files.ReadWrite.AppFolder`
-   - `offline_access`
-   - `User.Read`
-   - `openid`, `profile` (selected automatically)
-   Click **Grant admin consent** (consumer accounts self-consent at runtime).
-7. **Authentication → Advanced settings → Allow public client flows → Yes.**
-8. Copy the **Application (client) ID** into `lib/app/secrets.dart`.
+4. Configure secrets:
+   ```bash
+   cp lib/app/secrets.example.dart lib/app/secrets.dart
+   ```
+   Fill in your Supabase project URL and publishable/anon key in `lib/app/secrets.dart` (gitignored).
+5. Verify analysis and tests:
+   ```bash
+   flutter analyze
+   flutter test
+   ```
+6. Run or build:
+   ```bash
+   flutter run
+   # or release APK:
+   flutter build apk --release
+   ```
 
-## How sync works (Phase 4) — brief summary
+## How Sync Works
 
-- Local SQLite (drift) is the runtime source of truth.
-- OneDrive holds one file `TakaTracker_Data.xlsx` in the app's own folder
-  (`OneDrive/Apps/TakaTracker/`) via the `Files.ReadWrite.AppFolder` scope —
-  it never touches the user's other files.
-- Transport is **plain Graph drive FILE endpoints** (`GET .../content`,
-  `PUT .../content` with `If-Match: <eTag>`), not the workbook REST API.
-- Sync algorithm: pull metadata → if eTag unchanged and outbox empty, stop →
-  download, parse with `excel` package, merge by id (newest `updatedAt`
-  wins, tombstones persist), apply to local DB, write merged workbook, PUT
-  with `If-Match`. On `412 Precondition Failed`, re-download, merge, retry
-  (max 3 with backoff).
-- Triggers: app start, pull-to-refresh, after each save (debounced ~5 s),
-  connectivity regained, manual "Sync now".
-- Outbox: local pending changes queued when offline; flushed on next sync.
-- Backups: last 5 dated `TakaTracker_Backup_YYYY-MM-DD.xlsx`, pruned weekly.
-- The app is 100% usable with sync disabled (offline-only) and ships manual
-  Export/Import of the same `.xlsx` format as a fallback.
-
-## Known limits
-
-- If the data file is open in Excel on a PC, an upload may fail or conflict —
-  sync retries and surfaces a clear message.
-- Two devices editing offline are merged per row, last write wins.
-- No end-to-end encryption: OneDrive is consumer storage. Don't put secrets in
-  notes.
+- **Local SQLite (`drift`) is always the runtime source of truth.** The app works 100% offline with zero network dependency.
+- Every local write records an entry in the local outbox with a UTC `updatedAt` timestamp (and `deletedAt` tombstone for deletes).
+- When signed in to Supabase:
+  - Saves trigger a **5-second debounced** sync so rapid edits batch cleanly.
+  - Connectivity restoration (`connectivity_plus`) automatically flushes pending outbox rows and pulls remote deltas.
+  - Sync covers 7 data tables (`accounts`, `categories`, `transactions`, `loans`, `savings_goals`, `budgets`, `recurring_rules`) plus `user_settings`, enforced per-user by Postgres RLS policies.
+  - Conflicts resolve deterministically per row by newest `updatedAt`; tombstones persist across devices.
+- Portable `.xlsx` export/import and Monthly PDF Statement generation remain available at any time from **More → Backup & Export**.
 
 ## Assumptions (also surfaced in-app, all editable)
 
-1. Both ৳8,000 (Meghna) and ৳4,920 (bKash) are **monthly** EMIs. If bKash
-   ৳4,920 is actually the total over 3 months, change the bKash EMI to ৳1,640.
-2. The original Excel file's "Total Expenses" ৳31,132 = 18,212 (card) +
-   4,920 (bKash EMI) + 8,000 (Meghna EMI) — i.e. **what falls due next
-   cycle**, not historical spending. The app models these correctly as
-   debt/card obligations, not expenses.
-3. Package name `com.takatracker.app` — change in `pubspec.yaml`,
-   `android/app/build.gradle` (applicationId) and the Azure redirect URI
-   together if you want a different one.
-
-## Phase 1 verification (run locally)
-
-```
-flutter pub get
-dart run build_runner build --delete-conflicting-outputs
-flutter analyze           # expect clean
-flutter test              # all required tests (a)–(g) + seed sanity check
-```
-
-Required tests included:
-
-- (a) ৳250 Cash Expense → Cash = ৳28,750.
-- (b) DBBL bill ৳18,212 as Transfer → card = 0, Cash = ৳10,788, expenses 0.
-- (c) One Meghna DebtPayment → 11 left, nextDue = 2027-01-08.
-- (d) Transfer never changes income/expense totals.
-- (e) Status flips to "Due soon" within 7 days.
-- (f) Sync merge: newest `updatedAt` wins; deleted rows stay deleted.
-- (g) Merge+retry loop converges (idempotent second round).
-- Seed-data check: netPosition = -৳99,972.
+1. Both ৳8,000 (Meghna) and ৳4,920 (bKash) are **monthly** EMIs. If bKash ৳4,920 is actually the total over 3 months, change the bKash EMI to ৳1,640.
+2. The original Excel file's "Total Expenses" ৳31,132 = 18,212 (card) + 4,920 (bKash EMI) + 8,000 (Meghna EMI) — i.e. **what falls due next cycle**, not historical spending. The app models these correctly as debt/card obligations, not expenses.
+3. Package name `com.takatracker.app` — update `pubspec.yaml` and `android/app/build.gradle` (`applicationId`) together if you customize the bundle identifier.

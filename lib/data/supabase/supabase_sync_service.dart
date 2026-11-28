@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../database/daos/settings_dao.dart';
 import '../database/database.dart';
 import '../onesync/sync_merger.dart';
 import '../seed/seed_data.dart';
@@ -51,7 +52,9 @@ class SupabaseSyncService {
       if (localOwner != null && localOwner.isNotEmpty && localOwner != userId) {
         await _db.clearAllUserData();
       }
-      await _db.settingsDao.put('syncUserId', userId);
+      await _db.settingsDao.put('syncUserId', userId, queueOutbox: false);
+
+      final lastSyncAt = await _db.settingsDao.getDate('lastSyncAt');
 
       // Ensure the user's profile row exists in Supabase (in case it was
       // cleared manually or created before the profile trigger existed).
@@ -73,6 +76,9 @@ class SupabaseSyncService {
         _fetchTable('loans'),
         _fetchTable('savings_goals'),
         _fetchTable('budget_lines'),
+        _fetchTable('categories'),
+        _fetchTable('recurring_rules'),
+        _fetchTable('user_settings'),
       ]);
 
       final remoteAccounts = remoteFutures[0].map(_AccountRow.fromJson).toList();
@@ -80,13 +86,28 @@ class SupabaseSyncService {
       final remoteLoans = remoteFutures[2].map(_LoanRow.fromJson).toList();
       final remoteGoals = remoteFutures[3].map(_GoalRow.fromJson).toList();
       final remoteBudgets = remoteFutures[4].map(_BudgetRow.fromJson).toList();
+      final remoteCategories =
+          remoteFutures[5].map(_CategoryRow.fromJson).toList();
+      final remoteRecurring =
+          remoteFutures[6].map(_RecurringRow.fromJson).toList();
+      final remoteSettings = remoteFutures[7]
+          .map(_RemoteSetting.tryFromJson)
+          .whereType<_RemoteSetting>()
+          .where((s) => SettingsDao.syncedSettingKeys.contains(s.key))
+          .toList();
 
       // If this is a brand-new user with no accounts in cloud or locally,
       // seed the default starter snapshot locally first so it gets pushed up.
       final existingLocalAccounts = await _db.accountsDao.allRows();
       if (existingLocalAccounts.isEmpty && remoteAccounts.isEmpty) {
         await seedIfEmpty(_db);
-        await _db.settingsDao.put('syncUserId', userId);
+        await _db.settingsDao.put('syncUserId', userId, queueOutbox: false);
+      }
+
+      // Ensure new or upgraded users always have categories locally and synced.
+      final existingLocalCategories = await _db.categoriesDao.allRows();
+      if (existingLocalCategories.isEmpty && remoteCategories.isEmpty) {
+        await _db.categoriesDao.seedDefaultsIfEmpty();
       }
 
       // Read local rows (including tombstones).
@@ -100,19 +121,30 @@ class SupabaseSyncService {
           (await _db.savingsDao.allRows()).map(_GoalRow.fromDrift).toList();
       final localBudgets =
           (await _db.budgetDao.allRows()).map(_BudgetRow.fromDrift).toList();
+      final localCategories = (await _db.categoriesDao.allRows())
+          .map(_CategoryRow.fromDrift)
+          .toList();
+      final localRecurring = (await _db.recurringDao.allRows())
+          .map(_RecurringRow.fromDrift)
+          .toList();
+      final localSettings = await _db.settingsDao.getAll();
 
       // Compute conflicts & merged sets.
       final conflicts = _merger.conflictCount(localAccounts, remoteAccounts) +
           _merger.conflictCount(localTxns, remoteTxns) +
           _merger.conflictCount(localLoans, remoteLoans) +
           _merger.conflictCount(localGoals, remoteGoals) +
-          _merger.conflictCount(localBudgets, remoteBudgets);
+          _merger.conflictCount(localBudgets, remoteBudgets) +
+          _merger.conflictCount(localCategories, remoteCategories) +
+          _merger.conflictCount(localRecurring, remoteRecurring);
 
       final mergedAccounts = _merger.merge(localAccounts, remoteAccounts);
       final mergedTxns = _merger.merge(localTxns, remoteTxns);
       final mergedLoans = _merger.merge(localLoans, remoteLoans);
       final mergedGoals = _merger.merge(localGoals, remoteGoals);
       final mergedBudgets = _merger.merge(localBudgets, remoteBudgets);
+      final mergedCategories = _merger.merge(localCategories, remoteCategories);
+      final mergedRecurring = _merger.merge(localRecurring, remoteRecurring);
 
       // Determine rows that need to be pulled into local Drift vs pushed up.
       final accountsToPull = _diffToApply(localAccounts, mergedAccounts);
@@ -120,12 +152,51 @@ class SupabaseSyncService {
       final loansToPull = _diffToApply(localLoans, mergedLoans);
       final goalsToPull = _diffToApply(localGoals, mergedGoals);
       final budgetsToPull = _diffToApply(localBudgets, mergedBudgets);
+      final categoriesToPull = _diffToApply(localCategories, mergedCategories);
+      final recurringToPull = _diffToApply(localRecurring, mergedRecurring);
 
       final accountsToPush = _diffToApply(remoteAccounts, mergedAccounts);
       final txnsToPush = _diffToApply(remoteTxns, mergedTxns);
       final loansToPush = _diffToApply(remoteLoans, mergedLoans);
       final goalsToPush = _diffToApply(remoteGoals, mergedGoals);
       final budgetsToPush = _diffToApply(remoteBudgets, mergedBudgets);
+      final categoriesToPush = _diffToApply(remoteCategories, mergedCategories);
+      final recurringToPush = _diffToApply(remoteRecurring, mergedRecurring);
+
+      // Bidirectional merge for synced user_settings keys.
+      final remoteSettingsByKey = <String, _RemoteSetting>{
+        for (final s in remoteSettings) s.key: s,
+      };
+      final effectiveLocalSettings = Map<String, String>.from(localSettings);
+      final settingsToPull = <String, String>{};
+      for (final remote in remoteSettings) {
+        final hasLocal = localSettings.containsKey(remote.key);
+        final isRemoteNewer = lastSyncAt != null &&
+            remote.updatedAt != null &&
+            remote.updatedAt!.isAfter(lastSyncAt);
+        if (!hasLocal || isRemoteNewer) {
+          if (localSettings[remote.key] != remote.value) {
+            settingsToPull[remote.key] = remote.value;
+          }
+          effectiveLocalSettings[remote.key] = remote.value;
+        }
+      }
+
+      final settingsPushTimestamp = DateTime.now().toUtc().toIso8601String();
+      final settingsToPush = <Map<String, dynamic>>[];
+      for (final key in SettingsDao.syncedSettingKeys) {
+        final localVal = effectiveLocalSettings[key];
+        if (localVal == null) continue;
+        final remote = remoteSettingsByKey[key];
+        if (remote == null || remote.value != localVal) {
+          settingsToPush.add(<String, dynamic>{
+            'user_id': userId,
+            'key': key,
+            'value': localVal,
+            'updated_at': settingsPushTimestamp,
+          });
+        }
+      }
 
       // Apply pulled updates atomically to local Drift DB.
       await _db.transaction(() async {
@@ -139,6 +210,9 @@ class SupabaseSyncService {
                   type: a.type,
                   openingBalance: a.openingBalance,
                   notes: Value(a.notes),
+                  creditLimit: Value(a.creditLimit),
+                  billingDay: Value(a.billingDay),
+                  dueDay: Value(a.dueDay),
                 ),
               );
         }
@@ -200,6 +274,47 @@ class SupabaseSyncService {
                 ),
               );
         }
+        for (final c in categoriesToPull) {
+          await _db.into(_db.categories).insertOnConflictUpdate(
+                CategoriesCompanion.insert(
+                  id: c.id,
+                  updatedAt: c.updatedAt,
+                  deleted: Value(c.deleted),
+                  name: c.name,
+                  kind: c.kind,
+                  iconKey: c.iconKey,
+                  colorValue: c.colorValue,
+                  sortOrder: Value(c.sortOrder),
+                  isSystem: Value(c.isSystem),
+                ),
+              );
+        }
+        for (final r in recurringToPull) {
+          await _db.into(_db.recurringRules).insertOnConflictUpdate(
+                RecurringRulesCompanion.insert(
+                  id: r.id,
+                  updatedAt: r.updatedAt,
+                  deleted: Value(r.deleted),
+                  title: r.title,
+                  type: r.type,
+                  category: r.category,
+                  accountFrom: r.accountFrom,
+                  amount: r.amount,
+                  frequency: r.frequency,
+                  dayOfMonth: Value(r.dayOfMonth),
+                  nextDueDate: r.nextDueDate,
+                  autoLog: Value(r.autoLog),
+                  notes: Value(r.notes),
+                ),
+              );
+        }
+        for (final entry in settingsToPull.entries) {
+          await _db.settingsDao.put(
+            entry.key,
+            entry.value,
+            queueOutbox: false,
+          );
+        }
       });
 
       // Push local newer/missing rows up to Supabase Postgres.
@@ -223,20 +338,42 @@ class SupabaseSyncService {
         'budget_lines',
         budgetsToPush.map((b) => b.toJson(userId)).toList(),
       );
+      await _upsertTable(
+        'categories',
+        categoriesToPush.map((c) => c.toJson(userId)).toList(),
+      );
+      await _upsertTable(
+        'recurring_rules',
+        recurringToPush.map((r) => r.toJson(userId)).toList(),
+      );
+      if (settingsToPush.isNotEmpty) {
+        await _client.from('user_settings').upsert(
+              settingsToPush,
+              onConflict: 'user_id,key',
+            );
+      }
+
+      await _db.syncDao.clearOutbox();
 
       final rowsPulled = accountsToPull.length +
           txnsToPull.length +
           loansToPull.length +
           goalsToPull.length +
-          budgetsToPull.length;
+          budgetsToPull.length +
+          categoriesToPull.length +
+          recurringToPull.length +
+          settingsToPull.length;
       final rowsPushed = accountsToPush.length +
           txnsToPush.length +
           loansToPush.length +
           goalsToPush.length +
-          budgetsToPush.length;
+          budgetsToPush.length +
+          categoriesToPush.length +
+          recurringToPush.length +
+          settingsToPush.length;
 
       final now = DateTime.now().toUtc();
-      await _db.settingsDao.putDate('lastSyncAt', now);
+      await _db.settingsDao.putDate('lastSyncAt', now, queueOutbox: false);
       await _db.recordSyncLog(
         result: conflicts > 0 ? 'conflict' : 'ok',
         rowsPushed: rowsPushed,
@@ -244,6 +381,7 @@ class SupabaseSyncService {
         conflicts: conflicts,
         message: 'Synced with Supabase',
       );
+      await _db.syncDao.pruneOldLogs(keep: 100);
 
       return SyncRoundResult(
         rowsPushed: rowsPushed,
@@ -313,6 +451,9 @@ class _AccountRow extends VersionedRow {
     required this.type,
     required this.openingBalance,
     required this.notes,
+    required this.creditLimit,
+    required this.billingDay,
+    required this.dueDay,
   }) : super(id, updatedAt, deleted);
 
   factory _AccountRow.fromDrift(Account a) => _AccountRow(
@@ -323,6 +464,9 @@ class _AccountRow extends VersionedRow {
         type: a.type,
         openingBalance: a.openingBalance,
         notes: a.notes,
+        creditLimit: a.creditLimit,
+        billingDay: a.billingDay,
+        dueDay: a.dueDay,
       );
 
   factory _AccountRow.fromJson(Map<String, dynamic> j) => _AccountRow(
@@ -333,12 +477,18 @@ class _AccountRow extends VersionedRow {
         type: j['type'] as String,
         openingBalance: (j['opening_balance'] as num).toInt(),
         notes: j['notes'] as String?,
+        creditLimit: (j['credit_limit'] as num?)?.toInt(),
+        billingDay: (j['billing_day'] as num?)?.toInt(),
+        dueDay: (j['due_day'] as num?)?.toInt(),
       );
 
   final String name;
   final String type;
   final int openingBalance;
   final String? notes;
+  final int? creditLimit;
+  final int? billingDay;
+  final int? dueDay;
 
   Map<String, dynamic> toJson(String userId) => <String, dynamic>{
         'user_id': userId,
@@ -347,6 +497,9 @@ class _AccountRow extends VersionedRow {
         'type': type,
         'opening_balance': openingBalance,
         'notes': notes,
+        'credit_limit': creditLimit,
+        'billing_day': billingDay,
+        'due_day': dueDay,
         'updated_at': updatedAt.toUtc().toIso8601String(),
         'deleted': deleted,
       };
@@ -573,4 +726,165 @@ class _BudgetRow extends VersionedRow {
         'updated_at': updatedAt.toUtc().toIso8601String(),
         'deleted': deleted,
       };
+}
+
+class _CategoryRow extends VersionedRow {
+  const _CategoryRow({
+    required String id,
+    required DateTime updatedAt,
+    required bool deleted,
+    required this.name,
+    required this.kind,
+    required this.iconKey,
+    required this.colorValue,
+    required this.sortOrder,
+    required this.isSystem,
+  }) : super(id, updatedAt, deleted);
+
+  factory _CategoryRow.fromDrift(Category c) => _CategoryRow(
+        id: c.id,
+        updatedAt: c.updatedAt.toUtc(),
+        deleted: c.deleted,
+        name: c.name,
+        kind: c.kind,
+        iconKey: c.iconKey,
+        colorValue: c.colorValue,
+        sortOrder: c.sortOrder,
+        isSystem: c.isSystem,
+      );
+
+  factory _CategoryRow.fromJson(Map<String, dynamic> j) => _CategoryRow(
+        id: j['id'] as String,
+        updatedAt: DateTime.parse(j['updated_at'] as String).toUtc(),
+        deleted: j['deleted'] as bool? ?? false,
+        name: j['name'] as String,
+        kind: j['kind'] as String,
+        iconKey: j['icon_key'] as String? ?? 'other',
+        colorValue: (j['color_value'] as num?)?.toInt() ?? 0,
+        sortOrder: (j['sort_order'] as num?)?.toInt() ?? 0,
+        isSystem: j['is_system'] as bool? ?? false,
+      );
+
+  final String name;
+  final String kind;
+  final String iconKey;
+  final int colorValue;
+  final int sortOrder;
+  final bool isSystem;
+
+  Map<String, dynamic> toJson(String userId) => <String, dynamic>{
+        'user_id': userId,
+        'id': id,
+        'name': name,
+        'kind': kind,
+        'icon_key': iconKey,
+        'color_value': colorValue,
+        'sort_order': sortOrder,
+        'is_system': isSystem,
+        'updated_at': updatedAt.toUtc().toIso8601String(),
+        'deleted': deleted,
+      };
+}
+
+class _RecurringRow extends VersionedRow {
+  const _RecurringRow({
+    required String id,
+    required DateTime updatedAt,
+    required bool deleted,
+    required this.title,
+    required this.type,
+    required this.category,
+    required this.accountFrom,
+    required this.amount,
+    required this.frequency,
+    required this.dayOfMonth,
+    required this.nextDueDate,
+    required this.autoLog,
+    required this.notes,
+  }) : super(id, updatedAt, deleted);
+
+  factory _RecurringRow.fromDrift(RecurringRule r) => _RecurringRow(
+        id: r.id,
+        updatedAt: r.updatedAt.toUtc(),
+        deleted: r.deleted,
+        title: r.title,
+        type: r.type,
+        category: r.category,
+        accountFrom: r.accountFrom,
+        amount: r.amount,
+        frequency: r.frequency,
+        dayOfMonth: r.dayOfMonth,
+        nextDueDate: r.nextDueDate.toUtc(),
+        autoLog: r.autoLog,
+        notes: r.notes,
+      );
+
+  factory _RecurringRow.fromJson(Map<String, dynamic> j) => _RecurringRow(
+        id: j['id'] as String,
+        updatedAt: DateTime.parse(j['updated_at'] as String).toUtc(),
+        deleted: j['deleted'] as bool? ?? false,
+        title: j['title'] as String,
+        type: j['type'] as String,
+        category: j['category'] as String,
+        accountFrom: j['account_from'] as String,
+        amount: (j['amount'] as num).toInt(),
+        frequency: j['frequency'] as String,
+        dayOfMonth: (j['day_of_month'] as num?)?.toInt(),
+        nextDueDate: DateTime.parse(j['next_due_date'] as String).toUtc(),
+        autoLog: j['auto_log'] as bool? ?? false,
+        notes: j['notes'] as String?,
+      );
+
+  final String title;
+  final String type;
+  final String category;
+  final String accountFrom;
+  final int amount;
+  final String frequency;
+  final int? dayOfMonth;
+  final DateTime nextDueDate;
+  final bool autoLog;
+  final String? notes;
+
+  Map<String, dynamic> toJson(String userId) => <String, dynamic>{
+        'user_id': userId,
+        'id': id,
+        'title': title,
+        'type': type,
+        'category': category,
+        'account_from': accountFrom,
+        'amount': amount,
+        'frequency': frequency,
+        'day_of_month': dayOfMonth,
+        'next_due_date': nextDueDate.toUtc().toIso8601String(),
+        'auto_log': autoLog,
+        'notes': notes,
+        'updated_at': updatedAt.toUtc().toIso8601String(),
+        'deleted': deleted,
+      };
+}
+
+class _RemoteSetting {
+  const _RemoteSetting({
+    required this.key,
+    required this.value,
+    required this.updatedAt,
+  });
+
+  static _RemoteSetting? tryFromJson(Map<String, dynamic> j) {
+    final key = j['key'] as String?;
+    if (key == null || key.isEmpty) return null;
+    final updatedAtStr = j['updated_at'] as String?;
+    return _RemoteSetting(
+      key: key,
+      value: j['value'] as String? ?? '',
+      updatedAt: updatedAtStr == null
+          ? null
+          : DateTime.tryParse(updatedAtStr)?.toUtc(),
+    );
+  }
+
+  final String key;
+  final String value;
+  final DateTime? updatedAt;
 }

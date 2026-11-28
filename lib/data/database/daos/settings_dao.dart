@@ -12,16 +12,46 @@ class SettingsDao extends DatabaseAccessor<AppDatabase>
     with _$SettingsDaoMixin {
   SettingsDao(super.db);
 
+  static const Set<String> syncedSettingKeys = {
+    'trackingStartDate',
+    'firstMonthShown',
+    'currency',
+    'numberGrouping',
+    'emiReminderLeadDays',
+    'themeMode',
+    'localeCode',
+    'privacyMode',
+    'autoSyncEnabled',
+  };
+
   Future<String?> get(String key) async {
     final row = await (select(settings)..where((s) => s.key.equals(key)))
         .getSingleOrNull();
     return row?.value;
   }
 
-  Future<void> put(String key, String value) async {
+  Stream<Map<String, String>> watchAll() {
+    return select(settings).watch().map(
+          (rows) => {for (final r in rows) r.key: r.value},
+        );
+  }
+
+  Future<Map<String, String>> getAll() async {
+    final rows = await select(settings).get();
+    return {for (final r in rows) r.key: r.value};
+  }
+
+  Future<void> put(
+    String key,
+    String value, {
+    bool queueOutbox = true,
+  }) async {
     await into(settings).insertOnConflictUpdate(
       SettingsCompanion.insert(key: key, value: value),
     );
+    if (queueOutbox && syncedSettingKeys.contains(key)) {
+      await db.syncDao.enqueue(entity: 'setting', entityId: key);
+    }
   }
 
   Future<int> getInt(String key, {int defaultValue = 0}) async {
@@ -39,6 +69,14 @@ class SettingsDao extends DatabaseAccessor<AppDatabase>
     return v == null ? defaultValue : v == '1' || v == 'true';
   }
 
-  Future<void> putDate(String key, DateTime value) =>
-      put(key, value.toUtc().toIso8601String());
+  Future<void> putDate(
+    String key,
+    DateTime value, {
+    bool queueOutbox = true,
+  }) =>
+      put(
+        key,
+        value.toUtc().toIso8601String(),
+        queueOutbox: queueOutbox,
+      );
 }

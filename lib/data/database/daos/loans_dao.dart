@@ -34,6 +34,7 @@ class LoansDao extends DatabaseAccessor<AppDatabase> with _$LoansDaoMixin {
         notes: Value(notes),
       ),
     );
+    await db.syncDao.enqueue(entity: 'loan', entityId: rowId);
     return rowId;
   }
 
@@ -51,6 +52,9 @@ class LoansDao extends DatabaseAccessor<AppDatabase> with _$LoansDaoMixin {
   Future<void> renameWithCascade(String oldName, String newName) async {
     final now = DateTime.now().toUtc();
     await transaction(() async {
+      final matching = await (select(loans)
+            ..where((l) => l.name.equals(oldName)))
+          .get();
       final txnRows = db.update(db.transactions)
         ..where(
           (t) => t.type.equals('debtPayment') & t.linkedTo.equals(oldName),
@@ -68,6 +72,9 @@ class LoansDao extends DatabaseAccessor<AppDatabase> with _$LoansDaoMixin {
           updatedAt: Value(now),
         ),
       );
+      for (final l in matching) {
+        await db.syncDao.enqueue(entity: 'loan', entityId: l.id);
+      }
     });
   }
 
@@ -78,6 +85,7 @@ class LoansDao extends DatabaseAccessor<AppDatabase> with _$LoansDaoMixin {
         deleted: const Value(true),
       ),
     );
+    await db.syncDao.enqueue(entity: 'loan', entityId: id);
   }
 
   Future<List<Loan>> activeLoans() {

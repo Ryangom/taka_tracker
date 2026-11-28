@@ -37,6 +37,7 @@ class AccountsDao extends DatabaseAccessor<AppDatabase>
         dueDay: Value(dueDay),
       ),
     );
+    await db.syncDao.enqueue(entity: 'account', entityId: rowId);
     return rowId;
   }
 
@@ -54,6 +55,9 @@ class AccountsDao extends DatabaseAccessor<AppDatabase>
   Future<void> renameWithCascade(String oldName, String newName) async {
     final now = DateTime.now().toUtc();
     await transaction(() async {
+      final matching = await (select(accounts)
+            ..where((a) => a.name.equals(oldName)))
+          .get();
       final fromRows = db.update(db.transactions)
         ..where((t) => t.accountFrom.equals(oldName));
       await fromRows.write(TransactionsCompanion(
@@ -78,6 +82,9 @@ class AccountsDao extends DatabaseAccessor<AppDatabase>
         name: Value(newName),
         updatedAt: Value(now),
       ),);
+      for (final a in matching) {
+        await db.syncDao.enqueue(entity: 'account', entityId: a.id);
+      }
     });
   }
 
@@ -88,6 +95,7 @@ class AccountsDao extends DatabaseAccessor<AppDatabase>
         deleted: const Value(true),
       ),
     );
+    await db.syncDao.enqueue(entity: 'account', entityId: id);
   }
 
   Future<List<Account>> activeAccounts() {

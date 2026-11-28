@@ -48,6 +48,7 @@ class RecurringDao extends DatabaseAccessor<AppDatabase>
         notes: Value(notes),
       ),
     );
+    await db.syncDao.enqueue(entity: 'recurringRule', entityId: rowId);
     return rowId;
   }
 
@@ -58,6 +59,7 @@ class RecurringDao extends DatabaseAccessor<AppDatabase>
         deleted: const Value(true),
       ),
     );
+    await db.syncDao.enqueue(entity: 'recurringRule', entityId: id);
   }
 
   Future<List<RecurringRule>> activeRules() {
@@ -96,6 +98,7 @@ class RecurringDao extends DatabaseAccessor<AppDatabase>
         updatedAt: Value(DateTime.now().toUtc()),
       ),
     );
+    await db.syncDao.enqueue(entity: 'recurringRule', entityId: id);
     return next;
   }
 

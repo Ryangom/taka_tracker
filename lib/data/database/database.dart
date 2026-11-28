@@ -13,6 +13,7 @@ import 'daos/loans_dao.dart';
 import 'daos/recurring_dao.dart';
 import 'daos/savings_dao.dart';
 import 'daos/settings_dao.dart';
+import 'daos/sync_dao.dart';
 import 'daos/transactions_dao.dart';
 import 'tables.dart';
 
@@ -41,6 +42,7 @@ part 'database.g.dart';
     CategoriesDao,
     RecurringDao,
     SettingsDao,
+    SyncDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {

@@ -97,8 +97,8 @@ class MoreScreen extends ConsumerWidget {
       _Destination(
         icon: Icons.assessment_outlined,
         title: 'Reports',
-        subtitle: 'Monthly report, PDF / Excel export',
-        onTap: () => _todo(context, 'Reports — Phase 3'),
+        subtitle: 'Monthly statement & trend charts',
+        onTap: () => context.push('/reports'),
       ),
       _Destination(
         icon: Icons.cloud_sync_outlined,

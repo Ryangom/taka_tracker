@@ -37,6 +37,7 @@ class CategoriesDao extends DatabaseAccessor<AppDatabase>
         isSystem: Value(isSystem),
       ),
     );
+    await db.syncDao.enqueue(entity: 'category', entityId: rowId);
     return rowId;
   }
 
@@ -47,6 +48,7 @@ class CategoriesDao extends DatabaseAccessor<AppDatabase>
         deleted: const Value(true),
       ),
     );
+    await db.syncDao.enqueue(entity: 'category', entityId: id);
   }
 
   Future<List<Category>> activeCategories() {
@@ -86,21 +88,29 @@ class CategoriesDao extends DatabaseAccessor<AppDatabase>
     final existing = await activeCategories();
     if (existing.isNotEmpty) return;
     final now = DateTime.now().toUtc();
-    await batch((b) {
-      for (final c in defaultCategories) {
-        b.insert(
-          categories,
-          CategoriesCompanion.insert(
-            id: const Uuid().v4(),
-            updatedAt: now,
-            name: c.name,
-            kind: c.kind.name,
-            iconKey: c.iconKey,
-            colorValue: c.colorValue,
-            sortOrder: Value(c.sortOrder),
-            isSystem: const Value(true),
-          ),
-        );
+    final seededIds = <String>[];
+    await transaction(() async {
+      await batch((b) {
+        for (final c in defaultCategories) {
+          final id = const Uuid().v4();
+          seededIds.add(id);
+          b.insert(
+            categories,
+            CategoriesCompanion.insert(
+              id: id,
+              updatedAt: now,
+              name: c.name,
+              kind: c.kind.name,
+              iconKey: c.iconKey,
+              colorValue: c.colorValue,
+              sortOrder: Value(c.sortOrder),
+              isSystem: const Value(true),
+            ),
+          );
+        }
+      });
+      for (final id in seededIds) {
+        await db.syncDao.enqueue(entity: 'category', entityId: id);
       }
     });
   }
@@ -110,6 +120,9 @@ class CategoriesDao extends DatabaseAccessor<AppDatabase>
   Future<void> renameWithCascade(String oldName, String newName) async {
     final now = DateTime.now().toUtc();
     await transaction(() async {
+      final matching = await (select(categories)
+            ..where((c) => c.name.equals(oldName)))
+          .get();
       final txnRows = db.update(db.transactions)
         ..where((t) => t.category.equals(oldName));
       await txnRows.write(TransactionsCompanion(
@@ -134,6 +147,9 @@ class CategoriesDao extends DatabaseAccessor<AppDatabase>
         name: Value(newName),
         updatedAt: Value(now),
       ),);
+      for (final c in matching) {
+        await db.syncDao.enqueue(entity: 'category', entityId: c.id);
+      }
     });
   }
 }

@@ -33,6 +33,7 @@ class SavingsDao extends DatabaseAccessor<AppDatabase>
         notes: Value(notes),
       ),
     );
+    await db.syncDao.enqueue(entity: 'savingsGoal', entityId: rowId);
     return rowId;
   }
 
@@ -50,6 +51,9 @@ class SavingsDao extends DatabaseAccessor<AppDatabase>
   Future<void> renameWithCascade(String oldName, String newName) async {
     final now = DateTime.now().toUtc();
     await transaction(() async {
+      final matching = await (select(savingsGoals)
+            ..where((g) => g.name.equals(oldName)))
+          .get();
       final txnRows = db.update(db.transactions)
         ..where(
           (t) =>
@@ -71,6 +75,9 @@ class SavingsDao extends DatabaseAccessor<AppDatabase>
           updatedAt: Value(now),
         ),
       );
+      for (final g in matching) {
+        await db.syncDao.enqueue(entity: 'savingsGoal', entityId: g.id);
+      }
     });
   }
 
@@ -81,6 +88,7 @@ class SavingsDao extends DatabaseAccessor<AppDatabase>
         deleted: const Value(true),
       ),
     );
+    await db.syncDao.enqueue(entity: 'savingsGoal', entityId: id);
   }
 
   Future<List<SavingsGoal>> activeGoals() {

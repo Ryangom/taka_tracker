@@ -29,9 +29,11 @@ dependencies:
   dio: ^5.5.0
   connectivity_plus: ^6.0.3
 
-  # Auth (personal Microsoft accounts)
+  # Auth (personal Microsoft accounts & device lock)
   flutter_appauth: ^13.1.0
   flutter_secure_storage: ^11.2.0
+  local_auth: ^2.3.0
+  crypto: ^3.0.5
 
   # Charts & export
   fl_chart: ^0.68.0

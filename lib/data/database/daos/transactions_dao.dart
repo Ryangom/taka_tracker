@@ -43,6 +43,7 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
       notes: Value(notes),
     );
     await into(transactions).insertOnConflictUpdate(companion);
+    await db.syncDao.enqueue(entity: 'transaction', entityId: rowId);
     return rowId;
   }
 
@@ -54,6 +55,7 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
         deleted: const Value(true),
       ),
     );
+    await db.syncDao.enqueue(entity: 'transaction', entityId: id);
   }
 
   Future<List<Transaction>> watchAllActive() {

@@ -27,6 +27,7 @@ class BudgetDao extends DatabaseAccessor<AppDatabase> with _$BudgetDaoMixin {
         monthlyBudget: monthlyBudget,
       ),
     );
+    await db.syncDao.enqueue(entity: 'budgetLine', entityId: rowId);
     return rowId;
   }
 
@@ -44,17 +45,25 @@ class BudgetDao extends DatabaseAccessor<AppDatabase> with _$BudgetDaoMixin {
     final existing = await activeLines();
     if (existing.isNotEmpty) return;
     final now = DateTime.now().toUtc();
-    await batch((b) {
-      for (final line in SeedData.budgetLines()) {
-        b.insert(
-          budgetLines,
-          BudgetLinesCompanion.insert(
-            id: const Uuid().v4(),
-            updatedAt: now,
-            category: line.category,
-            monthlyBudget: line.monthlyBudget,
-          ),
-        );
+    final seededIds = <String>[];
+    await transaction(() async {
+      await batch((b) {
+        for (final line in SeedData.budgetLines()) {
+          final id = const Uuid().v4();
+          seededIds.add(id);
+          b.insert(
+            budgetLines,
+            BudgetLinesCompanion.insert(
+              id: id,
+              updatedAt: now,
+              category: line.category,
+              monthlyBudget: line.monthlyBudget,
+            ),
+          );
+        }
+      });
+      for (final id in seededIds) {
+        await db.syncDao.enqueue(entity: 'budgetLine', entityId: id);
       }
     });
   }
@@ -66,6 +75,7 @@ class BudgetDao extends DatabaseAccessor<AppDatabase> with _$BudgetDaoMixin {
         deleted: const Value(true),
       ),
     );
+    await db.syncDao.enqueue(entity: 'budgetLine', entityId: id);
   }
 
   Future<List<BudgetLine>> activeLines() {

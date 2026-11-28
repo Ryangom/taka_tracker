@@ -7,8 +7,10 @@ import '../../../domain/calculators/money_format.dart';
 import '../../../domain/entities/entities.dart';
 import '../../providers.dart';
 import '../../widgets/app_bottom_sheet.dart';
+import '../../widgets/app_icons.dart';
 import '../../widgets/category_badge.dart';
 import '../../widgets/money_text.dart';
+import '../../widgets/responsive_layout.dart';
 import '../../widgets/state_views.dart';
 import 'account_form_sheet.dart';
 
@@ -56,60 +58,89 @@ class AccountLedgerScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          Card(
-            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+      body: ResponsiveCenter(
+        maxWidth: 960,
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 24),
+          children: [
+            Card(
+              margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 12,
+                    runSpacing: 12,
                     children: [
-                      const Text('Current Balance',
-                          style: TextStyle(fontSize: 12),),
-                      MoneyText(
-                        paisa: balance,
-                        colorizeBySign: true,
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          TintedIconBadge(
+                            icon: AppIcons.forAccountType(acc.type),
+                            color: AppIcons.colorForAccountType(acc.type),
+                            size: 38,
+                          ),
+                          const SizedBox(width: 12),
+                          Flexible(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Current Balance',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: MoneyText(
+                                    paisa: balance,
+                                    colorizeBySign: true,
+                                    style: const TextStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => _reconcile(context, ref, acc, balance),
+                        icon: const Icon(Icons.tune_rounded, size: 18),
+                        label: const Text('Reconcile'),
                       ),
                     ],
                   ),
-                  OutlinedButton.icon(
-                    onPressed: () => _reconcile(context, ref, acc, balance),
-                    icon: const Icon(Icons.tune_rounded, size: 18),
-                    label: const Text('Reconcile'),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
-          SectionHeader(title: 'History (${txns.length})'),
-          if (txns.isEmpty)
-            const EmptyStateView(
-              icon: Icons.receipt_long_outlined,
-              title: 'No transactions',
-              message: 'This account has no activity yet.',
-            )
-          else
-            for (final t in txns)
-              ListTile(
-                leading: CategoryBadge(
-                  iconKey: CategoryIconCatalog.keyForName(t.category),
-                  colorValue:
-                      CategoryIconCatalog.colorForName(t.category).toARGB32(),
+            SectionHeader(title: 'History (${txns.length})'),
+            if (txns.isEmpty)
+              const EmptyStateView(
+                icon: Icons.receipt_long_outlined,
+                title: 'No transactions',
+                message: 'This account has no activity yet.',
+              )
+            else
+              for (final t in txns)
+                ListTile(
+                  leading: CategoryBadge(
+                    iconKey: CategoryIconCatalog.keyForName(t.category),
+                    colorValue:
+                        CategoryIconCatalog.colorForName(t.category).toARGB32(),
+                  ),
+                  title:
+                      Text(t.description.isEmpty ? t.category : t.description),
+                  subtitle: Text(t.category),
+                  trailing: TxnAmountText(txn: t),
                 ),
-                title: Text(t.description.isEmpty ? t.category : t.description),
-                subtitle: Text(t.category),
-                trailing: TxnAmountText(txn: t),
-              ),
-        ],
+          ],
+        ),
       ),
     );
   }

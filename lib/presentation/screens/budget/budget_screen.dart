@@ -4,10 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme.dart';
+import '../../../domain/entities/entities.dart';
 import '../../providers.dart';
 import '../../widgets/app_bottom_sheet.dart';
+import '../../widgets/category_badge.dart';
 import '../../widgets/money_text.dart';
 import '../../widgets/month_selector_bar.dart';
+import '../../widgets/responsive_layout.dart';
 import '../../widgets/state_views.dart';
 import '../../widgets/status_badge.dart';
 import 'budget_form_sheet.dart';
@@ -41,64 +44,84 @@ class BudgetTabBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final month = ref.watch(selectedMonthProvider);
     final watch = ref.watch(budgetWatchProvider);
-    return Column(
-      children: [
-        MonthSelectorBar(
-          month: month,
-          onChanged: (m) => ref.read(selectedMonthProvider.notifier).set(m),
-        ),
-        Expanded(
-          child: watch.when(
-            data: (items) {
-              if (items.isEmpty) {
-                return EmptyStateView(
-                  icon: Icons.pie_chart_outline,
-                  title: 'No budget lines',
-                  message: 'Add a category budget to start tracking.',
-                  action: FilledButton.icon(
-                    onPressed: () async {
-                      await ref
-                          .read(databaseProvider)
-                          .budgetDao
-                          .seedDefaultBudgets();
-                      unawaited(
-                        ref.read(syncControllerProvider.notifier).syncNow(),
-                      );
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content:
-                                Text('Loaded standard BDT budget categories'),
-                          ),
-                        );
-                      }
-                    },
-                    icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-                    label: const Text('Load Standard BDT Categories'),
-                  ),
-                );
-              }
-              final totalBudget =
-                  items.fold<int>(0, (s, i) => s + i.line.monthlyBudget);
-              final totalSpent = items.fold<int>(0, (s, i) => s + i.spent);
-              return ListView(
-                padding: const EdgeInsets.only(bottom: 88),
-                children: [
-                  _Summary(
-                    totalBudget: totalBudget,
-                    totalSpent: totalSpent,
-                  ),
-                  for (final it in items) _BudgetRow(item: it),
-                ],
-              );
-            },
-            loading: () => ListView(
-              children: const [SkeletonCard(), SkeletonCard()],
-            ),
-            error: (e, _) => ErrorStateView(message: 'Error: $e'),
+    final categories = ref.watch(categoryViewsProvider).asData?.value ??
+        const <CategoryView>[];
+    final catByName = {for (final c in categories) c.name: c};
+    return ResponsiveCenter(
+      maxWidth: 960,
+      child: Column(
+        children: [
+          MonthSelectorBar(
+            month: month,
+            onChanged: (m) => ref.read(selectedMonthProvider.notifier).set(m),
           ),
-        ),
-      ],
+          Expanded(
+            child: watch.when(
+              data: (items) {
+                if (items.isEmpty) {
+                  return EmptyStateView(
+                    icon: Icons.pie_chart_outline,
+                    title: 'No budget lines',
+                    message: 'Add a category budget to start tracking.',
+                    action: FilledButton.icon(
+                      onPressed: () async {
+                        await ref
+                            .read(databaseProvider)
+                            .budgetDao
+                            .seedDefaultBudgets();
+                        unawaited(
+                          ref.read(syncControllerProvider.notifier).syncNow(),
+                        );
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Loaded standard BDT budget categories',
+                              ),
+                            ),
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                      label: const Text('Load Standard BDT Categories'),
+                    ),
+                  );
+                }
+                final totalBudget =
+                    items.fold<int>(0, (s, i) => s + i.line.monthlyBudget);
+                final totalSpent = items.fold<int>(0, (s, i) => s + i.spent);
+                return ListView(
+                  padding: const EdgeInsets.only(bottom: 88),
+                  children: [
+                    _Summary(
+                      totalBudget: totalBudget,
+                      totalSpent: totalSpent,
+                    ),
+                    const SizedBox(height: 6),
+                    ResponsiveGrid(
+                      phoneColumns: 1,
+                      tabletColumns: 2,
+                      desktopColumns: 2,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      children: [
+                        for (final it in items)
+                          _BudgetRow(
+                            item: it,
+                            category: catByName[it.line.category],
+                          ),
+                      ],
+                    ),
+                  ],
+                );
+              },
+              loading: () => ListView(
+                children: const [SkeletonCard(), SkeletonCard()],
+              ),
+              error: (e, _) => ErrorStateView(message: 'Error: $e'),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -116,11 +139,30 @@ class _Summary extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            _Stat(label: 'Budget', paisa: totalBudget, color: AppColors.teal),
-            _Stat(label: 'Spent', paisa: totalSpent, color: AppColors.red),
-            _Stat(label: 'Remaining', paisa: remaining, color: AppColors.green),
+            Expanded(
+              child: _Stat(
+                label: 'Budget',
+                paisa: totalBudget,
+                color: AppColors.teal,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _Stat(
+                label: 'Spent',
+                paisa: totalSpent,
+                color: AppColors.red,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _Stat(
+                label: 'Remaining',
+                paisa: remaining,
+                color: AppColors.green,
+              ),
+            ),
           ],
         ),
       ),
@@ -140,6 +182,8 @@ class _Stat extends StatelessWidget {
       children: [
         Text(
           label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: color,
             fontSize: 12,
@@ -147,21 +191,32 @@ class _Stat extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 2),
-        MoneyText(paisa: paisa, style: const TextStyle(fontWeight: FontWeight.w700)),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: MoneyText(
+            paisa: paisa,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
       ],
     );
   }
 }
 
 class _BudgetRow extends StatelessWidget {
-  const _BudgetRow({required this.item});
+  const _BudgetRow({required this.item, this.category});
   final BudgetWatchItem item;
+  final CategoryView? category;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final iconKey =
+        category?.iconKey ?? CategoryIconCatalog.keyForName(item.line.category);
+    final colorValue = category?.colorValue ??
+        CategoryIconCatalog.colorForName(item.line.category).toARGB32();
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      margin: EdgeInsets.zero,
       child: InkWell(
         onTap: () => showAppBottomSheet<void>(
           context: context,
@@ -174,11 +229,22 @@ class _BudgetRow extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Expanded(
-                    child: Text(item.line.category,
-                        style: theme.textTheme.titleSmall
-                            ?.copyWith(fontWeight: FontWeight.w700),),
+                  CategoryBadge(
+                    iconKey: iconKey,
+                    colorValue: colorValue,
+                    size: 36,
                   ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      item.line.category,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   StatusBadge.budget(item.status),
                 ],
               ),
@@ -200,17 +266,34 @@ class _BudgetRow extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  MoneyText(
-                    paisa: item.spent,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: MoneyText(
+                        paisa: item.spent,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
                   ),
-                  Text('of',
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Text(
+                      'of',
                       style: theme.textTheme.labelMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
-                      ),),
-                  MoneyText(
-                    paisa: item.line.monthlyBudget,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: MoneyText(
+                        paisa: item.line.monthlyBudget,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
                   ),
                 ],
               ),

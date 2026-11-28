@@ -5,7 +5,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../app/theme.dart';
 import '../../providers.dart';
+import '../../widgets/app_icons.dart';
 import '../../widgets/app_logo.dart';
+import '../../widgets/responsive_layout.dart';
 import '../../widgets/state_views.dart';
 
 /// More screen — account info, Finance navigation, Sync & Data tools, and
@@ -67,45 +69,58 @@ class MoreScreen extends ConsumerWidget {
       }
     }
 
+    final isDark = theme.brightness == Brightness.dark;
+    final navyAccent = isDark ? theme.colorScheme.primary : AppColors.navy;
+    final slateAccent =
+        isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569);
+    const purpleAccent = Color(0xFF6A4C93);
+
     final financeDestinations = <_Destination>[
       _Destination(
         icon: Icons.account_balance_wallet_outlined,
+        accent: AppColors.teal,
         title: 'Accounts',
         subtitle: 'View and reconcile balances',
         onTap: () => context.push('/accounts'),
       ),
       _Destination(
         icon: Icons.credit_card_outlined,
+        accent: AppColors.amber,
         title: 'Loans & EMIs',
         subtitle: 'Track EMIs and payoff',
         onTap: () => context.push('/loans'),
       ),
       _Destination(
         icon: Icons.savings_outlined,
+        accent: AppColors.green,
         title: 'Savings Goals',
         subtitle: 'Track goals and projections',
         onTap: () => context.push('/savings'),
       ),
       _Destination(
         icon: Icons.pie_chart_outline,
+        accent: navyAccent,
         title: 'Budget',
         subtitle: 'Monthly budget vs actual',
         onTap: () => context.push('/budget'),
       ),
       _Destination(
         icon: Icons.autorenew_rounded,
+        accent: purpleAccent,
         title: 'Recurring',
         subtitle: 'Bills & salary automation',
         onTap: () => context.push('/recurring'),
       ),
       _Destination(
         icon: Icons.category_outlined,
+        accent: AppColors.teal,
         title: 'Categories',
         subtitle: 'Manage income & expense categories',
         onTap: () => context.push('/categories'),
       ),
       _Destination(
         icon: Icons.assessment_outlined,
+        accent: navyAccent,
         title: 'Reports',
         subtitle: 'Monthly statement & trend charts',
         onTap: () => context.push('/reports'),
@@ -121,6 +136,7 @@ class MoreScreen extends ConsumerWidget {
     final syncAndDataDestinations = <_Destination>[
       _Destination(
         icon: Icons.cloud_sync_outlined,
+        accent: AppColors.teal,
         title: 'Sync Status & Log',
         subtitle: syncSubtitle,
         badge: pendingCount > 0 ? _PendingBadge(count: pendingCount) : null,
@@ -128,6 +144,7 @@ class MoreScreen extends ConsumerWidget {
       ),
       _Destination(
         icon: Icons.sync_rounded,
+        accent: AppColors.teal,
         title: 'Sync Now',
         subtitle: syncState.isSyncing
             ? 'Sync in progress…'
@@ -136,12 +153,14 @@ class MoreScreen extends ConsumerWidget {
       ),
       _Destination(
         icon: Icons.import_export_rounded,
+        accent: AppColors.green,
         title: 'Backup & Export',
         subtitle: 'Excel (.xlsx) backup & Monthly PDF',
         onTap: () => context.push('/backup'),
       ),
       _Destination(
         icon: Icons.info_outline_rounded,
+        accent: AppColors.amber,
         title: 'Assumptions',
         subtitle: 'EMIs, cycle obligations, opening balances & transfers',
         onTap: () => context.push('/assumptions'),
@@ -151,12 +170,14 @@ class MoreScreen extends ConsumerWidget {
     final securityDestinations = <_Destination>[
       _Destination(
         icon: Icons.settings_outlined,
+        accent: slateAccent,
         title: 'Settings',
         subtitle: 'Theme, language, number grouping, app lock & reminders',
         onTap: () => context.push('/settings'),
       ),
       _Destination(
         icon: Icons.lock_reset_rounded,
+        accent: navyAccent,
         title: 'Change Password',
         subtitle: 'Update your account password & device sessions',
         onTap: () => context.push('/change-password'),
@@ -165,55 +186,116 @@ class MoreScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('More')),
-      body: ListView(
-        padding: const EdgeInsets.only(top: 8, bottom: 32),
-        children: [
-          Card(
-            child: ListTile(
-              leading: CircleAvatar(
-                backgroundColor: theme.colorScheme.primaryContainer,
-                child: Text(
-                  initial,
-                  style: TextStyle(
-                    color: theme.colorScheme.onPrimaryContainer,
-                    fontWeight: FontWeight.w700,
-                  ),
+      body: ResponsiveCenter(
+        maxWidth: 840,
+        child: ListView(
+          padding: const EdgeInsets.only(top: 8, bottom: 32),
+          children: [
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final avatar = CircleAvatar(
+                      backgroundColor: theme.colorScheme.primaryContainer,
+                      child: Text(
+                        initial,
+                        style: TextStyle(
+                          color: theme.colorScheme.onPrimaryContainer,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    );
+                    final identity = Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          email,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    );
+                    final signOutButton = TextButton.icon(
+                      onPressed: confirmSignOut,
+                      icon: const Icon(Icons.logout_rounded, size: 18),
+                      label: const Text('Sign out'),
+                    );
+
+                    if (constraints.maxWidth < 380) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              avatar,
+                              const SizedBox(width: 12),
+                              Expanded(child: identity),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: signOutButton,
+                          ),
+                        ],
+                      );
+                    }
+
+                    return Row(
+                      children: [
+                        avatar,
+                        const SizedBox(width: 12),
+                        Expanded(child: identity),
+                        const SizedBox(width: 8),
+                        signOutButton,
+                      ],
+                    );
+                  },
                 ),
               ),
-              title: Text(displayName),
-              subtitle: Text(email),
-              trailing: TextButton.icon(
-                onPressed: confirmSignOut,
-                icon: const Icon(Icons.logout_rounded, size: 18),
-                label: const Text('Sign out'),
+            ),
+            const SectionHeader(title: 'Finance'),
+            _DestinationGroup(items: financeDestinations),
+            const SectionHeader(title: 'Sync & Data'),
+            _DestinationGroup(items: syncAndDataDestinations),
+            const SectionHeader(title: 'Security & Preferences'),
+            _DestinationGroup(items: securityDestinations),
+            const SizedBox(height: 16),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const AppLogo(size: 28, borderRadius: 7),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Text(
+                      'Taka Tracker • Personal Finance (BDT)',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-          const SectionHeader(title: 'Finance'),
-          _DestinationGroup(items: financeDestinations),
-          const SectionHeader(title: 'Sync & Data'),
-          _DestinationGroup(items: syncAndDataDestinations),
-          const SectionHeader(title: 'Security & Preferences'),
-          _DestinationGroup(items: securityDestinations),
-          const SizedBox(height: 16),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const AppLogo(size: 28, borderRadius: 7),
-                const SizedBox(width: 10),
-                Text(
-                  'Taka Tracker • Personal Finance (BDT)',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
+            const SizedBox(height: 16),
+          ],
+        ),
       ),
     );
   }
@@ -231,11 +313,12 @@ class _DestinationGroup extends StatelessWidget {
       child: Column(
         children: [
           for (var i = 0; i < items.length; i++) ...[
-            if (i > 0) const Divider(height: 1, indent: 56),
+            if (i > 0) const Divider(height: 1, indent: 68),
             ListTile(
-              leading: Icon(
-                items[i].icon,
-                color: theme.colorScheme.primary,
+              leading: TintedIconBadge(
+                icon: items[i].icon,
+                color: items[i].accent ?? theme.colorScheme.primary,
+                size: 36,
               ),
               title: Text(items[i].title),
               subtitle: Text(items[i].subtitle),
@@ -289,10 +372,12 @@ class _Destination {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.accent,
     this.badge,
   });
 
   final IconData icon;
+  final Color? accent;
   final String title;
   final String subtitle;
   final VoidCallback onTap;

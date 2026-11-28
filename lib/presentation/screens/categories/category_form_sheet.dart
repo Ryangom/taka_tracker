@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../domain/entities/entities.dart';
 import '../../providers.dart';
+import '../../widgets/app_icons.dart';
 import '../../widgets/category_badge.dart';
 
 /// Add / edit a category. Renaming cascades to all referencing rows.
@@ -111,17 +112,30 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
             const SizedBox(height: 12),
             TextField(
               controller: _name,
-              decoration: const InputDecoration(labelText: 'Name'),
+              decoration: const InputDecoration(
+                labelText: 'Name',
+                prefixIcon: Icon(Icons.label_outline_rounded),
+              ),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<CategoryKind>(
               initialValue: _kind,
-              decoration: const InputDecoration(labelText: 'Kind'),
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'Kind',
+                prefixIcon: Icon(Icons.tune_rounded),
+              ),
               items: CategoryKind.values
                   .map(
                     (k) => DropdownMenuItem(
                       value: k,
-                      child: Text(k.name),
+                      child: Row(
+                        children: [
+                          Icon(AppIcons.forCategoryKind(k), size: 18),
+                          const SizedBox(width: 8),
+                          Text(AppIcons.labelForCategoryKind(k)),
+                        ],
+                      ),
                     ),
                   )
                   .toList(),
@@ -131,7 +145,10 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
             DropdownButtonFormField<String>(
               initialValue: _iconKey,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Icon'),
+              decoration: const InputDecoration(
+                labelText: 'Icon',
+                prefixIcon: Icon(Icons.interests_outlined),
+              ),
               items: _iconKeys
                   .map(
                     (k) => DropdownMenuItem(

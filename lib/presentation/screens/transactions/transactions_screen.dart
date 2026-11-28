@@ -4,12 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/router.dart';
+import '../../../app/theme.dart';
 import '../../../domain/entities/entities.dart';
 import '../../providers.dart';
 import '../../widgets/app_bottom_sheet.dart';
+import '../../widgets/app_icons.dart';
 import '../../widgets/category_badge.dart';
 import '../../widgets/money_text.dart';
 import '../../widgets/month_selector_bar.dart';
+import '../../widgets/responsive_layout.dart';
 import '../../widgets/state_views.dart';
 import '../quick_add/quick_add_sheet.dart';
 import 'transaction_detail_sheet.dart';
@@ -54,42 +57,46 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          MonthSelectorBar(
-            month: filter.month ?? ref.watch(selectedMonthProvider),
-            allowAllTime: true,
-            onChanged: (m) => ref.read(transactionFilterProvider.notifier).set(
-                  filter.copyWith(month: m),
+      body: ResponsiveCenter(
+        maxWidth: 880,
+        child: Column(
+          children: [
+            MonthSelectorBar(
+              month: filter.month ?? ref.watch(selectedMonthProvider),
+              allowAllTime: true,
+              onChanged: (m) => ref.read(transactionFilterProvider.notifier).set(
+                    filter.copyWith(month: m),
+                  ),
+              onAllTime: () => ref.read(transactionFilterProvider.notifier).set(
+                    filter.copyWith(clearMonth: true),
+                  ),
+            ),
+            if (_searchOpen)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: TextField(
+                  controller: _search,
+                  autofocus: true,
+                  decoration: const InputDecoration(
+                    hintText: 'Search description, category, notes…',
+                    prefixIcon: Icon(Icons.search_rounded),
+                  ),
+                  onChanged: (v) =>
+                      ref.read(transactionFilterProvider.notifier).set(
+                            filter.copyWith(query: v),
+                          ),
                 ),
-            onAllTime: () => ref.read(transactionFilterProvider.notifier).set(
-                  filter.copyWith(clearMonth: true),
-                ),
-          ),
-          if (_searchOpen)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: TextField(
-                controller: _search,
-                autofocus: true,
-                decoration: const InputDecoration(
-                  hintText: 'Search description, category, notes…',
-                  prefixIcon: Icon(Icons.search_rounded),
-                ),
-                onChanged: (v) => ref.read(transactionFilterProvider.notifier).set(
-                      filter.copyWith(query: v),
-                    ),
+              ),
+            _FilterChips(filter: filter),
+            Expanded(
+              child: filtered.when(
+                data: (list) => _buildList(context, list),
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (e, _) => ErrorStateView(message: 'Error: $e'),
               ),
             ),
-          _FilterChips(filter: filter),
-          Expanded(
-            child: filtered.when(
-              data: (list) => _buildList(context, list),
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => ErrorStateView(message: 'Error: $e'),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -133,6 +140,7 @@ class _FilterChips extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
     final notifier = ref.read(transactionFilterProvider.notifier);
     final accountsAsync = ref.watch(accountViewsProvider);
     final categoriesAsync = ref.watch(categoryViewsProvider);
@@ -143,6 +151,14 @@ class _FilterChips extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.only(right: 8),
           child: FilterChip(
+            avatar: Icon(
+              AppIcons.forTransactionType(t),
+              size: 16,
+              color: filter.types.contains(t)
+                  ? theme.colorScheme.onSecondaryContainer
+                  : AppIcons.colorForTransactionType(t),
+            ),
+            showCheckmark: false,
             label: Text(_typeLabel(t)),
             selected: filter.types.contains(t),
             onSelected: (sel) {
@@ -156,9 +172,8 @@ class _FilterChips extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.only(right: 8),
           child: FilterChip(
-            avatar: filter.accountName == null
-                ? const Icon(Icons.account_balance_wallet_outlined, size: 16)
-                : null,
+            avatar: const Icon(Icons.account_balance_wallet_outlined, size: 16),
+            showCheckmark: false,
             label: Text(
               filter.accountName != null
                   ? 'Account: ${filter.accountName!}'
@@ -177,9 +192,8 @@ class _FilterChips extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.only(right: 8),
           child: FilterChip(
-            avatar: filter.category == null
-                ? const Icon(Icons.category_outlined, size: 16)
-                : null,
+            avatar: const Icon(Icons.category_outlined, size: 16),
+            showCheckmark: false,
             label: Text(
               filter.category != null
                   ? 'Category: ${filter.category!}'
@@ -198,6 +212,7 @@ class _FilterChips extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.only(right: 8),
           child: ActionChip(
+            avatar: const Icon(Icons.clear_all_rounded, size: 16),
             label: const Text('Clear'),
             onPressed: () => notifier.set(const TransactionFilter()),
           ),
@@ -245,6 +260,10 @@ class _FilterChips extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 ListTile(
+                  leading: const Icon(
+                    Icons.account_balance_wallet_outlined,
+                    size: 20,
+                  ),
                   title: const Text('All accounts'),
                   selected: filter.accountName == null,
                   onTap: () {
@@ -255,6 +274,11 @@ class _FilterChips extends ConsumerWidget {
                 const Divider(height: 1),
                 for (final a in accounts)
                   ListTile(
+                    leading: Icon(
+                      AppIcons.forAccountType(a.type),
+                      color: AppIcons.colorForAccountType(a.type),
+                      size: 20,
+                    ),
                     title: Text(a.name),
                     selected: filter.accountName == a.name,
                     onTap: () {
@@ -285,6 +309,7 @@ class _FilterChips extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 ListTile(
+                  leading: const Icon(Icons.category_outlined, size: 20),
                   title: const Text('All categories'),
                   selected: filter.category == null,
                   onTap: () {
@@ -295,6 +320,11 @@ class _FilterChips extends ConsumerWidget {
                 const Divider(height: 1),
                 for (final c in categories)
                   ListTile(
+                    leading: CategoryBadge(
+                      iconKey: c.iconKey,
+                      colorValue: c.colorValue,
+                      size: 28,
+                    ),
                     title: Text(c.name),
                     selected: filter.category == c.name,
                     onTap: () {
@@ -328,14 +358,38 @@ class _SummaryStrip extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            _Item(label: 'In', paisa: income, color: const Color(0xFF1E8E5A)),
-            _Item(label: 'Out', paisa: expense, color: const Color(0xFFC0392B)),
-            _Item(
-              label: 'Net',
-              paisa: income - expense,
-              color: const Color(0xFF0F8B8D),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: _Item(
+                  label: 'In',
+                  paisa: income,
+                  color: AppColors.income,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: _Item(
+                  label: 'Out',
+                  paisa: expense,
+                  color: AppColors.expense,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: _Item(
+                  label: 'Net',
+                  paisa: income - expense,
+                  color: AppColors.teal,
+                ),
+              ),
             ),
           ],
         ),
@@ -354,9 +408,19 @@ class _Item extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Text(label, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
+        Text(
+          label,
+          style: TextStyle(
+            color: color,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         const SizedBox(height: 2),
-        MoneyText(paisa: paisa, style: const TextStyle(fontWeight: FontWeight.w700)),
+        MoneyText(
+          paisa: paisa,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
       ],
     );
   }

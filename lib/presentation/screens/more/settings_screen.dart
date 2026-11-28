@@ -8,6 +8,7 @@ import '../../../app/theme.dart';
 import '../../../data/notifications/reminder_notification_service.dart';
 import '../../providers.dart';
 import '../../widgets/money_text.dart';
+import '../../widgets/responsive_layout.dart';
 import '../../widgets/state_views.dart';
 
 /// Live application settings persisted to local SQLite [SettingsDao] and synced
@@ -341,212 +342,269 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
-      body: ListView(
-        padding: const EdgeInsets.only(top: 4, bottom: 32),
-        children: [
-          const SectionHeader(title: 'Appearance'),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Theme Mode',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
+      body: ResponsiveCenter(
+        maxWidth: 840,
+        child: ListView(
+          padding: const EdgeInsets.only(top: 4, bottom: 32),
+          children: [
+            const SectionHeader(title: 'Appearance'),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Theme Mode',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  SegmentedButton<String>(
-                    segments: const [
-                      ButtonSegment<String>(
-                        value: 'system',
-                        label: Text('System'),
-                        icon: Icon(Icons.brightness_auto_outlined, size: 18),
+                    const SizedBox(height: 10),
+                    SegmentedButton<String>(
+                      showSelectedIcon: false,
+                      style: SegmentedButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
                       ),
-                      ButtonSegment<String>(
-                        value: 'light',
-                        label: Text('Light'),
-                        icon: Icon(Icons.light_mode_outlined, size: 18),
-                      ),
-                      ButtonSegment<String>(
-                        value: 'dark',
-                        label: Text('Dark'),
-                        icon: Icon(Icons.dark_mode_outlined, size: 18),
-                      ),
-                    ],
-                    selected: <String>{selectedTheme},
-                    onSelectionChanged: (selection) async {
-                      if (selection.isEmpty) return;
-                      await _setSetting('themeMode', selection.first);
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SectionHeader(title: 'Language'),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Display Language',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  SegmentedButton<String>(
-                    segments: const [
-                      ButtonSegment<String>(
-                        value: 'en',
-                        label: Text('English'),
-                      ),
-                      ButtonSegment<String>(
-                        value: 'bn',
-                        label: Text('বাংলা'),
-                      ),
-                    ],
-                    selected: <String>{selectedLocale},
-                    onSelectionChanged: (selection) async {
-                      if (selection.isEmpty) return;
-                      await _setSetting('localeCode', selection.first);
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SectionHeader(title: 'Formatting'),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Number Grouping',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  SegmentedButton<String>(
-                    segments: const [
-                      ButtonSegment<String>(
-                        value: 'en_IN',
-                        label: Text('South-Asian'),
-                      ),
-                      ButtonSegment<String>(
-                        value: 'en_US',
-                        label: Text('Western'),
-                      ),
-                    ],
-                    selected: <String>{selectedGrouping},
-                    onSelectionChanged: (selection) async {
-                      if (selection.isEmpty) return;
-                      await _setSetting('numberGrouping', selection.first);
-                    },
-                  ),
-                  const SizedBox(height: 14),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHighest
-                          .withValues(alpha: 0.45),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Preview',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                      segments: const [
+                        ButtonSegment<String>(
+                          value: 'system',
+                          label: Text(
+                            'System',
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.ellipsis,
                           ),
+                          icon: Icon(Icons.brightness_auto_outlined, size: 16),
                         ),
-                        MoneyText(
-                          paisa: 100000000,
-                          respectPrivacy: false,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
+                        ButtonSegment<String>(
+                          value: 'light',
+                          label: Text(
+                            'Light',
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.ellipsis,
                           ),
+                          icon: Icon(Icons.light_mode_outlined, size: 16),
+                        ),
+                        ButtonSegment<String>(
+                          value: 'dark',
+                          label: Text(
+                            'Dark',
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          icon: Icon(Icons.dark_mode_outlined, size: 16),
                         ),
                       ],
+                      selected: <String>{selectedTheme},
+                      onSelectionChanged: (selection) async {
+                        if (selection.isEmpty) return;
+                        await _setSetting('themeMode', selection.first);
+                      },
                     ),
+                  ],
+                ),
+              ),
+            ),
+            const SectionHeader(title: 'Language'),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Display Language',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    SegmentedButton<String>(
+                      showSelectedIcon: false,
+                      style: SegmentedButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
+                      segments: const [
+                        ButtonSegment<String>(
+                          value: 'en',
+                          label: Text(
+                            'English',
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          icon: Icon(Icons.language_rounded, size: 18),
+                        ),
+                        ButtonSegment<String>(
+                          value: 'bn',
+                          label: Text(
+                            'বাংলা',
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          icon: Icon(Icons.translate_rounded, size: 18),
+                        ),
+                      ],
+                      selected: <String>{selectedLocale},
+                      onSelectionChanged: (selection) async {
+                        if (selection.isEmpty) return;
+                        await _setSetting('localeCode', selection.first);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SectionHeader(title: 'Formatting'),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Number Grouping',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    SegmentedButton<String>(
+                      showSelectedIcon: false,
+                      style: SegmentedButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                      ),
+                      segments: const [
+                        ButtonSegment<String>(
+                          value: 'en_IN',
+                          label: Text(
+                            'South-Asian',
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          icon: Icon(
+                            Icons.format_list_numbered_rounded,
+                            size: 16,
+                          ),
+                        ),
+                        ButtonSegment<String>(
+                          value: 'en_US',
+                          label: Text(
+                            'Western',
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          icon: Icon(Icons.pin_outlined, size: 16),
+                        ),
+                      ],
+                      selected: <String>{selectedGrouping},
+                      onSelectionChanged: (selection) async {
+                        if (selection.isEmpty) return;
+                        await _setSetting('numberGrouping', selection.first);
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surfaceContainerHighest
+                            .withValues(alpha: 0.45),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Preview',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          MoneyText(
+                            paisa: 100000000,
+                            respectPrivacy: false,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SectionHeader(title: 'Privacy & Security'),
+            Card(
+              child: Column(
+                children: [
+                  SwitchListTile(
+                    secondary: Icon(
+                      Icons.visibility_off_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
+                    title: const Text('Default Privacy Mode'),
+                    subtitle: const Text('Mask currency figures as ৳ ••••••'),
+                    value: privacyMode,
+                    onChanged: (value) {
+                      ref.read(privacyModeNotifierProvider.notifier).set(value);
+                    },
+                  ),
+                  const Divider(height: 1, indent: 56),
+                  SwitchListTile(
+                    secondary: Icon(
+                      Icons.fingerprint_rounded,
+                      color: theme.colorScheme.primary,
+                    ),
+                    title: const Text('App Lock (Biometric / PIN)'),
+                    subtitle: const Text(
+                      'Require a 4-digit PIN or biometrics to open the app',
+                    ),
+                    value: appLockEnabled,
+                    onChanged: _handleAppLockToggle,
                   ),
                 ],
               ),
             ),
-          ),
-          const SectionHeader(title: 'Privacy & Security'),
-          Card(
-            child: Column(
-              children: [
-                SwitchListTile(
-                  secondary: Icon(
-                    Icons.visibility_off_outlined,
-                    color: theme.colorScheme.primary,
+            const SectionHeader(title: 'Tracking & Reminders'),
+            Card(
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: Icon(
+                      Icons.event_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
+                    title: const Text('Tracking Start Date'),
+                    subtitle: Text(_dateFmt.format(trackingStart.toLocal())),
+                    trailing: const Icon(Icons.edit_calendar_outlined),
+                    onTap: () => _pickTrackingStartDate(trackingStart),
                   ),
-                  title: const Text('Default Privacy Mode'),
-                  subtitle: const Text('Mask currency figures as ৳ ••••••'),
-                  value: privacyMode,
-                  onChanged: (value) {
-                    ref.read(privacyModeNotifierProvider.notifier).set(value);
-                  },
-                ),
-                const Divider(height: 1, indent: 56),
-                SwitchListTile(
-                  secondary: Icon(
-                    Icons.fingerprint_rounded,
-                    color: theme.colorScheme.primary,
-                  ),
-                  title: const Text('App Lock (Biometric / PIN)'),
-                  subtitle: const Text(
-                    'Require a 4-digit PIN or biometrics to open the app',
-                  ),
-                  value: appLockEnabled,
-                  onChanged: _handleAppLockToggle,
-                ),
-              ],
-            ),
-          ),
-          const SectionHeader(title: 'Tracking & Reminders'),
-          Card(
-            child: Column(
-              children: [
-                ListTile(
-                  leading: Icon(
-                    Icons.event_outlined,
-                    color: theme.colorScheme.primary,
-                  ),
-                  title: const Text('Tracking Start Date'),
-                  subtitle: Text(_dateFmt.format(trackingStart.toLocal())),
-                  trailing: const Icon(Icons.edit_calendar_outlined),
-                  onTap: () => _pickTrackingStartDate(trackingStart),
-                ),
-                const Divider(height: 1, indent: 56),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.notifications_active_outlined,
-                            color: theme.colorScheme.primary,
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
+                  const Divider(height: 1, indent: 56),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final titleBlock = Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
@@ -562,163 +620,229 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                   ),
                                 ),
                               ],
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Decrease lead days',
-                            onPressed: leadDays > 0
-                                ? () => _setSetting(
-                                      'emiReminderLeadDays',
-                                      '${leadDays - 1}',
-                                    )
-                                : null,
-                            icon: const Icon(Icons.remove_circle_outline),
-                          ),
-                          Text(
-                            '$leadDays',
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Increase lead days',
-                            onPressed: leadDays < 14
-                                ? () => _setSetting(
-                                      'emiReminderLeadDays',
-                                      '${leadDays + 1}',
-                                    )
-                                : null,
-                            icon: const Icon(Icons.add_circle_outline),
-                          ),
-                        ],
-                      ),
-                      Slider(
-                        value: leadDays.toDouble(),
-                        min: 0,
-                        max: 14,
-                        divisions: 14,
-                        label: '$leadDays d',
-                        onChanged: (v) async {
-                          await _setSetting(
-                            'emiReminderLeadDays',
-                            '${v.round()}',
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-                const Divider(height: 1, indent: 56),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.schedule_outlined,
-                            color: theme.colorScheme.primary,
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            );
+                            final stepper = Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text(
-                                  'Upcoming Scheduled Reminders',
-                                  style: theme.textTheme.bodyLarge,
+                                IconButton(
+                                  tooltip: 'Decrease lead days',
+                                  visualDensity: VisualDensity.compact,
+                                  constraints: const BoxConstraints(
+                                    minWidth: 36,
+                                    minHeight: 36,
+                                  ),
+                                  padding: EdgeInsets.zero,
+                                  onPressed: leadDays > 0
+                                      ? () => _setSetting(
+                                            'emiReminderLeadDays',
+                                            '${leadDays - 1}',
+                                          )
+                                      : null,
+                                  icon: const Icon(Icons.remove_circle_outline),
                                 ),
-                                Text(
-                                  scheduledReminders.isEmpty
-                                      ? 'No upcoming EMI or card reminders'
-                                      : '${scheduledReminders.length} upcoming '
-                                          '${scheduledReminders.length == 1 ? 'reminder' : 'reminders'} scheduled',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                  ),
+                                  child: Text(
+                                    '$leadDays',
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
                                   ),
                                 ),
+                                IconButton(
+                                  tooltip: 'Increase lead days',
+                                  visualDensity: VisualDensity.compact,
+                                  constraints: const BoxConstraints(
+                                    minWidth: 36,
+                                    minHeight: 36,
+                                  ),
+                                  padding: EdgeInsets.zero,
+                                  onPressed: leadDays < 14
+                                      ? () => _setSetting(
+                                            'emiReminderLeadDays',
+                                            '${leadDays + 1}',
+                                          )
+                                      : null,
+                                  icon: const Icon(Icons.add_circle_outline),
+                                ),
                               ],
-                            ),
-                          ),
-                          Chip(
-                            label: Text('${scheduledReminders.length}'),
-                            visualDensity: VisualDensity.compact,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          FilledButton.tonalIcon(
-                            onPressed: _handleEnableNotifications,
-                            icon: const Icon(
-                              Icons.notifications_outlined,
-                              size: 18,
-                            ),
-                            label: const Text('Enable Notifications'),
-                          ),
-                          OutlinedButton.icon(
-                            onPressed: _handleSendTestReminder,
-                            icon: const Icon(
-                              Icons.send_outlined,
-                              size: 18,
-                            ),
-                            label: const Text('Send Test Reminder'),
-                          ),
-                        ],
-                      ),
-                    ],
+                            );
+
+                            if (constraints.maxWidth < 320) {
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        Icons.notifications_active_outlined,
+                                        color: theme.colorScheme.primary,
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(child: titleBlock),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Align(
+                                    alignment: Alignment.centerRight,
+                                    child: stepper,
+                                  ),
+                                ],
+                              );
+                            }
+
+                            return Row(
+                              children: [
+                                Icon(
+                                  Icons.notifications_active_outlined,
+                                  color: theme.colorScheme.primary,
+                                ),
+                                const SizedBox(width: 16),
+                                Expanded(child: titleBlock),
+                                const SizedBox(width: 8),
+                                stepper,
+                              ],
+                            );
+                          },
+                        ),
+                        Slider(
+                          value: leadDays.toDouble(),
+                          min: 0,
+                          max: 14,
+                          divisions: 14,
+                          label: '$leadDays d',
+                          onChanged: (v) async {
+                            await _setSetting(
+                              'emiReminderLeadDays',
+                              '${v.round()}',
+                            );
+                          },
+                        ),
+                      ],
+                    ),
                   ),
+                  const Divider(height: 1, indent: 56),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.schedule_outlined,
+                              color: theme.colorScheme.primary,
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Upcoming Scheduled Reminders',
+                                    style: theme.textTheme.bodyLarge,
+                                  ),
+                                  Text(
+                                    scheduledReminders.isEmpty
+                                        ? 'No upcoming EMI or card reminders'
+                                        : '${scheduledReminders.length} upcoming '
+                                            '${scheduledReminders.length == 1 ? 'reminder' : 'reminders'} scheduled',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Chip(
+                              label: Text('${scheduledReminders.length}'),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            FilledButton.tonalIcon(
+                              onPressed: _handleEnableNotifications,
+                              icon: const Icon(
+                                Icons.notifications_outlined,
+                                size: 18,
+                              ),
+                              label: const Text('Enable Notifications'),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: _handleSendTestReminder,
+                              icon: const Icon(
+                                Icons.send_outlined,
+                                size: 18,
+                              ),
+                              label: const Text('Send Test Reminder'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SectionHeader(title: 'Profile'),
+            Card(
+              child: ListTile(
+                leading: Icon(
+                  Icons.person_outline_rounded,
+                  color: theme.colorScheme.primary,
                 ),
-              ],
+                title: Text(
+                  fullName.isNotEmpty ? fullName : 'Set Full Name',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(
+                  email,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: TextButton(
+                  onPressed: () => _showEditFullNameDialog(fullName),
+                  child: const Text('Edit'),
+                ),
+                onTap: () => _showEditFullNameDialog(fullName),
+              ),
             ),
-          ),
-          const SectionHeader(title: 'Profile'),
-          Card(
-            child: ListTile(
-              leading: Icon(
-                Icons.person_outline_rounded,
-                color: theme.colorScheme.primary,
+            const SectionHeader(title: 'Data Tools'),
+            Card(
+              child: ListTile(
+                leading: const Icon(
+                  Icons.cleaning_services_outlined,
+                  color: AppColors.red,
+                ),
+                title: const Text('Clear Local Cache & Re-sync'),
+                subtitle: const Text(
+                  'Reset local SQLite rows and pull a fresh copy from Supabase',
+                ),
+                trailing: _clearingCache
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.chevron_right_rounded),
+                onTap: _clearingCache
+                    ? null
+                    : () => _confirmClearCacheAndResync(pendingCount),
               ),
-              title: Text(fullName.isNotEmpty ? fullName : 'Set Full Name'),
-              subtitle: Text(email),
-              trailing: TextButton(
-                onPressed: () => _showEditFullNameDialog(fullName),
-                child: const Text('Edit'),
-              ),
-              onTap: () => _showEditFullNameDialog(fullName),
             ),
-          ),
-          const SectionHeader(title: 'Data Tools'),
-          Card(
-            child: ListTile(
-              leading: const Icon(
-                Icons.cleaning_services_outlined,
-                color: AppColors.red,
-              ),
-              title: const Text('Clear Local Cache & Re-sync'),
-              subtitle: const Text(
-                'Reset local SQLite rows and pull a fresh copy from Supabase',
-              ),
-              trailing: _clearingCache
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.chevron_right_rounded),
-              onTap: _clearingCache
-                  ? null
-                  : () => _confirmClearCacheAndResync(pendingCount),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

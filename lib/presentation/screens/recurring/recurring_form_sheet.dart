@@ -136,21 +136,30 @@ class _RecurringFormSheetState extends ConsumerState<RecurringFormSheet> {
             const SizedBox(height: 12),
             TextField(
               controller: _title,
-              decoration: const InputDecoration(labelText: 'Title'),
+              decoration: const InputDecoration(
+                labelText: 'Title',
+                prefixIcon: Icon(Icons.title_rounded),
+              ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _amount,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
-              decoration:
-                  const InputDecoration(prefixText: '৳ ', labelText: 'Amount'),
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.payments_outlined),
+                prefixText: '৳ ',
+                labelText: 'Amount',
+              ),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: _category,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Category'),
+              decoration: const InputDecoration(
+                labelText: 'Category',
+                prefixIcon: Icon(Icons.category_outlined),
+              ),
               items: categories
                   .map(
                     (c) => DropdownMenuItem(
@@ -165,7 +174,10 @@ class _RecurringFormSheetState extends ConsumerState<RecurringFormSheet> {
             DropdownButtonFormField<String>(
               initialValue: _accountFrom,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Account'),
+              decoration: const InputDecoration(
+                labelText: 'Account',
+                prefixIcon: Icon(Icons.account_balance_wallet_outlined),
+              ),
               items: accounts
                   .map(
                     (a) => DropdownMenuItem(
@@ -179,7 +191,11 @@ class _RecurringFormSheetState extends ConsumerState<RecurringFormSheet> {
             const SizedBox(height: 12),
             DropdownButtonFormField<RecurringFrequency>(
               initialValue: _frequency,
-              decoration: const InputDecoration(labelText: 'Frequency'),
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'Frequency',
+                prefixIcon: Icon(Icons.repeat_rounded),
+              ),
               items: RecurringFrequency.values
                   .map(
                     (f) => DropdownMenuItem(
@@ -197,8 +213,10 @@ class _RecurringFormSheetState extends ConsumerState<RecurringFormSheet> {
                   child: TextField(
                     controller: _day,
                     keyboardType: TextInputType.number,
-                    decoration:
-                        const InputDecoration(labelText: 'Day of month (opt)'),
+                    decoration: const InputDecoration(
+                      labelText: 'Day of month (opt)',
+                      prefixIcon: Icon(Icons.calendar_today_outlined),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),

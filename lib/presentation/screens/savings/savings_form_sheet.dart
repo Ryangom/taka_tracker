@@ -119,15 +119,21 @@ class _SavingsFormSheetState extends ConsumerState<SavingsFormSheet> {
             const SizedBox(height: 12),
             TextField(
               controller: _name,
-              decoration: const InputDecoration(labelText: 'Name'),
+              decoration: const InputDecoration(
+                labelText: 'Name',
+                prefixIcon: Icon(Icons.flag_outlined),
+              ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _target,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
-              decoration:
-                  const InputDecoration(prefixText: '৳ ', labelText: 'Target'),
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.track_changes_outlined),
+                prefixText: '৳ ',
+                labelText: 'Target',
+              ),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -135,6 +141,7 @@ class _SavingsFormSheetState extends ConsumerState<SavingsFormSheet> {
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
               decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.savings_outlined),
                 prefixText: '৳ ',
                 labelText: 'Already saved (optional)',
               ),

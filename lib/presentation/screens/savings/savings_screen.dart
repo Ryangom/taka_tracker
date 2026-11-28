@@ -7,7 +7,9 @@ import '../../../domain/calculators/savings_calculator.dart';
 import '../../../domain/entities/entities.dart';
 import '../../providers.dart';
 import '../../widgets/app_bottom_sheet.dart';
+import '../../widgets/app_icons.dart';
 import '../../widgets/money_text.dart';
+import '../../widgets/responsive_layout.dart';
 import '../../widgets/state_views.dart';
 import '../quick_add/quick_add_sheet.dart';
 import 'savings_form_sheet.dart';
@@ -41,21 +43,31 @@ class SavingsTabBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final goals = ref.watch(savingsViewsProvider);
-    return goals.when(
-      data: (items) => items.isEmpty
-          ? const EmptyStateView(
-              icon: Icons.savings_outlined,
-              title: 'No goals',
-              message: 'Add a savings goal to start tracking.',
-            )
-          : ListView(
-              padding: const EdgeInsets.only(bottom: 88),
-              children: [for (final g in items) _GoalCard(goal: g)],
-            ),
-      loading: () => ListView(
-        children: const [SkeletonCard(), SkeletonCard()],
+    return ResponsiveCenter(
+      maxWidth: 960,
+      child: goals.when(
+        data: (items) => items.isEmpty
+            ? const EmptyStateView(
+                icon: Icons.savings_outlined,
+                title: 'No goals',
+                message: 'Add a savings goal to start tracking.',
+              )
+            : ListView(
+                children: [
+                  ResponsiveGrid(
+                    phoneColumns: 1,
+                    tabletColumns: 2,
+                    desktopColumns: 2,
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),
+                    children: [for (final g in items) _GoalCard(goal: g)],
+                  ),
+                ],
+              ),
+        loading: () => ListView(
+          children: const [SkeletonCard(), SkeletonCard()],
+        ),
+        error: (e, _) => ErrorStateView(message: 'Error: $e'),
       ),
-      error: (e, _) => ErrorStateView(message: 'Error: $e'),
     );
   }
 }
@@ -81,7 +93,7 @@ class _GoalCard extends ConsumerWidget {
         (accounts != null && accounts.isNotEmpty) ? accounts.first.name : 'Cash';
 
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      margin: EdgeInsets.zero,
       child: InkWell(
         onTap: () => showAppBottomSheet<void>(
           context: context,
@@ -94,16 +106,29 @@ class _GoalCard extends ConsumerWidget {
             children: [
               Row(
                 children: [
-                  Expanded(
-                    child: Text(goal.name,
-                        style: theme.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700),),
+                  const TintedIconBadge(
+                    icon: Icons.savings_rounded,
+                    color: AppColors.teal,
+                    size: 38,
                   ),
-                  Text('${(progress * 100).round()}%',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: AppColors.teal,
-                        fontWeight: FontWeight.w700,
-                      ),),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      goal.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${(progress * 100).round()}%',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: AppColors.teal,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 10),
@@ -120,17 +145,34 @@ class _GoalCard extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  MoneyText(
-                    paisa: saved,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: MoneyText(
+                        paisa: saved,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
                   ),
-                  Text('of',
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Text(
+                      'of',
                       style: theme.textTheme.labelMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
-                      ),),
-                  MoneyText(
-                    paisa: goal.target,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: MoneyText(
+                        paisa: goal.target,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -143,35 +185,39 @@ class _GoalCard extends ConsumerWidget {
                 style: theme.textTheme.bodySmall,
               ),
               const SizedBox(height: 10),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: () => showQuickAdd(
-                      context,
-                      prefill: QuickAddPrefill(
-                        type: 'savingsWithdrawal',
-                        linkedTo: goal.name,
-                        accountFrom: accountFrom,
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => showQuickAdd(
+                        context,
+                        prefill: QuickAddPrefill(
+                          type: 'savingsWithdrawal',
+                          linkedTo: goal.name,
+                          accountFrom: accountFrom,
+                        ),
                       ),
+                      icon: const Icon(Icons.south_west_rounded, size: 18),
+                      label: const Text('Withdraw'),
                     ),
-                    icon: const Icon(Icons.south_west_rounded, size: 18),
-                    label: const Text('Withdraw'),
-                  ),
-                  const SizedBox(width: 8),
-                  FilledButton.icon(
-                    onPressed: () => showQuickAdd(
-                      context,
-                      prefill: QuickAddPrefill(
-                        type: 'savingsDeposit',
-                        linkedTo: goal.name,
-                        accountFrom: accountFrom,
+                    FilledButton.icon(
+                      onPressed: () => showQuickAdd(
+                        context,
+                        prefill: QuickAddPrefill(
+                          type: 'savingsDeposit',
+                          linkedTo: goal.name,
+                          accountFrom: accountFrom,
+                        ),
                       ),
+                      icon: const Icon(Icons.north_east_rounded, size: 18),
+                      label: const Text('Deposit'),
                     ),
-                    icon: const Icon(Icons.north_east_rounded, size: 18),
-                    label: const Text('Deposit'),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),

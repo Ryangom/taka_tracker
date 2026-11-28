@@ -8,8 +8,10 @@ import '../../../domain/calculators/monthly_calculator.dart';
 import '../../../domain/calculators/report_calculator.dart';
 import '../../../domain/entities/entities.dart';
 import '../../providers.dart';
+import '../../widgets/app_icons.dart';
 import '../../widgets/money_text.dart';
 import '../../widgets/month_selector_bar.dart';
+import '../../widgets/responsive_layout.dart';
 import '../../widgets/state_views.dart';
 import 'widgets/cash_flow_bar_chart.dart';
 import 'widgets/expense_donut_chart.dart';
@@ -177,35 +179,51 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       );
 
       body = ListView(
-        padding: const EdgeInsets.fromLTRB(0, 4, 0, 24),
+        padding: EdgeInsets.zero,
         children: [
-          _MonthlyStatementCard(
-            monthLabelText: monthLabel(month),
-            income: income,
-            expenses: expenses,
-            debtPaid: debtPaid,
-            netCashFlow: netCashFlow,
-            savedNet: savedNet,
-            leftAfterSavings: leftAfterSavings,
-            savingsRatePerMille: savingsRatePerMille,
-          ),
-          _ReportChartCard(
-            title: 'Cash Flow Trend',
-            subtitle: 'Last $_monthsRange months',
-            child: CashFlowBarChart(points: trendPoints),
-          ),
-          _ReportChartCard(
-            title: 'Expense Breakdown',
-            subtitle: monthLabel(month),
-            child: ExpenseDonutChart(
-              slices: expenseSlices,
-              categoryMap: categoryMap,
-            ),
-          ),
-          _ReportChartCard(
-            title: 'Net Worth Trend',
-            subtitle: 'Last $_monthsRange months',
-            child: NetWorthLineChart(points: netWorthPoints),
+          ResponsiveGrid(
+            phoneColumns: 1,
+            tabletColumns: 2,
+            desktopColumns: 2,
+            spacing: 12,
+            runSpacing: 12,
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+            children: [
+              _MonthlyStatementCard(
+                monthLabelText: monthLabel(month),
+                income: income,
+                expenses: expenses,
+                debtPaid: debtPaid,
+                netCashFlow: netCashFlow,
+                savedNet: savedNet,
+                leftAfterSavings: leftAfterSavings,
+                savingsRatePerMille: savingsRatePerMille,
+              ),
+              _ReportChartCard(
+                title: 'Cash Flow Trend',
+                subtitle: 'Last $_monthsRange months',
+                icon: Icons.bar_chart_rounded,
+                accent: AppColors.teal,
+                child: CashFlowBarChart(points: trendPoints),
+              ),
+              _ReportChartCard(
+                title: 'Expense Breakdown',
+                subtitle: monthLabel(month),
+                icon: Icons.donut_large_rounded,
+                accent: AppColors.amber,
+                child: ExpenseDonutChart(
+                  slices: expenseSlices,
+                  categoryMap: categoryMap,
+                ),
+              ),
+              _ReportChartCard(
+                title: 'Net Worth Trend',
+                subtitle: 'Last $_monthsRange months',
+                icon: Icons.show_chart_rounded,
+                accent: AppColors.green,
+                child: NetWorthLineChart(points: netWorthPoints),
+              ),
+            ],
           ),
         ],
       );
@@ -228,42 +246,50 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          MonthSelectorBar(
-            month: month,
-            onChanged: (m) => ref.read(selectedMonthProvider.notifier).set(m),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Trend range',
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+      body: ResponsiveCenter(
+        maxWidth: 1080,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            MonthSelectorBar(
+              month: month,
+              onChanged: (m) =>
+                  ref.read(selectedMonthProvider.notifier).set(m),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Trend range',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                ),
-                SegmentedButton<int>(
-                  showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment<int>(value: 6, label: Text('6M')),
-                    ButtonSegment<int>(value: 12, label: Text('12M')),
-                  ],
-                  selected: {_monthsRange},
-                  onSelectionChanged: (selection) {
-                    if (selection.isNotEmpty) {
-                      setState(() => _monthsRange = selection.first);
-                    }
-                  },
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  SegmentedButton<int>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment<int>(value: 6, label: Text('6M')),
+                      ButtonSegment<int>(value: 12, label: Text('12M')),
+                    ],
+                    selected: {_monthsRange},
+                    onSelectionChanged: (selection) {
+                      if (selection.isNotEmpty) {
+                        setState(() => _monthsRange = selection.first);
+                      }
+                    },
+                  ),
+                ],
+              ),
             ),
-          ),
-          Expanded(child: body),
-        ],
+            Expanded(child: body),
+          ],
+        ),
       ),
     );
   }
@@ -296,6 +322,7 @@ class _MonthlyStatementCard extends StatelessWidget {
     final rateText = '${(savingsRatePerMille / 10).toStringAsFixed(1)}%';
 
     return Card(
+      margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -303,14 +330,23 @@ class _MonthlyStatementCard extends StatelessWidget {
           children: [
             Row(
               children: [
+                TintedIconBadge(
+                  icon: Icons.receipt_long_outlined,
+                  color: theme.colorScheme.primary,
+                  size: 32,
+                ),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'Monthly Statement',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 Text(
                   monthLabelText,
                   style: theme.textTheme.labelMedium?.copyWith(
@@ -322,22 +358,31 @@ class _MonthlyStatementCard extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             _StatementMoneyRow(
+              icon: Icons.south_west_rounded,
+              iconColor: AppColors.income,
               label: 'Income',
               paisa: income,
               valueColor: AppColors.income,
             ),
             _StatementMoneyRow(
+              icon: Icons.north_east_rounded,
+              iconColor: AppColors.expense,
               label: 'Expenses',
               paisa: expenses,
               valueColor: AppColors.expense,
             ),
             _StatementMoneyRow(
+              icon: Icons.event_repeat_rounded,
+              iconColor: AppColors.debt,
               label: 'Debt Paid',
               paisa: debtPaid,
               valueColor: AppColors.debt,
             ),
             const Divider(height: 20),
             _StatementMoneyRow(
+              icon: Icons.account_balance_wallet_outlined,
+              iconColor:
+                  netCashFlow >= 0 ? AppColors.income : AppColors.expense,
               label: 'Net Cash Flow',
               paisa: netCashFlow,
               showSign: true,
@@ -345,11 +390,16 @@ class _MonthlyStatementCard extends StatelessWidget {
               emphasized: true,
             ),
             _StatementMoneyRow(
+              icon: Icons.savings_outlined,
+              iconColor: AppColors.savings,
               label: 'Saved Net',
               paisa: savedNet,
               valueColor: AppColors.savings,
             ),
             _StatementMoneyRow(
+              icon: Icons.bolt_rounded,
+              iconColor:
+                  leftAfterSavings >= 0 ? AppColors.income : AppColors.expense,
               label: 'Left After Savings',
               paisa: leftAfterSavings,
               showSign: true,
@@ -359,14 +409,23 @@ class _MonthlyStatementCard extends StatelessWidget {
             const Divider(height: 20),
             Row(
               children: [
+                const Icon(
+                  Icons.percent_rounded,
+                  size: 17,
+                  color: AppColors.teal,
+                ),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Savings Rate',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
@@ -396,14 +455,18 @@ class _MonthlyStatementCard extends StatelessWidget {
 
 class _StatementMoneyRow extends StatelessWidget {
   const _StatementMoneyRow({
+    required this.icon,
     required this.label,
     required this.paisa,
+    this.iconColor,
     this.valueColor,
     this.showSign = false,
     this.colorizeBySign = false,
     this.emphasized = false,
   });
 
+  final IconData icon;
+  final Color? iconColor;
   final String label;
   final int paisa;
   final Color? valueColor;
@@ -428,6 +491,12 @@ class _StatementMoneyRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
+          Icon(
+            icon,
+            size: 17,
+            color: iconColor ?? valueColor ?? theme.colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               label,
@@ -436,7 +505,7 @@ class _StatementMoneyRow extends StatelessWidget {
               style: labelStyle,
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 8),
           MoneyText(
             paisa: paisa,
             showSign: showSign,
@@ -453,17 +522,22 @@ class _ReportChartCard extends StatelessWidget {
   const _ReportChartCard({
     required this.title,
     required this.subtitle,
+    required this.icon,
     required this.child,
+    this.accent,
   });
 
   final String title;
   final String subtitle;
+  final IconData icon;
+  final Color? accent;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Card(
+      margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -471,14 +545,23 @@ class _ReportChartCard extends StatelessWidget {
           children: [
             Row(
               children: [
+                TintedIconBadge(
+                  icon: icon,
+                  color: accent ?? theme.colorScheme.primary,
+                  size: 32,
+                ),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 Text(
                   subtitle,
                   style: theme.textTheme.labelMedium?.copyWith(

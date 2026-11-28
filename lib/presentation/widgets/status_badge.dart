@@ -23,6 +23,7 @@ class StatusBadge extends StatelessWidget {
     return StatusBadge._(
       label: status.label,
       color: _budgetValueColor(status),
+      icon: _budgetIcon(status),
     );
   }
 
@@ -77,6 +78,19 @@ class StatusBadge extends StatelessWidget {
         return const Color(0xFFD98E04);
       case BudgetStatus.over:
         return const Color(0xFFC0392B);
+    }
+  }
+
+  static IconData? _budgetIcon(BudgetStatus status) {
+    switch (status) {
+      case BudgetStatus.none:
+        return null;
+      case BudgetStatus.ok:
+        return Icons.check_circle_outline_rounded;
+      case BudgetStatus.watch:
+        return Icons.warning_amber_rounded;
+      case BudgetStatus.over:
+        return Icons.error_outline_rounded;
     }
   }
 

@@ -100,7 +100,10 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
               key: ValueKey(safeCategory),
               initialValue: safeCategory,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Category'),
+              decoration: const InputDecoration(
+                labelText: 'Category',
+                prefixIcon: Icon(Icons.category_outlined),
+              ),
               items: expenseCats
                   .map(
                     (c) => DropdownMenuItem(
@@ -117,6 +120,7 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
               decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.pie_chart_outline_rounded),
                 prefixText: '৳ ',
                 labelText: 'Monthly budget',
               ),

@@ -15,6 +15,7 @@ Future<T?> showAppBottomSheet<T>({
     isScrollControlled: true,
     useRootNavigator: true,
     useSafeArea: true,
+    constraints: const BoxConstraints(maxWidth: 560),
     backgroundColor: Theme.of(context).colorScheme.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),

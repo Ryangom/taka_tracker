@@ -216,12 +216,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Monthly Statement figures for Nov 2026.
+      // Monthly Statement figures for Nov 2026 (at 800px tablet width,
+      // ExpenseDonutChart renders alongside the statement so expense totals
+      // appear in both widgets).
       expect(find.text('৳1,00,000'), findsOneWidget); // Income
-      expect(find.text('৳30,000'), findsOneWidget); // Expenses
-      expect(find.text('৳10,000'), findsOneWidget); // Debt Paid
+      expect(find.text('৳30,000'), findsWidgets); // Expenses
+      expect(find.text('৳10,000'), findsWidgets); // Debt Paid / Transport slice
       expect(find.text('+৳60,000'), findsOneWidget); // Net Cash Flow
-      expect(find.text('৳20,000'), findsOneWidget); // Saved Net
+      expect(find.text('৳20,000'), findsWidgets); // Saved Net / Food slice
       expect(find.text('+৳40,000'), findsOneWidget); // Left After Savings
       expect(find.text('20.0%'), findsOneWidget); // Savings Rate
 
@@ -284,7 +286,7 @@ void main() {
 
       expect(find.text('Oct 2026'), findsWidgets);
       expect(find.text('৳80,000'), findsOneWidget); // Oct Income
-      expect(find.text('৳15,000'), findsOneWidget); // Oct Expenses
+      expect(find.text('৳15,000'), findsWidgets); // Oct Expenses
       expect(find.text('+৳65,000'), findsWidgets); // Net Cash Flow & Left After Savings
       expect(tester.takeException(), isNull);
     },

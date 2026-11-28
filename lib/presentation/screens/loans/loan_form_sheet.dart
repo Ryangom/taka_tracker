@@ -119,7 +119,10 @@ class _LoanFormSheetState extends ConsumerState<LoanFormSheet> {
             const SizedBox(height: 12),
             TextField(
               controller: _name,
-              decoration: const InputDecoration(labelText: 'Name'),
+              decoration: const InputDecoration(
+                labelText: 'Name',
+                prefixIcon: Icon(Icons.credit_card_outlined),
+              ),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -127,6 +130,7 @@ class _LoanFormSheetState extends ConsumerState<LoanFormSheet> {
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
               decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.payments_outlined),
                 prefixText: '৳ ',
                 labelText: 'Monthly EMI',
               ),
@@ -135,8 +139,10 @@ class _LoanFormSheetState extends ConsumerState<LoanFormSheet> {
             TextField(
               controller: _remaining,
               keyboardType: TextInputType.number,
-              decoration:
-                  const InputDecoration(labelText: 'Installments remaining'),
+              decoration: const InputDecoration(
+                labelText: 'Installments remaining',
+                prefixIcon: Icon(Icons.format_list_numbered_rounded),
+              ),
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(

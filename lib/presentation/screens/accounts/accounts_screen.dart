@@ -9,7 +9,9 @@ import '../../../domain/calculators/account_calculator.dart';
 import '../../../domain/entities/entities.dart';
 import '../../providers.dart';
 import '../../widgets/app_bottom_sheet.dart';
+import '../../widgets/app_icons.dart';
 import '../../widgets/money_text.dart';
+import '../../widgets/responsive_layout.dart';
 import '../../widgets/state_views.dart';
 import '../../widgets/status_badge.dart';
 import '../quick_add/quick_add_sheet.dart';
@@ -35,8 +37,11 @@ class AccountsScreen extends ConsumerWidget {
       ),
       body: balances.when(
         data: (items) => _build(context, items),
-        loading: () => ListView(
-          children: const [SkeletonCard(), SkeletonCard(), SkeletonCard()],
+        loading: () => ResponsiveCenter(
+          maxWidth: 960,
+          child: ListView(
+            children: const [SkeletonCard(), SkeletonCard(), SkeletonCard()],
+          ),
         ),
         error: (e, _) => ErrorStateView(message: 'Error: $e'),
       ),
@@ -54,27 +59,48 @@ class AccountsScreen extends ConsumerWidget {
       grouped.putIfAbsent(it.account.type, () => []).add(it);
     }
 
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 88),
-      children: [
-        Card(
-          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _HeaderStat(label: 'Total Assets', paisa: assets, color: AppColors.green),
-                _HeaderStat(label: 'Card Owed', paisa: owed, color: AppColors.red),
-              ],
+    return ResponsiveCenter(
+      maxWidth: 960,
+      child: ListView(
+        padding: const EdgeInsets.only(bottom: 88),
+        children: [
+          Card(
+            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _HeaderStat(
+                      label: 'Total Assets',
+                      paisa: assets,
+                      color: AppColors.green,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _HeaderStat(
+                      label: 'Card Owed',
+                      paisa: owed,
+                      color: AppColors.red,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-        for (final entry in grouped.entries) ...[
-          SectionHeader(title: _typeLabel(entry.key)),
-          for (final it in entry.value) _AccountCard(item: it),
+          for (final entry in grouped.entries) ...[
+            SectionHeader(title: _typeLabel(entry.key)),
+            ResponsiveGrid(
+              phoneColumns: 1,
+              tabletColumns: 2,
+              desktopColumns: 2,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              children: [for (final it in entry.value) _AccountCard(item: it)],
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 
@@ -106,10 +132,24 @@ class _HeaderStat extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Text(label,
-            style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600),),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: color,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         const SizedBox(height: 4),
-        MoneyText(paisa: paisa, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: MoneyText(
+            paisa: paisa,
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+          ),
+        ),
       ],
     );
   }
@@ -128,7 +168,7 @@ class _AccountCard extends StatelessWidget {
       DateTime.now(),
     );
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      margin: EdgeInsets.zero,
       child: InkWell(
         onTap: () => context.push('/accounts/${item.account.id}'),
         child: Padding(
@@ -138,15 +178,35 @@ class _AccountCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Expanded(
-                    child: Text(item.account.name,
-                        style: theme.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700),),
+                  TintedIconBadge(
+                    icon: AppIcons.forAccountType(item.account.type),
+                    color: AppIcons.colorForAccountType(item.account.type),
+                    size: 38,
                   ),
-                  MoneyText(
-                    paisa: item.balance,
-                    colorizeBySign: true,
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      item.account.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    flex: 0,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: MoneyText(
+                        paisa: item.balance,
+                        colorizeBySign: true,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -161,7 +221,8 @@ class _AccountCard extends StatelessWidget {
                           child: LinearProgressIndicator(
                             value: item.utilization!.clamp(0.0, 1.0),
                             minHeight: 8,
-                            backgroundColor: AppColors.red.withValues(alpha: 0.15),
+                            backgroundColor:
+                                AppColors.red.withValues(alpha: 0.15),
                             color: item.utilization! > 0.8
                                 ? AppColors.red
                                 : (item.utilization! >= 0.5
@@ -176,37 +237,50 @@ class _AccountCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                 ],
-                Row(
-                  children: [
-                    if (item.availableCredit != null)
-                      Expanded(
-                        child: Text('Available: ',
-                            style: theme.textTheme.labelMedium,),
-                      ),
-                    if (item.availableCredit != null)
-                      MoneyText(
-                        paisa: item.availableCredit!,
-                        style: theme.textTheme.labelMedium
-                            ?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                    const Spacer(),
-                    if (due != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: AppColors.amber.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(999),
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      if (item.availableCredit != null)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Available: ',
+                              style: theme.textTheme.labelMedium,
+                            ),
+                            MoneyText(
+                              paisa: item.availableCredit!,
+                              style: theme.textTheme.labelMedium
+                                  ?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                          ],
                         ),
-                        child: Text(
-                          'Due ${DateFormat('d MMM').format(due)}',
-                          style: const TextStyle(
-                            color: AppColors.amber,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                      if (due != null)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.amber.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            'Due ${DateFormat('d MMM').format(due)}',
+                            style: const TextStyle(
+                              color: AppColors.amber,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 10),
                 Align(

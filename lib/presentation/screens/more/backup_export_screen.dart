@@ -14,6 +14,7 @@ import '../../../data/export/pdf_report_service.dart';
 import '../../../domain/calculators/report_calculator.dart';
 import '../../providers.dart';
 import '../../widgets/month_selector_bar.dart';
+import '../../widgets/responsive_layout.dart';
 
 /// Resolves the directory where local `.xlsx` backups are stored.
 typedef BackupsDirectoryResolver = Future<Directory> Function();
@@ -273,322 +274,387 @@ class _BackupExportScreenState extends ConsumerState<BackupExportScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Backup & Export')),
-      body: ListView(
-        padding: const EdgeInsets.only(top: 8, bottom: 32),
-        children: [
-          // Card 1: Excel Workbook Backup (.xlsx)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: AppColors.green.withValues(alpha: 0.14),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.table_view_rounded,
-                          color: AppColors.green,
-                          size: 22,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Excel Workbook Backup (.xlsx)',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '8-sheet portable backup with lossless paisa precision',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Exports all 8 sheets in one .xlsx workbook: '
-                    'Transactions, Accounts, Loans, SavingsGoals, BudgetLines, '
-                    'Categories, RecurringRules, and Settings.',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final sheet in _sheetNames)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.surfaceContainerHighest
-                                .withValues(alpha: 0.6),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            sheet,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton.icon(
-                    onPressed: _busyExcel ? null : _exportAndShareExcel,
-                    icon: _busyExcel
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.share_outlined, size: 18),
-                    label: const Text('Export & Share .xlsx'),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: _busyExcel ? null : _saveLocalBackup,
-                    icon: const Icon(Icons.save_alt_rounded, size: 18),
-                    label: const Text('Save Local Backup'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // Card 2: Restore / Merge from .xlsx Backup
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: AppColors.teal.withValues(alpha: 0.14),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.restore_page_outlined,
-                          color: AppColors.teal,
-                          size: 22,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Restore / Merge from .xlsx Backup',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Preview row counts and safely merge newer records',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Refresh backups',
-                        onPressed: _loadingBackups ? null : _loadSavedBackups,
-                        icon: const Icon(Icons.refresh_rounded, size: 20),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  if (_loadingBackups)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      child: Center(
-                        child: SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(strokeWidth: 2.2),
-                        ),
-                      ),
-                    )
-                  else if (_savedBackups.isEmpty)
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerHighest
-                            .withValues(alpha: 0.4),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        'No local .xlsx backups found yet. Save a backup above '
-                        'to preview and merge it here.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    )
-                  else
-                    Column(
+      body: ResponsiveCenter(
+        maxWidth: 840,
+        child: ListView(
+          padding: const EdgeInsets.only(top: 8, bottom: 32),
+          children: [
+            // Card 1: Excel Workbook Backup (.xlsx)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
                       children: [
-                        for (var i = 0; i < _savedBackups.length; i++) ...[
-                          if (i > 0) const Divider(height: 16),
-                          Row(
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppColors.green.withValues(alpha: 0.14),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.table_view_rounded,
+                            color: AppColors.green,
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Icon(
-                                Icons.description_outlined,
-                                size: 20,
-                                color: theme.colorScheme.primary,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      _savedBackups[i].name,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style:
-                                          theme.textTheme.bodyMedium?.copyWith(
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    Text(
-                                      '${_modifiedFmt.format(_savedBackups[i].modified)} '
-                                      '• ${_formatFileSize(_savedBackups[i].sizeBytes)}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style:
-                                          theme.textTheme.bodySmall?.copyWith(
-                                        color:
-                                            theme.colorScheme.onSurfaceVariant,
-                                      ),
-                                    ),
-                                  ],
+                              Text(
+                                'Excel Workbook Backup (.xlsx)',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              OutlinedButton(
-                                onPressed: _busyImport
-                                    ? null
-                                    : () => _previewAndImport(_savedBackups[i]),
-                                child: const Text('Preview & Import'),
+                              const SizedBox(height: 2),
+                              Text(
+                                '8-sheet portable backup with lossless paisa precision',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
                               ),
                             ],
                           ),
-                        ],
+                        ),
                       ],
                     ),
-                ],
+                    const SizedBox(height: 12),
+                    Text(
+                      'Exports all 8 sheets in one .xlsx workbook: '
+                      'Transactions, Accounts, Loans, SavingsGoals, BudgetLines, '
+                      'Categories, RecurringRules, and Settings.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final sheet in _sheetNames)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.surfaceContainerHighest
+                                  .withValues(alpha: 0.6),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              sheet,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton.icon(
+                      onPressed: _busyExcel ? null : _exportAndShareExcel,
+                      icon: _busyExcel
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.share_outlined, size: 18),
+                      label: const Text('Export & Share .xlsx'),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: _busyExcel ? null : _saveLocalBackup,
+                      icon: const Icon(Icons.save_alt_rounded, size: 18),
+                      label: const Text('Save Local Backup'),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
 
-          // Card 3: Monthly Financial Statement (PDF)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
+            // Card 2: Restore / Merge from .xlsx Backup
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppColors.teal.withValues(alpha: 0.14),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.restore_page_outlined,
+                            color: AppColors.teal,
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Restore / Merge from .xlsx Backup',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Preview row counts and safely merge newer records',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Refresh backups',
+                          onPressed: _loadingBackups ? null : _loadSavedBackups,
+                          icon: const Icon(Icons.refresh_rounded, size: 20),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    if (_loadingBackups)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12),
+                        child: Center(
+                          child: SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2.2),
+                          ),
+                        ),
+                      )
+                    else if (_savedBackups.isEmpty)
                       Container(
-                        padding: const EdgeInsets.all(10),
+                        padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: AppColors.red.withValues(alpha: 0.14),
-                          shape: BoxShape.circle,
+                          color: theme.colorScheme.surfaceContainerHighest
+                              .withValues(alpha: 0.4),
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Icon(
-                          Icons.picture_as_pdf_outlined,
-                          color: AppColors.red,
-                          size: 22,
+                        child: Text(
+                          'No local .xlsx backups found yet. Save a backup above '
+                          'to preview and merge it here.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
+                      )
+                    else
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final isNarrow =
+                              MediaQuery.sizeOf(context).width < 420 ||
+                                  constraints.maxWidth < 360;
+                          return Column(
+                            children: [
+                              for (var i = 0; i < _savedBackups.length; i++) ...[
+                                if (i > 0) const Divider(height: 16),
+                                _SavedBackupRow(
+                                  entry: _savedBackups[i],
+                                  modifiedLabel: _modifiedFmt
+                                      .format(_savedBackups[i].modified),
+                                  sizeLabel: _formatFileSize(
+                                    _savedBackups[i].sizeBytes,
+                                  ),
+                                  isNarrow: isNarrow,
+                                  busyImport: _busyImport,
+                                  onImport: () =>
+                                      _previewAndImport(_savedBackups[i]),
+                                ),
+                              ],
+                            ],
+                          );
+                        },
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Monthly Financial Statement (PDF)',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Branded A4 report with snapshot, cash flow, expenses, loans & budgets',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  MonthSelectorBar(
-                    month: selectedMonth,
-                    onChanged: (m) =>
-                        ref.read(selectedMonthProvider.notifier).set(m),
-                  ),
-                  const SizedBox(height: 8),
-                  FilledButton.icon(
-                    onPressed: _busyPdf
-                        ? null
-                        : () => _exportMonthlyPdf(share: false),
-                    icon: _busyPdf
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.print_outlined, size: 18),
-                    label: const Text('Preview / Print PDF'),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: _busyPdf
-                        ? null
-                        : () => _exportMonthlyPdf(share: true),
-                    icon: const Icon(Icons.ios_share_rounded, size: 18),
-                    label: const Text('Share PDF'),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
+
+            // Card 3: Monthly Financial Statement (PDF)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppColors.red.withValues(alpha: 0.14),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.picture_as_pdf_outlined,
+                            color: AppColors.red,
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Monthly Financial Statement (PDF)',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Branded A4 report with snapshot, cash flow, expenses, loans & budgets',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    MonthSelectorBar(
+                      month: selectedMonth,
+                      onChanged: (m) =>
+                          ref.read(selectedMonthProvider.notifier).set(m),
+                    ),
+                    const SizedBox(height: 8),
+                    FilledButton.icon(
+                      onPressed: _busyPdf
+                          ? null
+                          : () => _exportMonthlyPdf(share: false),
+                      icon: _busyPdf
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.print_outlined, size: 18),
+                      label: const Text('Preview / Print PDF'),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: _busyPdf
+                          ? null
+                          : () => _exportMonthlyPdf(share: true),
+                      icon: const Icon(Icons.ios_share_rounded, size: 18),
+                      label: const Text('Share PDF'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SavedBackupRow extends StatelessWidget {
+  const _SavedBackupRow({
+    required this.entry,
+    required this.modifiedLabel,
+    required this.sizeLabel,
+    required this.isNarrow,
+    required this.busyImport,
+    required this.onImport,
+  });
+
+  final _SavedBackupEntry entry;
+  final String modifiedLabel;
+  final String sizeLabel;
+  final bool isNarrow;
+  final bool busyImport;
+  final VoidCallback onImport;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final infoRow = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(
+            Icons.description_outlined,
+            size: 20,
+            color: theme.colorScheme.primary,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                entry.name,
+                maxLines: isNarrow ? 2 : 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                '$modifiedLabel • $sizeLabel',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    final importButton = OutlinedButton(
+      onPressed: busyImport ? null : onImport,
+      child: const Text('Preview & Import'),
+    );
+
+    if (isNarrow) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          infoRow,
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: importButton,
           ),
         ],
-      ),
+      );
+    }
+
+    return Row(
+      children: [
+        Expanded(child: infoRow),
+        const SizedBox(width: 8),
+        importButton,
+      ],
     );
   }
 }

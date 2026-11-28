@@ -8,6 +8,7 @@ import '../../../domain/calculators/money_format.dart';
 import '../../../domain/calculators/txn_validator.dart';
 import '../../../domain/entities/entities.dart';
 import '../../providers.dart';
+import '../../widgets/app_icons.dart';
 import '../../widgets/category_badge.dart';
 
 /// Pre-fill payload for the Quick Add sheet.
@@ -320,6 +321,14 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: ChoiceChip(
+                          avatar: Icon(
+                            AppIcons.forTransactionType(t),
+                            size: 16,
+                            color: _type == t
+                                ? theme.colorScheme.onSecondaryContainer
+                                : AppIcons.colorForTransactionType(t),
+                          ),
+                          showCheckmark: false,
                           label: Text(label),
                           selected: _type == t,
                           onSelected: (_) => _selectType(t),
@@ -343,6 +352,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
+                runSpacing: 4,
                 children: [
                   for (final add in [100, 500, 1000, 5000])
                     ActionChip(
@@ -361,11 +371,31 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                 key: ValueKey('accountFrom:$safeAccountFrom'),
                 initialValue: safeAccountFrom,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'From account'),
+                decoration: const InputDecoration(
+                  labelText: 'From account',
+                  prefixIcon: Icon(Icons.account_balance_wallet_outlined),
+                ),
                 items: accounts
                     .map(
-                      (a) =>
-                          DropdownMenuItem(value: a.name, child: Text(a.name)),
+                      (a) => DropdownMenuItem(
+                        value: a.name,
+                        child: Row(
+                          children: [
+                            Icon(
+                              AppIcons.forAccountType(a.type),
+                              size: 18,
+                              color: AppIcons.colorForAccountType(a.type),
+                            ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                a.name,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     )
                     .toList(),
                 onChanged: (v) => setState(() => _accountFrom = v),
@@ -376,12 +406,30 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                   key: ValueKey('accountTo:$safeAccountTo'),
                   initialValue: safeAccountTo,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'To account'),
+                  decoration: const InputDecoration(
+                    labelText: 'To account',
+                    prefixIcon: Icon(Icons.move_down_rounded),
+                  ),
                   items: accounts
                       .map(
                         (a) => DropdownMenuItem(
                           value: a.name,
-                          child: Text(a.name),
+                          child: Row(
+                            children: [
+                              Icon(
+                                AppIcons.forAccountType(a.type),
+                                size: 18,
+                                color: AppIcons.colorForAccountType(a.type),
+                              ),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  a.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       )
                       .toList(),
@@ -395,7 +443,10 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                   key: ValueKey('category:$safeCategory'),
                   initialValue: safeCategory,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Category'),
+                  decoration: const InputDecoration(
+                    labelText: 'Category',
+                    prefixIcon: Icon(Icons.category_outlined),
+                  ),
                   items: visibleCategories
                       .map(
                         (c) => DropdownMenuItem(
@@ -428,12 +479,18 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                   key: ValueKey('loan:$safeLoan'),
                   initialValue: safeLoan,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Loan'),
+                  decoration: const InputDecoration(
+                    labelText: 'Loan',
+                    prefixIcon: Icon(Icons.event_repeat_rounded),
+                  ),
                   items: loans
                       .map(
                         (l) => DropdownMenuItem(
                           value: l.name,
-                          child: Text(l.name),
+                          child: Text(
+                            l.name,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       )
                       .toList(),
@@ -464,12 +521,18 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                   key: ValueKey('goal:$safeGoal'),
                   initialValue: safeGoal,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Savings goal'),
+                  decoration: const InputDecoration(
+                    labelText: 'Savings goal',
+                    prefixIcon: Icon(Icons.savings_outlined),
+                  ),
                   items: goals
                       .map(
                         (g) => DropdownMenuItem(
                           value: g.name,
-                          child: Text(g.name),
+                          child: Text(
+                            g.name,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       )
                       .toList(),
@@ -497,22 +560,29 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                 decoration: const InputDecoration(
                   labelText: 'Description (optional)',
                   hintText: 'Lunch, rickshaw, salary…',
+                  prefixIcon: Icon(Icons.notes_outlined),
                 ),
               ),
               const SizedBox(height: 8),
               TextButton.icon(
                 onPressed: () =>
                     setState(() => _notesExpanded = !_notesExpanded),
-                icon: Icon(_notesExpanded
-                    ? Icons.expand_less_rounded
-                    : Icons.expand_more_rounded, size: 18,),
+                icon: Icon(
+                  _notesExpanded
+                      ? Icons.expand_less_rounded
+                      : Icons.expand_more_rounded,
+                  size: 18,
+                ),
                 label: const Text('Notes'),
               ),
               if (_notesExpanded)
                 TextField(
                   controller: _notes,
                   maxLines: 2,
-                  decoration: const InputDecoration(labelText: 'Notes'),
+                  decoration: const InputDecoration(
+                    labelText: 'Notes',
+                    prefixIcon: Icon(Icons.sticky_note_2_outlined),
+                  ),
                 ),
               const SizedBox(height: 16),
               FilledButton.icon(

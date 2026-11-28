@@ -9,9 +9,11 @@ import '../../../app/router.dart';
 import '../../../app/theme.dart';
 import '../../../domain/entities/entities.dart';
 import '../../providers.dart';
+import '../../widgets/app_icons.dart';
 import '../../widgets/app_logo.dart';
 import '../../widgets/category_badge.dart';
 import '../../widgets/money_text.dart';
+import '../../widgets/responsive_layout.dart';
 import '../../widgets/state_views.dart';
 import '../../widgets/status_badge.dart';
 import '../quick_add/quick_add_sheet.dart';
@@ -99,12 +101,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           onRefresh: _handleSync,
           child: _DashboardBody(data: data),
         ),
-        loading: () => ListView(
-          children: const [
-            SkeletonCard(height: 140),
-            SkeletonCard(height: 120),
-            SkeletonCard(height: 120),
-          ],
+        loading: () => ResponsiveCenter(
+          maxWidth: 1020,
+          child: ListView(
+            children: const [
+              SkeletonCard(height: 140),
+              SkeletonCard(height: 120),
+              SkeletonCard(height: 120),
+            ],
+          ),
         ),
         error: (e, _) => ErrorStateView(
           message: 'Could not load dashboard: $e',
@@ -135,26 +140,29 @@ class _DashboardBody extends ConsumerWidget {
     final alertItems =
         watchItems.where((w) => w.pctUsed >= 0.8).toList();
 
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      children: [
-        _HeroCard(data: data, safeToSpend: safeToSpend),
-        const _KpiGrid(),
-        const _QuickActionsRow(),
-        if (monthly.asData != null) _CashFlowCard(summary: monthly.asData!.value),
-        _ActionStrip(
-          loans: loans.asData?.value ?? const [],
-          dueRecurring: dueRecurring.asData?.value ?? const [],
-        ),
-        if (accounts.asData != null)
-          _AccountsStrip(items: accounts.asData!.value),
-        if (alertItems.isNotEmpty)
-          _BudgetWatchAlert(items: alertItems),
-        _RecentActivity(
-          txns: txns.asData?.value ?? const [],
-        ),
-      ],
+    return ResponsiveCenter(
+      maxWidth: 1020,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        children: [
+          _HeroCard(data: data, safeToSpend: safeToSpend),
+          const _KpiGrid(),
+          const _QuickActionsRow(),
+          if (monthly.asData != null)
+            _CashFlowCard(summary: monthly.asData!.value),
+          _ActionStrip(
+            loans: loans.asData?.value ?? const [],
+            dueRecurring: dueRecurring.asData?.value ?? const [],
+          ),
+          if (accounts.asData != null)
+            _AccountsStrip(items: accounts.asData!.value),
+          if (alertItems.isNotEmpty) _BudgetWatchAlert(items: alertItems),
+          _RecentActivity(
+            txns: txns.asData?.value ?? const [],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -168,10 +176,11 @@ class _HeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final gradient =
-        theme.brightness == Brightness.dark ? AppGradients.heroDark : AppGradients.hero;
+    final gradient = theme.brightness == Brightness.dark
+        ? AppGradients.heroDark
+        : AppGradients.hero;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       child: Container(
         decoration: BoxDecoration(
           gradient: gradient,
@@ -181,16 +190,22 @@ class _HeroCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Net Position',
-                style: TextStyle(color: Colors.white70, fontSize: 13),),
+            const Text(
+              'Net Position',
+              style: TextStyle(color: Colors.white70, fontSize: 13),
+            ),
             const SizedBox(height: 4),
-            MoneyText(
-              paisa: data.netPosition,
-              respectPrivacy: true,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 30,
-                fontWeight: FontWeight.w800,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: MoneyText(
+                paisa: data.netPosition,
+                respectPrivacy: true,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 30,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
             const SizedBox(height: 12),
@@ -205,20 +220,29 @@ class _HeroCard extends StatelessWidget {
                 children: [
                   const Icon(Icons.bolt_rounded, color: Colors.white, size: 16),
                   const SizedBox(width: 6),
-                  const Text('Safe to spend',
-                      style: TextStyle(color: Colors.white70, fontSize: 12),),
+                  const Text(
+                    'Safe to spend',
+                    style: TextStyle(color: Colors.white70, fontSize: 12),
+                  ),
                   const SizedBox(width: 6),
-                  safeToSpend.when(
-                    data: (v) => MoneyText(
-                      paisa: v,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: safeToSpend.when(
+                        data: (v) => MoneyText(
+                          paisa: v,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        loading: () => const SizedBox(width: 12, height: 12),
+                        error: (_, __) => const Text(
+                          '—',
+                          style: TextStyle(color: Colors.white),
+                        ),
                       ),
                     ),
-                    loading: () => const SizedBox(width: 12, height: 12),
-                    error: (_, __) => const Text('—',
-                        style: TextStyle(color: Colors.white),),
                   ),
                 ],
               ),
@@ -232,6 +256,7 @@ class _HeroCard extends StatelessWidget {
                     paisa: data.cashAndBank + data.totalSavings,
                   ),
                 ),
+                const SizedBox(width: 8),
                 Expanded(
                   child: _SubStat(
                     label: 'Liabilities',
@@ -257,12 +282,22 @@ class _SubStat extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        MoneyText(
-          paisa: paisa,
-          style: const TextStyle(
-              color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15,),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: MoneyText(
+            paisa: paisa,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+              fontSize: 15,
+            ),
+          ),
         ),
-        Text(label, style: const TextStyle(color: Colors.white60, fontSize: 11)),
+        Text(
+          label,
+          style: const TextStyle(color: Colors.white60, fontSize: 11),
+        ),
       ],
     );
   }
@@ -277,57 +312,79 @@ class _KpiGrid extends ConsumerWidget {
     final data = snapshot.asData?.value;
     if (data == null) return const SizedBox.shrink();
     final items = [
-      ('Cash & Bank', data.cashAndBank, AppColors.green, Icons.account_balance_wallet_outlined),
-      ('Credit Card Owed', data.cardOwed, AppColors.red, Icons.credit_card_rounded),
-      ('EMI Outstanding', data.emiOutstanding, AppColors.amber, Icons.event_repeat_rounded),
+      (
+        'Cash & Bank',
+        data.cashAndBank,
+        AppColors.green,
+        Icons.account_balance_wallet_outlined,
+      ),
+      (
+        'Credit Card Owed',
+        data.cardOwed,
+        AppColors.red,
+        Icons.credit_card_rounded,
+      ),
+      (
+        'EMI Outstanding',
+        data.emiOutstanding,
+        AppColors.amber,
+        Icons.event_repeat_rounded,
+      ),
       ('Savings', data.totalSavings, AppColors.teal, Icons.savings_outlined),
     ];
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (final (title, value, color, icon) in items)
-            SizedBox(
-              width: (MediaQuery.sizeOf(context).width - 32) / 2,
-              child: Card(
-                child: Container(
-                  decoration: BoxDecoration(
-                    border: Border(left: BorderSide(color: color, width: 4)),
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+    return ResponsiveGrid(
+      phoneColumns: 2,
+      tabletColumns: 4,
+      desktopColumns: 4,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      children: [
+        for (final (title, value, color, icon) in items)
+          Card(
+            margin: EdgeInsets.zero,
+            child: Container(
+              decoration: BoxDecoration(
+                border: Border(left: BorderSide(color: color, width: 4)),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Row(
-                        children: [
-                          Icon(icon, size: 16, color: color),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(title,
-                                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                ),),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: MoneyText(
-                          paisa: value,
-                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20),
+                      Icon(icon, size: 16, color: color),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              Theme.of(context).textTheme.labelMedium?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
                         ),
                       ),
                     ],
                   ),
-                ),
+                  const SizedBox(height: 6),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: MoneyText(
+                      paisa: value,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 20,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }
@@ -341,19 +398,23 @@ class _QuickActionsRow extends StatelessWidget {
       ('Expense', Icons.north_east_rounded, AppColors.red, 'expense'),
       ('Income', Icons.south_west_rounded, AppColors.green, 'income'),
       ('Transfer', Icons.swap_horiz_rounded, AppColors.teal, 'transfer'),
-      ('Pay EMI', Icons.credit_card_rounded, AppColors.amber, 'debtPayment'),
+      ('Pay EMI', Icons.event_repeat_rounded, AppColors.amber, 'debtPayment'),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
           for (final (label, icon, color, type) in actions)
-            _QuickAction(
-              label: label,
-              icon: icon,
-              color: color,
-              onTap: () => showQuickAdd(context, prefill: QuickAddPrefill(type: type)),
+            Expanded(
+              child: _QuickAction(
+                label: label,
+                icon: icon,
+                color: color,
+                onTap: () => showQuickAdd(
+                  context,
+                  prefill: QuickAddPrefill(type: type),
+                ),
+              ),
             ),
         ],
       ),
@@ -376,22 +437,30 @@ class _QuickAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: BorderRadius.circular(16),
       onTap: onTap,
-      child: Column(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.14),
-              shape: BoxShape.circle,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+        child: Column(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.14),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: color),
             ),
-            child: Icon(icon, color: color),
-          ),
-          const SizedBox(height: 4),
-          Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-        ],
+            const SizedBox(height: 4),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -409,43 +478,79 @@ class _CashFlowCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('This Month',
-                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _FlowItem(label: 'Income', paisa: summary.income, color: AppColors.green),
-                _FlowItem(label: 'Expenses', paisa: summary.expenses, color: AppColors.red),
-                _FlowItem(label: 'Debt Paid', paisa: summary.debtPaid, color: AppColors.amber),
-              ],
+            Text(
+              'This Month',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
             const SizedBox(height: 12),
             Row(
               children: [
-                const Text('Net cash flow:'),
-                const SizedBox(width: 6),
-                MoneyText(
-                  paisa: summary.netCashFlow,
-                  colorizeBySign: true,
-                  showSign: true,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                Expanded(
+                  child: _FlowItem(
+                    label: 'Income',
+                    paisa: summary.income,
+                    color: AppColors.green,
+                  ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _FlowItem(
+                    label: 'Expenses',
+                    paisa: summary.expenses,
+                    color: AppColors.red,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _FlowItem(
+                    label: 'Debt Paid',
+                    paisa: summary.debtPaid,
+                    color: AppColors.amber,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Net cash flow:'),
+                    const SizedBox(width: 6),
+                    MoneyText(
+                      paisa: summary.netCashFlow,
+                      colorizeBySign: true,
+                      showSign: true,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.teal.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: Text('Saved ${(rate / 10).toStringAsFixed(0)}%',
-                      style: const TextStyle(
-                        color: AppColors.teal,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12,
-                      ),),
+                  child: Text(
+                    'Saved ${(rate / 10).toStringAsFixed(0)}%',
+                    style: const TextStyle(
+                      color: AppColors.teal,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -457,7 +562,11 @@ class _CashFlowCard extends StatelessWidget {
 }
 
 class _FlowItem extends StatelessWidget {
-  const _FlowItem({required this.label, required this.paisa, required this.color});
+  const _FlowItem({
+    required this.label,
+    required this.paisa,
+    required this.color,
+  });
   final String label;
   final int paisa;
   final Color color;
@@ -466,9 +575,24 @@ class _FlowItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Text(label, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: color,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         const SizedBox(height: 4),
-        MoneyText(paisa: paisa, style: const TextStyle(fontWeight: FontWeight.w700)),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: MoneyText(
+            paisa: paisa,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
       ],
     );
   }
@@ -493,7 +617,7 @@ class _ActionStrip extends ConsumerWidget {
         const SectionHeader(title: 'Action Required'),
         for (final lp in dueLoans.take(3))
           _ActionRow(
-            icon: Icons.credit_card_rounded,
+            icon: Icons.event_repeat_rounded,
             color: AppColors.amber,
             title: '${lp.loan.name} EMI',
             subtitle: 'Next ${dateFmt.format(lp.nextDue!)}',
@@ -510,7 +634,9 @@ class _ActionStrip extends ConsumerWidget {
           ),
         for (final r in dueRecurring.take(3))
           _ActionRow(
-            icon: r.isIncome ? Icons.south_west_rounded : Icons.north_east_rounded,
+            icon: r.isIncome
+                ? Icons.south_west_rounded
+                : Icons.north_east_rounded,
             color: r.isIncome ? AppColors.green : AppColors.red,
             title: r.title,
             subtitle: 'Due ${dateFmt.format(r.nextDueDate)}',
@@ -555,21 +681,69 @@ class _ActionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: color.withValues(alpha: 0.14),
-          child: Icon(icon, color: color, size: 20),
-        ),
-        title: Text(title),
-        subtitle: Text(subtitle),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
           children: [
-            MoneyText(paisa: amount, style: const TextStyle(fontWeight: FontWeight.w700)),
+            TintedIconBadge(icon: icon, color: color),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(width: 8),
-            FilledButton(onPressed: onAction, child: Text(actionLabel)),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 112),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: MoneyText(
+                      paisa: amount,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 6,
+                      ),
+                      minimumSize: const Size(56, 32),
+                    ),
+                    onPressed: onAction,
+                    child: Text(actionLabel),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -594,7 +768,7 @@ class _AccountsStrip extends StatelessWidget {
           ),
         ),
         SizedBox(
-          height: 116,
+          height: 124,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -602,23 +776,50 @@ class _AccountsStrip extends StatelessWidget {
             separatorBuilder: (_, __) => const SizedBox(width: 8),
             itemBuilder: (context, i) {
               final it = items[i];
-              final color = it.account.type.isCreditCard ? AppColors.red : AppColors.teal;
+              final color =
+                  it.account.type.isCreditCard ? AppColors.red : AppColors.teal;
               return SizedBox(
-                width: 160,
+                width: 168,
                 child: Card(
+                  margin: const EdgeInsets.symmetric(vertical: 4),
                   child: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(it.account.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontWeight: FontWeight.w700),),
-                        const SizedBox(height: 6),
-                        MoneyText(
-                          paisa: it.balance,
-                          style: TextStyle(color: color, fontWeight: FontWeight.w700),
+                        Row(
+                          children: [
+                            TintedIconBadge(
+                              icon: AppIcons.forAccountType(it.account.type),
+                              color: AppIcons.colorForAccountType(
+                                it.account.type,
+                              ),
+                              size: 28,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                it.account.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: MoneyText(
+                            paisa: it.balance,
+                            style: TextStyle(
+                              color: color,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
                         const Spacer(),
                         if (it.utilization != null)
@@ -630,7 +831,8 @@ class _AccountsStrip extends StatelessWidget {
                                   child: LinearProgressIndicator(
                                     value: it.utilization!.clamp(0.0, 1.0),
                                     minHeight: 6,
-                                    backgroundColor: AppColors.red.withValues(alpha: 0.15),
+                                    backgroundColor:
+                                        AppColors.red.withValues(alpha: 0.15),
                                     color: AppColors.red,
                                   ),
                                 ),
@@ -640,8 +842,12 @@ class _AccountsStrip extends StatelessWidget {
                             ],
                           )
                         else
-                          Text(it.account.type.name,
-                              style: Theme.of(context).textTheme.labelSmall,),
+                          Text(
+                            AppIcons.labelForAccountType(it.account.type),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.labelSmall,
+                          ),
                       ],
                     ),
                   ),

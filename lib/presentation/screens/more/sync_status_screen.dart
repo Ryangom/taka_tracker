@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../app/theme.dart';
 import '../../../data/database/database.dart';
 import '../../providers.dart';
+import '../../widgets/responsive_layout.dart';
 import '../../widgets/state_views.dart';
 
 /// Displays live sync status, pending outbox count, auto-sync toggle, and
@@ -64,174 +65,179 @@ class SyncStatusScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Sync Status & Log')),
-      body: ListView(
-        padding: const EdgeInsets.only(top: 8, bottom: 32),
-        children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: statusInfo.color.withValues(alpha: 0.14),
-                          shape: BoxShape.circle,
-                        ),
-                        child: syncState.isSyncing
-                            ? SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.4,
+      body: ResponsiveCenter(
+        maxWidth: 840,
+        child: ListView(
+          padding: const EdgeInsets.only(top: 8, bottom: 32),
+          children: [
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: statusInfo.color.withValues(alpha: 0.14),
+                            shape: BoxShape.circle,
+                          ),
+                          child: syncState.isSyncing
+                              ? SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.4,
+                                    color: statusInfo.color,
+                                  ),
+                                )
+                              : Icon(
+                                  statusInfo.icon,
                                   color: statusInfo.color,
+                                  size: 22,
                                 ),
-                              )
-                            : Icon(
-                                statusInfo.icon,
-                                color: statusInfo.color,
-                                size: 22,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                statusInfo.title,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                              const SizedBox(height: 2),
+                              Text(
+                                lastSyncedAt != null
+                                    ? 'Last synced: ${_timestampFmt.format(lastSyncedAt.toLocal())}'
+                                    : 'Last synced: Never',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: (pendingCount > 0
+                                  ? AppColors.amber
+                                  : AppColors.green)
+                              .withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              statusInfo.title,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
+                            Icon(
+                              pendingCount > 0
+                                  ? Icons.upload_rounded
+                                  : Icons.check_circle_outline_rounded,
+                              size: 14,
+                              color: pendingCount > 0
+                                  ? AppColors.amber
+                                  : AppColors.green,
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              lastSyncedAt != null
-                                  ? 'Last synced: ${_timestampFmt.format(lastSyncedAt.toLocal())}'
-                                  : 'Last synced: Never',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                pendingLabel,
+                                style: TextStyle(
+                                  color: pendingCount > 0
+                                      ? AppColors.amber
+                                      : AppColors.green,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12,
+                                ),
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: (pendingCount > 0
-                                ? AppColors.amber
-                                : AppColors.green)
-                            .withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            pendingCount > 0
-                                ? Icons.upload_rounded
-                                : Icons.check_circle_outline_rounded,
-                            size: 14,
-                            color: pendingCount > 0
-                                ? AppColors.amber
-                                : AppColors.green,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            pendingLabel,
-                            style: TextStyle(
-                              color: pendingCount > 0
-                                  ? AppColors.amber
-                                  : AppColors.green,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
                     ),
-                  ),
-                  if (syncState.lastResult?.message != null &&
-                      syncState.lastResult!.message!.trim().isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      syncState.lastResult!.message!,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                    if (syncState.lastResult?.message != null &&
+                        syncState.lastResult!.message!.trim().isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        syncState.lastResult!.message!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    FilledButton.icon(
+                      onPressed: syncState.isSyncing ? null : triggerSync,
+                      icon: syncState.isSyncing
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.sync_rounded, size: 18),
+                      label: Text(
+                        syncState.isSyncing ? 'Syncing…' : 'Sync Now',
                       ),
                     ),
                   ],
-                  const SizedBox(height: 16),
-                  FilledButton.icon(
-                    onPressed: syncState.isSyncing ? null : triggerSync,
-                    icon: syncState.isSyncing
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.sync_rounded, size: 18),
-                    label: Text(
-                      syncState.isSyncing ? 'Syncing…' : 'Sync Now',
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
-          Card(
-            child: SwitchListTile(
-              secondary: Icon(
-                Icons.autorenew_rounded,
-                color: theme.colorScheme.primary,
+            Card(
+              child: SwitchListTile(
+                secondary: Icon(
+                  Icons.autorenew_rounded,
+                  color: theme.colorScheme.primary,
+                ),
+                title: const Text('Auto-sync'),
+                subtitle: const Text(
+                  'Automatically sync local changes when back online',
+                ),
+                value: autoSyncEnabled,
+                onChanged: toggleAutoSync,
               ),
-              title: const Text('Auto-sync'),
-              subtitle: const Text(
-                'Automatically sync local changes when back online',
-              ),
-              value: autoSyncEnabled,
-              onChanged: toggleAutoSync,
             ),
-          ),
-          const SectionHeader(title: 'Sync History'),
-          logsAsync.when(
-            loading: () => const Column(
-              children: [
-                SkeletonCard(height: 72),
-                SkeletonCard(height: 72),
-              ],
-            ),
-            error: (err, _) => ErrorStateView(
-              message: 'Could not load sync history: $err',
-            ),
-            data: (entries) {
-              if (entries.isEmpty) {
-                return const EmptyStateView(
-                  icon: Icons.cloud_done_outlined,
-                  title: 'No sync history yet',
-                  message: 'Tap Sync Now to run your first cloud sync.',
-                );
-              }
-              return Column(
+            const SectionHeader(title: 'Sync History'),
+            logsAsync.when(
+              loading: () => const Column(
                 children: [
-                  for (final log in entries) _SyncLogCard(log: log),
+                  SkeletonCard(height: 72),
+                  SkeletonCard(height: 72),
                 ],
-              );
-            },
-          ),
-        ],
+              ),
+              error: (err, _) => ErrorStateView(
+                message: 'Could not load sync history: $err',
+              ),
+              data: (entries) {
+                if (entries.isEmpty) {
+                  return const EmptyStateView(
+                    icon: Icons.cloud_done_outlined,
+                    title: 'No sync history yet',
+                    message: 'Tap Sync Now to run your first cloud sync.',
+                  );
+                }
+                return Column(
+                  children: [
+                    for (final log in entries) _SyncLogCard(log: log),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

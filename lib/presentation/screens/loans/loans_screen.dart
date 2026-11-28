@@ -6,7 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme.dart';
 import '../../providers.dart';
 import '../../widgets/app_bottom_sheet.dart';
+import '../../widgets/app_icons.dart';
 import '../../widgets/money_text.dart';
+import '../../widgets/responsive_layout.dart';
 import '../../widgets/state_views.dart';
 import '../../widgets/status_badge.dart';
 import 'loan_form_sheet.dart';
@@ -40,21 +42,31 @@ class LoansTabBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final loans = ref.watch(upcomingLoansProvider);
-    return loans.when(
-      data: (items) => items.isEmpty
-          ? const EmptyStateView(
-              icon: Icons.credit_card_off_outlined,
-              title: 'No loans',
-              message: 'Add a loan to track EMIs and payoff.',
-            )
-          : ListView(
-              padding: const EdgeInsets.only(bottom: 88),
-              children: [for (final lp in items) _LoanCard(progress: lp)],
-            ),
-      loading: () => ListView(
-        children: const [SkeletonCard(), SkeletonCard()],
+    return ResponsiveCenter(
+      maxWidth: 960,
+      child: loans.when(
+        data: (items) => items.isEmpty
+            ? const EmptyStateView(
+                icon: Icons.credit_card_off_outlined,
+                title: 'No loans',
+                message: 'Add a loan to track EMIs and payoff.',
+              )
+            : ListView(
+                children: [
+                  ResponsiveGrid(
+                    phoneColumns: 1,
+                    tabletColumns: 2,
+                    desktopColumns: 2,
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),
+                    children: [for (final lp in items) _LoanCard(progress: lp)],
+                  ),
+                ],
+              ),
+        loading: () => ListView(
+          children: const [SkeletonCard(), SkeletonCard()],
+        ),
+        error: (e, _) => ErrorStateView(message: 'Error: $e'),
       ),
-      error: (e, _) => ErrorStateView(message: 'Error: $e'),
     );
   }
 }
@@ -92,7 +104,7 @@ class _LoanCard extends ConsumerWidget {
     final paidFraction = total == 0 ? 0.0 : progress.paid / total;
     final nextDue = progress.nextDue;
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      margin: EdgeInsets.zero,
       child: InkWell(
         onTap: () => showAppBottomSheet<void>(
           context: context,
@@ -105,11 +117,22 @@ class _LoanCard extends ConsumerWidget {
             children: [
               Row(
                 children: [
-                  Expanded(
-                    child: Text(progress.loan.name,
-                        style: theme.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700),),
+                  const TintedIconBadge(
+                    icon: Icons.event_repeat_rounded,
+                    color: AppColors.amber,
+                    size: 38,
                   ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      progress.loan.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   StatusBadge.loan(progress.status),
                 ],
               ),
@@ -127,8 +150,10 @@ class _LoanCard extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Paid ${progress.paid}/$total',
-                      style: theme.textTheme.labelMedium,),
+                  Text(
+                    'Paid ${progress.paid}/$total',
+                    style: theme.textTheme.labelMedium,
+                  ),
                   MoneyText(
                     paisa: progress.loan.monthlyEmi,
                     style: theme.textTheme.labelMedium
@@ -148,11 +173,13 @@ class _LoanCard extends ConsumerWidget {
                       style: theme.textTheme.bodySmall,
                     ),
                   ),
-                  if (nextDue != null)
+                  if (nextDue != null) ...[
+                    const SizedBox(width: 8),
                     FilledButton(
                       onPressed: () => _markPaid(context, ref),
                       child: const Text('Mark Paid'),
                     ),
+                  ],
                 ],
               ),
             ],

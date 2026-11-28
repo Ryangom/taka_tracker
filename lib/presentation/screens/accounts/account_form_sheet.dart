@@ -7,6 +7,7 @@ import '../../../domain/calculators/amount_parser.dart';
 import '../../../domain/calculators/money_format.dart';
 import '../../../domain/entities/entities.dart';
 import '../../providers.dart';
+import '../../widgets/app_icons.dart';
 
 /// Add / edit / archive an account, with credit-card specific fields.
 class AccountFormSheet extends ConsumerStatefulWidget {
@@ -140,17 +141,34 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
             const SizedBox(height: 12),
             TextField(
               controller: _name,
-              decoration: const InputDecoration(labelText: 'Name'),
+              decoration: const InputDecoration(
+                labelText: 'Name',
+                prefixIcon: Icon(Icons.badge_outlined),
+              ),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<AccountType>(
               initialValue: _type,
-              decoration: const InputDecoration(labelText: 'Type'),
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'Type',
+                prefixIcon: Icon(Icons.account_balance_wallet_outlined),
+              ),
               items: AccountType.values
                   .map(
                     (t) => DropdownMenuItem(
                       value: t,
-                      child: Text(t.name),
+                      child: Row(
+                        children: [
+                          Icon(
+                            AppIcons.forAccountType(t),
+                            size: 18,
+                            color: AppIcons.colorForAccountType(t),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(AppIcons.labelForAccountType(t)),
+                        ],
+                      ),
                     ),
                   )
                   .toList(),
@@ -162,6 +180,7 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.payments_outlined),
                 prefixText: '৳ ',
                 labelText: _isCard ? 'Amount Currently Owed' : 'Opening Balance',
               ),
@@ -173,6 +192,7 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
                 decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.credit_score_outlined),
                   prefixText: '৳ ',
                   labelText: 'Credit Limit (optional)',
                 ),
@@ -184,8 +204,10 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
                     child: TextField(
                       controller: _billingDay,
                       keyboardType: TextInputType.number,
-                      decoration:
-                          const InputDecoration(labelText: 'Statement Day'),
+                      decoration: const InputDecoration(
+                        labelText: 'Statement Day',
+                        prefixIcon: Icon(Icons.calendar_today_outlined),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -193,8 +215,10 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
                     child: TextField(
                       controller: _dueDay,
                       keyboardType: TextInputType.number,
-                      decoration:
-                          const InputDecoration(labelText: 'Payment Due Day'),
+                      decoration: const InputDecoration(
+                        labelText: 'Payment Due Day',
+                        prefixIcon: Icon(Icons.calendar_today_outlined),
+                      ),
                     ),
                   ),
                 ],

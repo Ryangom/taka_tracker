@@ -8,7 +8,9 @@ import '../../../domain/calculators/recurring_calculator.dart';
 import '../../../domain/entities/entities.dart';
 import '../../providers.dart';
 import '../../widgets/app_bottom_sheet.dart';
+import '../../widgets/app_icons.dart';
 import '../../widgets/money_text.dart';
+import '../../widgets/responsive_layout.dart';
 import '../../widgets/state_views.dart';
 import 'recurring_form_sheet.dart';
 
@@ -29,38 +31,58 @@ class RecurringScreen extends ConsumerWidget {
         icon: const Icon(Icons.add_rounded),
         label: const Text('Add'),
       ),
-      body: rules.when(
-        data: (items) {
-          if (items.isEmpty) {
-            return const EmptyStateView(
-              icon: Icons.autorenew_rounded,
-              title: 'No recurring rules',
-              message: 'Add a bill or salary to automate tracking.',
+      body: ResponsiveCenter(
+        maxWidth: 960,
+        child: rules.when(
+          data: (items) {
+            if (items.isEmpty) {
+              return const EmptyStateView(
+                icon: Icons.autorenew_rounded,
+                title: 'No recurring rules',
+                message: 'Add a bill or salary to automate tracking.',
+              );
+            }
+            final today = DateTime.now().toUtc();
+            const calc = RecurringCalculator();
+            final due = calc.dueRules(items, today);
+            final dueIds = due.map((r) => r.id).toSet();
+            final upcoming =
+                items.where((r) => !dueIds.contains(r.id)).toList();
+            return ListView(
+              padding: const EdgeInsets.only(bottom: 88),
+              children: [
+                if (due.isNotEmpty) ...[
+                  const SectionHeader(title: 'Due now'),
+                  ResponsiveGrid(
+                    phoneColumns: 1,
+                    tabletColumns: 2,
+                    desktopColumns: 2,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    children: [
+                      for (final r in due) _RuleRow(rule: r, due: true),
+                    ],
+                  ),
+                ],
+                if (upcoming.isNotEmpty) ...[
+                  const SectionHeader(title: 'Upcoming'),
+                  ResponsiveGrid(
+                    phoneColumns: 1,
+                    tabletColumns: 2,
+                    desktopColumns: 2,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    children: [
+                      for (final r in upcoming) _RuleRow(rule: r, due: false),
+                    ],
+                  ),
+                ],
+              ],
             );
-          }
-          final today = DateTime.now().toUtc();
-          const calc = RecurringCalculator();
-          final due = calc.dueRules(items, today);
-          final dueIds = due.map((r) => r.id).toSet();
-          final upcoming = items.where((r) => !dueIds.contains(r.id)).toList();
-          return ListView(
-            padding: const EdgeInsets.only(bottom: 88),
-            children: [
-              if (due.isNotEmpty) ...[
-                const SectionHeader(title: 'Due now'),
-                for (final r in due) _RuleRow(rule: r, due: true),
-              ],
-              if (upcoming.isNotEmpty) ...[
-                const SectionHeader(title: 'Upcoming'),
-                for (final r in upcoming) _RuleRow(rule: r, due: false),
-              ],
-            ],
-          );
-        },
-        loading: () => ListView(
-          children: const [SkeletonCard(), SkeletonCard()],
+          },
+          loading: () => ListView(
+            children: const [SkeletonCard(), SkeletonCard()],
+          ),
+          error: (e, _) => ErrorStateView(message: 'Error: $e'),
         ),
-        error: (e, _) => ErrorStateView(message: 'Error: $e'),
       ),
     );
   }
@@ -92,47 +114,91 @@ class _RuleRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
     final color = rule.isIncome ? AppColors.green : AppColors.red;
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      margin: EdgeInsets.zero,
       child: InkWell(
         onTap: () => showAppBottomSheet<void>(
           context: context,
           builder: (_) => RecurringFormSheet(editing: rule),
         ),
-        child: ListTile(
-          leading: CircleAvatar(
-            backgroundColor: color.withValues(alpha: 0.14),
-            child: Icon(
-              rule.isIncome ? Icons.south_west_rounded : Icons.north_east_rounded,
-              color: color,
-            ),
-          ),
-          title: Text(rule.title),
-          subtitle: Text(
-            '${rule.category} • ${rule.frequency.label} • ${rule.accountFrom}',
-          ),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              MoneyText(
-                paisa: rule.amount,
-                style: const TextStyle(fontWeight: FontWeight.w700),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TintedIconBadge(
+                    icon: rule.isIncome
+                        ? Icons.south_west_rounded
+                        : Icons.north_east_rounded,
+                    color: color,
+                    size: 38,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          rule.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${rule.category} • ${rule.frequency.label} • ${rule.accountFrom}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      MoneyText(
+                        paisa: rule.amount,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              if (due)
-                FilledButton(
-                  onPressed: () => _log(context, ref),
-                  child: const Text('Log'),
-                )
-              else
-                TextButton(
-                  onPressed: () async {
-                    await ref.read(databaseProvider).recurringDao
-                        .markPosted(rule.id);
-                  },
-                  child: const Text('Skip'),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if (due)
+                      FilledButton(
+                        onPressed: () => _log(context, ref),
+                        child: const Text('Log'),
+                      )
+                    else
+                      TextButton(
+                        onPressed: () async {
+                          await ref
+                              .read(databaseProvider)
+                              .recurringDao
+                              .markPosted(rule.id);
+                        },
+                        child: const Text('Skip'),
+                      ),
+                  ],
                 ),
+              ),
             ],
           ),
         ),

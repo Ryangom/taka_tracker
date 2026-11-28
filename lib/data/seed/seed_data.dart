@@ -6,6 +6,9 @@ import '../database/database.dart';
 ///
 /// Idempotent: only runs if the local Accounts table is empty.
 Future<void> seedIfEmpty(AppDatabase db) async {
+  // ---- Default BDT categories (idempotent; also seeds upgraded v1 users) ----
+  await db.categoriesDao.seedDefaultsIfEmpty();
+
   final existingAccounts = await db.accountsDao.activeAccounts();
   if (existingAccounts.isNotEmpty) return;
 
@@ -41,7 +44,7 @@ Future<void> seedIfEmpty(AppDatabase db) async {
   await db.settingsDao.put('numberGrouping', 'en_IN');
   await db.settingsDao.put('emiReminderLeadDays', '3');
   await db.settingsDao.put('themeMode', 'system');
-  await db.settingsDao.put('schemaVersion', '1');
+  await db.settingsDao.put('schemaVersion', '2');
   await db.settingsDao.put('deviceId', _deviceId());
   await db.settingsDao.put('lastSyncAt', '');
   await db.settingsDao.put('remoteETag', '');

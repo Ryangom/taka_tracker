@@ -1,4 +1,5 @@
 import '../entities/entities.dart';
+import 'loan_calculator.dart';
 
 /// Account balance calculator. Implements the rules from section 4 of the
 /// brief, exactly:
@@ -75,4 +76,58 @@ class AccountCalculator {
         .where((a) => a.type.isCreditCard)
         .fold(0, (sum, a) => sum + cardOwed(a, txns));
   }
+
+  /// Credit utilization = cardOwed / creditLimit, or null when the account is
+  /// not a credit card or has no limit set.
+  double? creditUtilization(AccountView account, Iterable<TxnView> txns) {
+    if (!account.type.isCreditCard) return null;
+    final limit = account.creditLimit;
+    if (limit == null || limit <= 0) return null;
+    return cardOwed(account, txns) / limit;
+  }
+
+  /// Available credit = max(0, creditLimit - cardOwed), or null when not a
+  /// credit card / no limit set.
+  int? availableCredit(AccountView account, Iterable<TxnView> txns) {
+    if (!account.type.isCreditCard) return null;
+    final limit = account.creditLimit;
+    if (limit == null) return null;
+    final available = limit - cardOwed(account, txns);
+    return available < 0 ? 0 : available;
+  }
+
+  /// Next credit-card payment due date on/after [today], clamped to month
+  /// length. Null when not a credit card or no due day set.
+  DateTime? nextCardDueDate(AccountView account, DateTime today) {
+    if (!account.type.isCreditCard) return null;
+    final dueDay = account.dueDay;
+    if (dueDay == null) return null;
+    const loans = LoanCalculator();
+    var candidate = _withDay(
+      today.isUtc
+          ? DateTime.utc(today.year, today.month, 1)
+          : DateTime(today.year, today.month, 1),
+      dueDay,
+    );
+    if (candidate.isBefore(_dayStart(today))) {
+      candidate = _withDay(
+        loans.addMonths(candidate, 1),
+        dueDay,
+      );
+    }
+    return candidate;
+  }
+
+  DateTime _withDay(DateTime date, int day) {
+    final lastDay = date.isUtc
+        ? DateTime.utc(date.year, date.month + 1, 0).day
+        : DateTime(date.year, date.month + 1, 0).day;
+    final clamped = day > lastDay ? lastDay : day;
+    return date.isUtc
+        ? DateTime.utc(date.year, date.month, clamped)
+        : DateTime(date.year, date.month, clamped);
+  }
+
+  DateTime _dayStart(DateTime d) =>
+      d.isUtc ? DateTime.utc(d.year, d.month, d.day) : DateTime(d.year, d.month, d.day);
 }

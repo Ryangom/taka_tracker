@@ -8,7 +8,9 @@ import 'package:sqlite3_flutter_libs/sqlite3_flutter_libs.dart';
 
 import 'daos/accounts_dao.dart';
 import 'daos/budget_dao.dart';
+import 'daos/categories_dao.dart';
 import 'daos/loans_dao.dart';
+import 'daos/recurring_dao.dart';
 import 'daos/savings_dao.dart';
 import 'daos/settings_dao.dart';
 import 'daos/transactions_dao.dart';
@@ -24,6 +26,8 @@ part 'database.g.dart';
     Loans,
     SavingsGoals,
     BudgetLines,
+    Categories,
+    RecurringRules,
     Settings,
     SyncOutbox,
     SyncLogs,
@@ -34,6 +38,8 @@ part 'database.g.dart';
     LoansDao,
     SavingsDao,
     BudgetDao,
+    CategoriesDao,
+    RecurringDao,
     SettingsDao,
   ],
 )
@@ -44,7 +50,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -52,12 +58,15 @@ class AppDatabase extends _$AppDatabase {
           await m.createAll();
         },
         onUpgrade: (m, from, to) async {
-          await customStatement('PRAGMA foreign_keys = OFF');
-          for (final table in allTables) {
-            await m.deleteTable(table.actualTableName);
+          // Safe incremental v1 → v2: add new columns and tables without
+          // dropping any existing user data.
+          if (from == 1 && to >= 2) {
+            await m.addColumn(accounts, accounts.creditLimit);
+            await m.addColumn(accounts, accounts.billingDay);
+            await m.addColumn(accounts, accounts.dueDay);
+            await m.createTable(categories);
+            await m.createTable(recurringRules);
           }
-          await m.createAll();
-          await customStatement('PRAGMA foreign_keys = ON');
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
@@ -73,6 +82,8 @@ class AppDatabase extends _$AppDatabase {
       await delete(loans).go();
       await delete(savingsGoals).go();
       await delete(budgetLines).go();
+      await delete(categories).go();
+      await delete(recurringRules).go();
       await delete(settings).go();
       await delete(syncOutbox).go();
       await delete(syncLogs).go();

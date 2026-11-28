@@ -1,135 +1,515 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/router.dart';
 import '../../../domain/entities/entities.dart';
 import '../../providers.dart';
+import '../../widgets/category_badge.dart';
+import '../../widgets/money_text.dart';
+import '../../widgets/month_selector_bar.dart';
+import '../../widgets/state_views.dart';
+import '../quick_add/quick_add_sheet.dart';
+import 'transaction_detail_sheet.dart';
 
-/// Transactions list screen. Phase 1: shows active transactions grouped
-/// by day. Full search/filter/swipe-to-edit lands in Phase 2.
-class TransactionsScreen extends ConsumerWidget {
+/// Activity screen: month switcher, search, multi-facet filters, day-grouped
+/// list with daily net totals, swipe-to-delete with undo and tap-to-edit.
+class TransactionsScreen extends ConsumerStatefulWidget {
   const TransactionsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final txns = ref.watch(txnViewsProvider);
-    final theme = Theme.of(context);
+  ConsumerState<TransactionsScreen> createState() => _TransactionsScreenState();
+}
+
+class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
+  final _search = TextEditingController();
+  bool _searchOpen = false;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final filter = ref.watch(transactionFilterProvider);
+    final filtered = ref.watch(filteredTxnsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Transactions')),
-      body: txns.when(
-        data: (list) {
-          if (list.isEmpty) {
-            return const _EmptyState(
-              icon: Icons.receipt_long_outlined,
-              message: 'No transactions yet. Tap + to add one.',
-            );
-          }
-          return ListView.builder(
-            itemCount: list.length,
-            itemBuilder: (context, i) {
-              final t = list[i];
-              return ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                  child: Icon(_iconFor(t.type), color: _colorFor(t.type)),
-                ),
-                title: Text(
-                  t.description.isEmpty ? t.category : t.description,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                subtitle: Text(
-                  '${t.category} • ${t.accountFrom}'
-                  '${t.accountTo != null ? ' → ${t.accountTo}' : ''}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                trailing: Text(
-                  _signFor(t.type) + (t.amount ~/ 100).toString(),
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: _colorFor(t.type),
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              );
+      appBar: AppBar(
+        title: const Text('Activity'),
+        actions: [
+          IconButton(
+            icon: Icon(_searchOpen ? Icons.close_rounded : Icons.search_rounded),
+            onPressed: () {
+              setState(() => _searchOpen = !_searchOpen);
+              if (!_searchOpen) _search.clear();
+              ref.read(transactionFilterProvider.notifier).set(
+                    filter.copyWith(query: _searchOpen ? '' : _search.text),
+                  );
             },
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          MonthSelectorBar(
+            month: filter.month ?? ref.watch(selectedMonthProvider),
+            allowAllTime: true,
+            onChanged: (m) => ref.read(transactionFilterProvider.notifier).set(
+                  filter.copyWith(month: m),
+                ),
+            onAllTime: () => ref.read(transactionFilterProvider.notifier).set(
+                  filter.copyWith(clearMonth: true),
+                ),
+          ),
+          if (_searchOpen)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: TextField(
+                controller: _search,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  hintText: 'Search description, category, notes…',
+                  prefixIcon: Icon(Icons.search_rounded),
+                ),
+                onChanged: (v) => ref.read(transactionFilterProvider.notifier).set(
+                      filter.copyWith(query: v),
+                    ),
+              ),
+            ),
+          _FilterChips(filter: filter),
+          Expanded(
+            child: filtered.when(
+              data: (list) => _buildList(context, list),
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => ErrorStateView(message: 'Error: $e'),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  IconData _iconFor(TransactionType t) {
-    switch (t) {
-      case TransactionType.income:
-        return Icons.south_west_rounded;
-      case TransactionType.expense:
-        return Icons.north_east_rounded;
-      case TransactionType.debtPayment:
-        return Icons.credit_card_rounded;
-      case TransactionType.transfer:
-        return Icons.swap_horiz_rounded;
-      case TransactionType.savingsDeposit:
-        return Icons.savings_outlined;
-      case TransactionType.savingsWithdrawal:
-        return Icons.atm_rounded;
+  Widget _buildList(BuildContext context, List<TxnView> list) {
+    if (list.isEmpty) {
+      return const EmptyStateView(
+        icon: Icons.receipt_long_outlined,
+        title: 'No transactions',
+        message: 'Tap + to add one, or adjust your filters.',
+      );
     }
+    final grouped = _groupByDay(list);
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 80),
+      children: [
+        _SummaryStrip(txns: list),
+        for (final entry in grouped.entries) ...[
+          _DayHeader(date: entry.key, txns: entry.value),
+          for (final t in entry.value) _TxnRow(txn: t),
+        ],
+      ],
+    );
   }
 
-  Color _colorFor(TransactionType t) {
-    switch (t) {
-      case TransactionType.income:
-        return const Color(0xFF1E8E5A);
-      case TransactionType.expense:
-        return const Color(0xFFC0392B);
-      case TransactionType.debtPayment:
-        return const Color(0xFFD98E04);
-      case TransactionType.transfer:
-      case TransactionType.savingsDeposit:
-      case TransactionType.savingsWithdrawal:
-        return const Color(0xFF0F8B8D);
+  Map<DateTime, List<TxnView>> _groupByDay(List<TxnView> list) {
+    final map = <DateTime, List<TxnView>>{};
+    for (final t in list) {
+      final d = t.date.toLocal();
+      final key = DateTime(d.year, d.month, d.day);
+      map.putIfAbsent(key, () => []).add(t);
     }
-  }
-
-  String _signFor(TransactionType t) {
-    switch (t) {
-      case TransactionType.income:
-      case TransactionType.savingsWithdrawal:
-        return '+৳';
-      case TransactionType.expense:
-      case TransactionType.debtPayment:
-      case TransactionType.savingsDeposit:
-        return '-৳';
-      case TransactionType.transfer:
-        return '৳';
-    }
+    final keys = map.keys.toList()..sort((a, b) => b.compareTo(a));
+    return {for (final k in keys) k: map[k]!};
   }
 }
 
-class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.icon, required this.message});
-  final IconData icon;
-  final String message;
+class _FilterChips extends ConsumerWidget {
+  const _FilterChips({required this.filter});
+  final TransactionFilter filter;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final notifier = ref.read(transactionFilterProvider.notifier);
+    final accountsAsync = ref.watch(accountViewsProvider);
+    final categoriesAsync = ref.watch(categoryViewsProvider);
+    final accounts = accountsAsync.asData?.value ?? const <AccountView>[];
+    final categories = categoriesAsync.asData?.value ?? const <CategoryView>[];
+    final children = <Widget>[
+      for (final t in TransactionType.values)
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: FilterChip(
+            label: Text(_typeLabel(t)),
+            selected: filter.types.contains(t),
+            onSelected: (sel) {
+              final next = Set<TransactionType>.from(filter.types);
+              sel ? next.add(t) : next.remove(t);
+              notifier.set(filter.copyWith(types: next));
+            },
+          ),
+        ),
+      if (accounts.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: FilterChip(
+            avatar: filter.accountName == null
+                ? const Icon(Icons.account_balance_wallet_outlined, size: 16)
+                : null,
+            label: Text(
+              filter.accountName != null
+                  ? 'Account: ${filter.accountName!}'
+                  : 'Account',
+            ),
+            selected: filter.accountName != null,
+            onSelected: (_) => _showAccountPicker(
+              context,
+              accounts,
+              notifier,
+              filter,
+            ),
+          ),
+        ),
+      if (categories.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: FilterChip(
+            avatar: filter.category == null
+                ? const Icon(Icons.category_outlined, size: 16)
+                : null,
+            label: Text(
+              filter.category != null
+                  ? 'Category: ${filter.category!}'
+                  : 'Category',
+            ),
+            selected: filter.category != null,
+            onSelected: (_) => _showCategoryPicker(
+              context,
+              categories,
+              notifier,
+              filter,
+            ),
+          ),
+        ),
+      if (filter.isActive)
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: ActionChip(
+            label: const Text('Clear'),
+            onPressed: () => notifier.set(const TransactionFilter()),
+          ),
+        ),
+    ];
+    return SizedBox(
+      height: 44,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        children: children,
+      ),
+    );
+  }
+
+  static String _typeLabel(TransactionType t) {
+    switch (t) {
+      case TransactionType.income:
+        return 'Income';
+      case TransactionType.expense:
+        return 'Expense';
+      case TransactionType.transfer:
+        return 'Transfer';
+      case TransactionType.debtPayment:
+        return 'EMI';
+      case TransactionType.savingsDeposit:
+        return 'Savings +';
+      case TransactionType.savingsWithdrawal:
+        return 'Savings -';
+    }
+  }
+
+  static void _showAccountPicker(
+    BuildContext context,
+    List<AccountView> accounts,
+    TransactionFilterNotifier notifier,
+    TransactionFilter filter,
+  ) {
+    unawaited(
+      showModalBottomSheet<void>(
+        context: context,
+        builder: (ctx) => SafeArea(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  title: const Text('All accounts'),
+                  selected: filter.accountName == null,
+                  onTap: () {
+                    notifier.set(filter.copyWith(clearAccount: true));
+                    Navigator.pop(ctx);
+                  },
+                ),
+                const Divider(height: 1),
+                for (final a in accounts)
+                  ListTile(
+                    title: Text(a.name),
+                    selected: filter.accountName == a.name,
+                    onTap: () {
+                      notifier.set(filter.copyWith(accountName: a.name));
+                      Navigator.pop(ctx);
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  static void _showCategoryPicker(
+    BuildContext context,
+    List<CategoryView> categories,
+    TransactionFilterNotifier notifier,
+    TransactionFilter filter,
+  ) {
+    unawaited(
+      showModalBottomSheet<void>(
+        context: context,
+        builder: (ctx) => SafeArea(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  title: const Text('All categories'),
+                  selected: filter.category == null,
+                  onTap: () {
+                    notifier.set(filter.copyWith(clearCategory: true));
+                    Navigator.pop(ctx);
+                  },
+                ),
+                const Divider(height: 1),
+                for (final c in categories)
+                  ListTile(
+                    title: Text(c.name),
+                    selected: filter.category == c.name,
+                    onTap: () {
+                      notifier.set(filter.copyWith(category: c.name));
+                      Navigator.pop(ctx);
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SummaryStrip extends StatelessWidget {
+  const _SummaryStrip({required this.txns});
+  final List<TxnView> txns;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
+    final income = txns
+        .where((t) => t.type == TransactionType.income)
+        .fold<int>(0, (s, t) => s + t.amount);
+    final expense = txns
+        .where((t) => t.type == TransactionType.expense)
+        .fold<int>(0, (s, t) => s + t.amount);
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            Icon(icon, size: 64, color: theme.colorScheme.outline),
-            const SizedBox(height: 16),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium,
+            _Item(label: 'In', paisa: income, color: const Color(0xFF1E8E5A)),
+            _Item(label: 'Out', paisa: expense, color: const Color(0xFFC0392B)),
+            _Item(
+              label: 'Net',
+              paisa: income - expense,
+              color: const Color(0xFF0F8B8D),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Item extends StatelessWidget {
+  const _Item({required this.label, required this.paisa, required this.color});
+  final String label;
+  final int paisa;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text(label, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 2),
+        MoneyText(paisa: paisa, style: const TextStyle(fontWeight: FontWeight.w700)),
+      ],
+    );
+  }
+}
+
+class _DayHeader extends StatelessWidget {
+  const _DayHeader({required this.date, required this.txns});
+  final DateTime date;
+  final List<TxnView> txns;
+
+  String _label() {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    if (date == today) return 'Today';
+    if (date == yesterday) return 'Yesterday';
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    return '${date.day} ${months[date.month - 1]} ${date.year}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final net = txns.fold<int>(0, (s, t) {
+      switch (t.type) {
+        case TransactionType.income:
+        case TransactionType.savingsWithdrawal:
+          return s + t.amount;
+        case TransactionType.expense:
+        case TransactionType.debtPayment:
+        case TransactionType.savingsDeposit:
+          return s - t.amount;
+        case TransactionType.transfer:
+          return s;
+      }
+    });
+    final theme = Theme.of(context);
+    return Container(
+      color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Row(
+        children: [
+          Text(_label(),
+              style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),),
+          const Spacer(),
+          MoneyText(
+            paisa: net,
+            showSign: true,
+            colorizeBySign: true,
+            style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TxnRow extends ConsumerWidget {
+  const _TxnRow({required this.txn});
+  final TxnView txn;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    return Dismissible(
+      key: ValueKey(txn.id),
+      direction: DismissDirection.horizontal,
+      background: Container(
+        color: theme.colorScheme.errorContainer,
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Icon(Icons.delete_outline_rounded, color: theme.colorScheme.error),
+      ),
+      secondaryBackground: Container(
+        color: theme.colorScheme.tertiaryContainer,
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: const Icon(Icons.copy_rounded),
+      ),
+      confirmDismiss: (direction) async {
+        final db = ref.read(databaseProvider);
+        if (direction == DismissDirection.endToStart) {
+          await db.transactionsDao.softDelete(txn.id);
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: const Text('Transaction deleted'),
+                action: SnackBarAction(
+                  label: 'Undo',
+                  onPressed: () => unawaited(
+                    db.transactionsDao.upsert(
+                      id: txn.id,
+                      date: txn.date,
+                      type: txn.type.name,
+                      category: txn.category,
+                      accountFrom: txn.accountFrom,
+                      amount: txn.amount,
+                      description: txn.description,
+                      accountTo: txn.accountTo,
+                      linkedTo: txn.linkedTo,
+                      notes: txn.notes,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
+          return true;
+        }
+        // Swipe right → duplicate via prefill.
+        unawaited(
+          showQuickAdd(
+            context,
+            prefill: QuickAddPrefill(
+              type: txn.type.name,
+              amountPaisa: txn.amount,
+              accountFrom: txn.accountFrom,
+              accountTo: txn.accountTo,
+              linkedTo: txn.linkedTo,
+              category: txn.category,
+              date: txn.date,
+            ),
+          ),
+        );
+        return false;
+      },
+      child: ListTile(
+        leading: CategoryBadge(
+          iconKey: CategoryIconCatalog.keyForName(txn.category),
+          colorValue: CategoryIconCatalog.colorForName(txn.category).toARGB32(),
+        ),
+        title: Text(
+          txn.description.isEmpty ? txn.category : txn.description,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        subtitle: Text(
+          '${txn.category} • ${txn.accountFrom}'
+          '${txn.accountTo != null ? ' → ${txn.accountTo}' : ''}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        trailing: TxnAmountText(
+          txn: txn,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        onTap: () => unawaited(
+          showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            builder: (_) => TransactionDetailSheet(txn: txn),
+          ),
         ),
       ),
     );

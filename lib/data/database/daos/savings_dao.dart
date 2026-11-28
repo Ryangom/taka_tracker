@@ -36,6 +36,44 @@ class SavingsDao extends DatabaseAccessor<AppDatabase>
     return rowId;
   }
 
+  /// Case-insensitive duplicate name check among active savings goals.
+  Future<bool> existsByName(String name, {String? excludeId}) async {
+    final rows = await activeGoals();
+    final target = name.trim().toLowerCase();
+    return rows.any(
+      (g) => g.id != excludeId && g.name.trim().toLowerCase() == target,
+    );
+  }
+
+  /// Atomically renames a savings goal and updates every referencing
+  /// deposit/withdrawal transaction (`linkedTo`) plus bumps `updatedAt`.
+  Future<void> renameWithCascade(String oldName, String newName) async {
+    final now = DateTime.now().toUtc();
+    await transaction(() async {
+      final txnRows = db.update(db.transactions)
+        ..where(
+          (t) =>
+              (t.type.equals('savingsDeposit') |
+                  t.type.equals('savingsWithdrawal')) &
+              t.linkedTo.equals(oldName),
+        );
+      await txnRows.write(
+        TransactionsCompanion(
+          linkedTo: Value(newName),
+          updatedAt: Value(now),
+        ),
+      );
+      final goalRows = update(savingsGoals)
+        ..where((g) => g.name.equals(oldName));
+      await goalRows.write(
+        SavingsGoalsCompanion(
+          name: Value(newName),
+          updatedAt: Value(now),
+        ),
+      );
+    });
+  }
+
   Future<void> softDelete(String id) async {
     await (update(savingsGoals)..where((g) => g.id.equals(id))).write(
       SavingsGoalsCompanion(

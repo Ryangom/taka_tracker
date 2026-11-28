@@ -1,0 +1,197 @@
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
+import 'package:taka_tracker/data/database/database.dart';
+import 'package:taka_tracker/domain/calculators/account_calculator.dart';
+import 'package:taka_tracker/domain/entities/entities.dart';
+import 'package:taka_tracker/presentation/providers.dart';
+import 'package:taka_tracker/presentation/screens/accounts/account_form_sheet.dart';
+import 'package:taka_tracker/presentation/screens/accounts/account_ledger_screen.dart';
+import 'package:taka_tracker/presentation/screens/accounts/accounts_screen.dart';
+
+Future<AppDatabase> _seededDb() async {
+  final db = AppDatabase.forTesting(NativeDatabase.memory());
+  await db.accountsDao.upsert(name: 'Cash', type: 'cash', openingBalance: 2900000);
+  await db.accountsDao.upsert(
+    name: 'DBBL Gold',
+    type: 'creditCard',
+    openingBalance: -1821200,
+    creditLimit: 10000000,
+    billingDay: 1,
+    dueDay: 15,
+  );
+  return db;
+}
+
+Widget _wrap(AppDatabase db, {Widget home = const AccountsScreen()}) {
+  return ProviderScope(
+    overrides: [databaseProvider.overrideWithValue(db)],
+    child: MaterialApp(home: home),
+  );
+}
+
+void main() {
+  testWidgets('shows credit card utilization, formatted due date, and Pay Bill',
+      (tester) async {
+    final db = await _seededDb();
+    addTearDown(db.close);
+    await tester.pumpWidget(_wrap(db));
+    await tester.pumpAndSettle();
+
+    final expectedDue = const AccountCalculator().nextCardDueDate(
+      const AccountView(
+        id: 'card',
+        name: 'DBBL Gold',
+        type: AccountType.creditCard,
+        openingBalance: -1821200,
+        creditLimit: 10000000,
+        billingDay: 1,
+        dueDay: 15,
+      ),
+      DateTime.now(),
+    );
+
+    expect(find.text('DBBL Gold'), findsOneWidget);
+    expect(find.text('18%'), findsOneWidget); // 18,212 / 1,00,000
+    expect(
+      find.text('Due ${DateFormat('d MMM').format(expectedDue!)}'),
+      findsOneWidget,
+    );
+    expect(find.widgetWithText(FilledButton, 'Pay Bill'), findsOneWidget);
+  });
+
+  testWidgets('Add account validates a name', (tester) async {
+    final db = await _seededDb();
+    addTearDown(db.close);
+    await tester.pumpWidget(_wrap(db));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FloatingActionButton, 'Add'));
+    await tester.pumpAndSettle();
+
+    final save = find.widgetWithText(FilledButton, 'Save');
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SnackBar), findsOneWidget);
+  });
+
+  testWidgets('AccountLedgerScreen shows Edit button and renders Expense with -৳',
+      (tester) async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final cashId = await db.accountsDao.upsert(
+      name: 'Cash',
+      type: 'cash',
+      openingBalance: 2900000,
+    );
+    await db.transactionsDao.upsert(
+      date: DateTime.utc(2026, 11, 20),
+      type: 'expense',
+      category: 'Food',
+      accountFrom: 'Cash',
+      amount: 50000,
+      description: 'Lunch',
+    );
+    await db.transactionsDao.upsert(
+      date: DateTime.utc(2026, 11, 21),
+      type: 'income',
+      category: 'Salary',
+      accountFrom: 'Cash',
+      amount: 100000,
+      description: 'Bonus',
+    );
+
+    await tester.pumpWidget(
+      _wrap(db, home: AccountLedgerScreen(accountId: cashId)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Edit account'), findsOneWidget);
+    expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
+    expect(find.text('-৳500'), findsOneWidget);
+    expect(find.text('+৳500'), findsNothing);
+    expect(find.text('+৳1,000'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Edit account'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AccountFormSheet), findsOneWidget);
+    expect(find.text('Edit Account'), findsOneWidget);
+  });
+
+  testWidgets(
+      'renaming an account via AccountFormSheet preserves transactions via renameWithCascade',
+      (tester) async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final cashId = await db.accountsDao.upsert(
+      name: 'Cash',
+      type: 'cash',
+      openingBalance: 2900000,
+    );
+    await db.accountsDao.upsert(
+      name: 'Bank',
+      type: 'bank',
+      openingBalance: 5000000,
+    );
+    await db.transactionsDao.upsert(
+      date: DateTime.utc(2026, 11, 20),
+      type: 'expense',
+      category: 'Food',
+      accountFrom: 'Cash',
+      amount: 50000,
+      description: 'Groceries',
+    );
+    await db.transactionsDao.upsert(
+      date: DateTime.utc(2026, 11, 21),
+      type: 'transfer',
+      category: 'Transfer',
+      accountFrom: 'Bank',
+      accountTo: 'Cash',
+      amount: 100000,
+      description: 'ATM Withdrawal',
+    );
+
+    await tester.pumpWidget(
+      _wrap(db, home: AccountLedgerScreen(accountId: cashId)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('History (2)'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Edit account'));
+    await tester.pumpAndSettle();
+
+    final nameField = find.widgetWithText(TextField, 'Name');
+    await tester.enterText(nameField, 'Cash Wallet');
+    final save = find.widgetWithText(FilledButton, 'Save');
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+
+    final oldTxns = await db.transactionsDao.forAccount('Cash');
+    final renamedTxns = await db.transactionsDao.forAccount('Cash Wallet');
+    expect(oldTxns, isEmpty);
+    expect(renamedTxns, hasLength(2));
+    expect(
+      renamedTxns.any(
+        (t) => t.description == 'Groceries' && t.accountFrom == 'Cash Wallet',
+      ),
+      isTrue,
+    );
+    expect(
+      renamedTxns.any(
+        (t) => t.description == 'ATM Withdrawal' && t.accountTo == 'Cash Wallet',
+      ),
+      isTrue,
+    );
+
+    expect(find.text('Cash Wallet'), findsOneWidget);
+    expect(find.text('History (2)'), findsOneWidget);
+  });
+}

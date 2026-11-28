@@ -1,6 +1,7 @@
 import '../entities/entities.dart';
 import 'account_calculator.dart';
 import 'loan_calculator.dart';
+import 'recurring_calculator.dart';
 import 'savings_calculator.dart';
 
 /// Top-level dashboard aggregates. The seed-data sanity check (section 4)
@@ -15,6 +16,7 @@ class DashboardCalculator {
   final AccountCalculator _accounts = const AccountCalculator();
   final LoanCalculator _loans = const LoanCalculator();
   final SavingsCalculator _savings = const SavingsCalculator();
+  final RecurringCalculator _recurring = const RecurringCalculator();
 
   int cashAndBank(Iterable<AccountView> accounts, Iterable<TxnView> txns) =>
       _accounts.cashAndBank(accounts, txns);
@@ -54,4 +56,58 @@ class DashboardCalculator {
         totalCardOwed(accounts, txns) -
         totalEmiOutstanding(loans, txns, trackingStart);
   }
+
+  /// EMIs due within [windowDays] from [today] (loans not yet cleared).
+  int emiDueWithin(
+    Iterable<LoanView> loans,
+    Iterable<TxnView> txns,
+    DateTime trackingStart,
+    DateTime today, {
+    int windowDays = 30,
+  }) {
+    final start = _dayStart(today);
+    final end = start.add(Duration(days: windowDays));
+    return loans.fold(0, (sum, loan) {
+      final paid = _loans.paid(loan, txns, trackingStart);
+      final next = _loans.nextDue(loan, paid);
+      if (next == null) return sum; // cleared
+      final due = _dayStart(next);
+      if (due.isAfter(end)) return sum;
+      return sum + loan.monthlyEmi;
+    });
+  }
+
+  /// Recurring expense bills due within [windowDays] from [today].
+  int recurringBillsDueWithin(
+    Iterable<RecurringRuleView> recurringRules,
+    DateTime today, {
+    int windowDays = 30,
+  }) {
+    return _recurring.upcomingBillsAmount(
+      recurringRules,
+      today,
+      windowDays: windowDays,
+    );
+  }
+
+  /// Safe to spend = cashAndBank − cardOwed − EMIs due within 30d − recurring
+  /// expense bills due within 30d.
+  int safeToSpend({
+    required Iterable<AccountView> accounts,
+    required Iterable<LoanView> loans,
+    required Iterable<RecurringRuleView> recurringRules,
+    required Iterable<TxnView> txns,
+    required DateTime trackingStart,
+    required DateTime today,
+  }) {
+    final emiDue = emiDueWithin(loans, txns, trackingStart, today);
+    final billsDue = recurringBillsDueWithin(recurringRules, today);
+    return cashAndBank(accounts, txns) -
+        totalCardOwed(accounts, txns) -
+        emiDue -
+        billsDue;
+  }
+
+  DateTime _dayStart(DateTime d) =>
+      d.isUtc ? DateTime.utc(d.year, d.month, d.day) : DateTime(d.year, d.month, d.day);
 }

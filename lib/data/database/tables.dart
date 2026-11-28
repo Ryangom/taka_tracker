@@ -33,6 +33,49 @@ class Accounts extends Table {
   IntColumn get openingBalance => integer()(); // paisa (credit card owed = negative)
   TextColumn get notes => text().nullable()();
 
+  // Credit-card specific (nullable; only meaningful for creditCard accounts).
+  IntColumn get creditLimit => integer().nullable()(); // paisa
+  IntColumn get billingDay => integer().nullable()(); // 1–31
+  IntColumn get dueDay => integer().nullable()(); // 1–31
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Custom & system categories with icon/color for consistent rendering.
+class Categories extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get updatedAt => dateTime()();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+
+  TextColumn get name => text()();
+  TextColumn get kind => text()(); // 'expense' | 'income' | 'both'
+  TextColumn get iconKey => text()();
+  IntColumn get colorValue => integer()();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  BoolColumn get isSystem => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Recurring bills & salary rules.
+class RecurringRules extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get updatedAt => dateTime()();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+
+  TextColumn get title => text()();
+  TextColumn get type => text()(); // 'expense' | 'income'
+  TextColumn get category => text()();
+  TextColumn get accountFrom => text()();
+  IntColumn get amount => integer()(); // paisa
+  TextColumn get frequency => text()(); // 'weekly' | 'monthly' | 'yearly'
+  IntColumn get dayOfMonth => integer().nullable()(); // 1–31
+  DateTimeColumn get nextDueDate => dateTime()();
+  BoolColumn get autoLog => boolean().withDefault(const Constant(false))();
+  TextColumn get notes => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }

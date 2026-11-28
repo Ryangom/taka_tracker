@@ -33,6 +33,9 @@ class SeedData {
           name: 'DBBL Gold',
           type: AccountType.creditCard,
           openingBalance: -1821200,
+          creditLimit: 10000000, // ৳1,00,000
+          billingDay: 1,
+          dueDay: 15,
         ),
       ];
 

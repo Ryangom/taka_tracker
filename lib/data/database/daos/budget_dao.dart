@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../seed/seed_data_builder.dart';
 import '../database.dart';
 import '../tables.dart';
 
@@ -27,6 +28,35 @@ class BudgetDao extends DatabaseAccessor<AppDatabase> with _$BudgetDaoMixin {
       ),
     );
     return rowId;
+  }
+
+  /// Case-insensitive duplicate category check among active budget lines.
+  Future<bool> existsByCategory(String category, {String? excludeId}) async {
+    final rows = await activeLines();
+    final target = category.trim().toLowerCase();
+    return rows.any(
+      (b) => b.id != excludeId && b.category.trim().toLowerCase() == target,
+    );
+  }
+
+  /// Seeds standard BDT budget lines when none exist. Idempotent.
+  Future<void> seedDefaultBudgets() async {
+    final existing = await activeLines();
+    if (existing.isNotEmpty) return;
+    final now = DateTime.now().toUtc();
+    await batch((b) {
+      for (final line in SeedData.budgetLines()) {
+        b.insert(
+          budgetLines,
+          BudgetLinesCompanion.insert(
+            id: const Uuid().v4(),
+            updatedAt: now,
+            category: line.category,
+            monthlyBudget: line.monthlyBudget,
+          ),
+        );
+      }
+    });
   }
 
   Future<void> softDelete(String id) async {

@@ -21,6 +21,23 @@ class AppColors {
   static const Color savings = teal;
 }
 
+/// Brand gradients (Hero Net Position card, headers).
+class AppGradients {
+  AppGradients._();
+
+  static const LinearGradient hero = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF12263F), Color(0xFF0F8B8D)],
+  );
+
+  static const LinearGradient heroDark = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF15263B), Color(0xFF1E344D)],
+  );
+}
+
  ThemeData lightTheme() {
   final scheme = ColorScheme.fromSeed(
     seedColor: AppColors.teal,
@@ -103,6 +120,22 @@ ThemeData _base(ColorScheme scheme) {
           RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ),
       ),
+    ),
+    chipTheme: ChipThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+      side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+      labelStyle: base.textTheme.labelLarge?.copyWith(
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+    dialogTheme: DialogThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+    ),
+    tabBarTheme: TabBarThemeData(
+      labelStyle: base.textTheme.labelLarge?.copyWith(
+        fontWeight: FontWeight.w700,
+      ),
+      unselectedLabelStyle: base.textTheme.labelLarge,
     ),
     bottomNavigationBarTheme: BottomNavigationBarThemeData(
       backgroundColor: scheme.surface,

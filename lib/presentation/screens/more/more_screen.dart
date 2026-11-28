@@ -62,7 +62,37 @@ class MoreScreen extends ConsumerWidget {
         icon: Icons.account_balance_wallet_outlined,
         title: 'Accounts',
         subtitle: 'View and reconcile balances',
-        onTap: () => _todo(context, 'Accounts — Phase 2'),
+        onTap: () => context.push('/accounts'),
+      ),
+      _Destination(
+        icon: Icons.credit_card_outlined,
+        title: 'Loans & EMIs',
+        subtitle: 'Track EMIs and payoff',
+        onTap: () => context.push('/loans'),
+      ),
+      _Destination(
+        icon: Icons.savings_outlined,
+        title: 'Savings Goals',
+        subtitle: 'Track goals and projections',
+        onTap: () => context.push('/savings'),
+      ),
+      _Destination(
+        icon: Icons.pie_chart_outline,
+        title: 'Budget',
+        subtitle: 'Monthly budget vs actual',
+        onTap: () => context.push('/budget'),
+      ),
+      _Destination(
+        icon: Icons.autorenew_rounded,
+        title: 'Recurring',
+        subtitle: 'Bills & salary automation',
+        onTap: () => context.push('/recurring'),
+      ),
+      _Destination(
+        icon: Icons.category_outlined,
+        title: 'Categories',
+        subtitle: 'Manage income & expense categories',
+        onTap: () => context.push('/categories'),
       ),
       _Destination(
         icon: Icons.assessment_outlined,

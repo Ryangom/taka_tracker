@@ -37,6 +37,40 @@ class LoansDao extends DatabaseAccessor<AppDatabase> with _$LoansDaoMixin {
     return rowId;
   }
 
+  /// Case-insensitive duplicate name check among active loans.
+  Future<bool> existsByName(String name, {String? excludeId}) async {
+    final rows = await activeLoans();
+    final target = name.trim().toLowerCase();
+    return rows.any(
+      (l) => l.id != excludeId && l.name.trim().toLowerCase() == target,
+    );
+  }
+
+  /// Atomically renames a loan and updates every referencing debt-payment
+  /// transaction (`linkedTo`) plus bumps `updatedAt`.
+  Future<void> renameWithCascade(String oldName, String newName) async {
+    final now = DateTime.now().toUtc();
+    await transaction(() async {
+      final txnRows = db.update(db.transactions)
+        ..where(
+          (t) => t.type.equals('debtPayment') & t.linkedTo.equals(oldName),
+        );
+      await txnRows.write(
+        TransactionsCompanion(
+          linkedTo: Value(newName),
+          updatedAt: Value(now),
+        ),
+      );
+      final loanRows = update(loans)..where((l) => l.name.equals(oldName));
+      await loanRows.write(
+        LoansCompanion(
+          name: Value(newName),
+          updatedAt: Value(now),
+        ),
+      );
+    });
+  }
+
   Future<void> softDelete(String id) async {
     await (update(loans)..where((l) => l.id.equals(id))).write(
       LoansCompanion(

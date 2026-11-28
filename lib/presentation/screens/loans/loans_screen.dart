@@ -1,0 +1,165 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../app/theme.dart';
+import '../../providers.dart';
+import '../../widgets/money_text.dart';
+import '../../widgets/state_views.dart';
+import '../../widgets/status_badge.dart';
+import 'loan_form_sheet.dart';
+
+/// Loans & EMIs: progress cards with paid x/y, next due, final debt-free date,
+/// status badge, Mark Paid (logs a DebtPayment) and edit.
+class LoansScreen extends StatelessWidget {
+  const LoansScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Loans & EMIs')),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) => const LoanFormSheet(),
+        ),
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Add'),
+      ),
+      body: const LoansTabBody(),
+    );
+  }
+}
+
+/// Reusable Loans & EMIs body hosted inside both [LoansScreen] and PlanScreen.
+class LoansTabBody extends ConsumerWidget {
+  const LoansTabBody({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final loans = ref.watch(upcomingLoansProvider);
+    return loans.when(
+      data: (items) => items.isEmpty
+          ? const EmptyStateView(
+              icon: Icons.credit_card_off_outlined,
+              title: 'No loans',
+              message: 'Add a loan to track EMIs and payoff.',
+            )
+          : ListView(
+              padding: const EdgeInsets.only(bottom: 88),
+              children: [for (final lp in items) _LoanCard(progress: lp)],
+            ),
+      loading: () => ListView(
+        children: const [SkeletonCard(), SkeletonCard()],
+      ),
+      error: (e, _) => ErrorStateView(message: 'Error: $e'),
+    );
+  }
+}
+
+class _LoanCard extends ConsumerWidget {
+  const _LoanCard({required this.progress});
+  final LoanProgress progress;
+
+  Future<void> _markPaid(BuildContext context, WidgetRef ref) async {
+    final accounts = ref.read(accountViewsProvider).asData?.value;
+    final accountFrom =
+        (accounts != null && accounts.isNotEmpty) ? accounts.first.name : 'Cash';
+    final db = ref.read(databaseProvider);
+    await db.transactionsDao.upsert(
+      date: DateTime.now().toUtc(),
+      type: 'debtPayment',
+      category: 'EMI / Loan',
+      accountFrom: accountFrom,
+      amount: progress.loan.monthlyEmi,
+      linkedTo: progress.loan.name,
+      description: '${progress.loan.name} EMI',
+    );
+    unawaited(ref.read(syncControllerProvider.notifier).syncNow());
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Payment recorded')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final total = progress.paid + progress.left;
+    final paidFraction = total == 0 ? 0.0 : progress.paid / total;
+    final nextDue = progress.nextDue;
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      child: InkWell(
+        onTap: () => showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) => LoanFormSheet(editing: progress.loan),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(progress.loan.name,
+                        style: theme.textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w700),),
+                  ),
+                  StatusBadge.loan(progress.status),
+                ],
+              ),
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: LinearProgressIndicator(
+                  value: paidFraction.clamp(0.0, 1.0),
+                  minHeight: 8,
+                  backgroundColor: AppColors.teal.withValues(alpha: 0.15),
+                  color: AppColors.teal,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Paid ${progress.paid}/$total',
+                      style: theme.textTheme.labelMedium,),
+                  MoneyText(
+                    paisa: progress.loan.monthlyEmi,
+                    style: theme.textTheme.labelMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      nextDue == null
+                          ? 'Cleared 🎉'
+                          : 'Next: ${nextDue.toLocal().year}-${nextDue.toLocal().month.toString().padLeft(2, '0')}-${nextDue.toLocal().day.toString().padLeft(2, '0')}'
+                              '  •  Debt-free: ${progress.finalDue.toLocal().year}-${progress.finalDue.toLocal().month.toString().padLeft(2, '0')}',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
+                  if (nextDue != null)
+                    FilledButton(
+                      onPressed: () => _markPaid(context, ref),
+                      child: const Text('Mark Paid'),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

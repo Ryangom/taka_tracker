@@ -3,8 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../domain/calculators/amount_parser.dart';
+import '../../../domain/calculators/money_format.dart';
+import '../../../domain/calculators/txn_validator.dart';
 import '../../../domain/entities/entities.dart';
 import '../../providers.dart';
+import '../../widgets/category_badge.dart';
 
 /// Pre-fill payload for the Quick Add sheet.
 class QuickAddPrefill {
@@ -27,141 +31,195 @@ class QuickAddPrefill {
   final DateTime? date;
 }
 
-/// Quick Add bottom sheet. Persists immediately to local Drift SQLite and
-/// triggers background Supabase sync when inside a [ProviderScope].
-class QuickAddSheet extends StatefulWidget {
-  const QuickAddSheet({super.key, this.initial});
+/// Full create/edit transaction sheet. Persists to local Drift SQLite and
+/// triggers background Supabase sync. Supports all six transaction types with
+/// type-specific fields, live [TxnValidator] feedback and quick amount chips.
+class QuickAddSheet extends ConsumerStatefulWidget {
+  const QuickAddSheet({super.key, this.initial, this.editing});
 
   final QuickAddPrefill? initial;
+  final TxnView? editing;
 
   @override
-  State<QuickAddSheet> createState() => _QuickAddSheetState();
+  ConsumerState<QuickAddSheet> createState() => _QuickAddSheetState();
 }
 
-class _QuickAddSheetState extends State<QuickAddSheet> {
-  late String _type;
-  late TextEditingController _amount;
-  late TextEditingController _description;
+class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
+  late TransactionType _type;
+  late final TextEditingController _amount;
+  late final TextEditingController _description;
+  late final TextEditingController _notes;
+
+  String? _accountFrom;
+  String? _accountTo;
+  String? _category;
+  String? _linkedTo;
+  late DateTime _date;
   bool _saving = false;
+  bool _notesExpanded = false;
+  bool _withdrawal = false;
+
+  bool get _isEditing => widget.editing != null;
 
   @override
   void initState() {
     super.initState();
-    _type = widget.initial?.type ?? 'Expense';
+    final editing = widget.editing;
+    final resolved = editing?.type ??
+        TransactionType.fromName(widget.initial?.type ?? 'expense');
+    if (resolved == TransactionType.savingsWithdrawal) {
+      _type = TransactionType.savingsDeposit;
+      _withdrawal = true;
+    } else {
+      _type = resolved;
+      _withdrawal = false;
+    }
     _amount = TextEditingController(
-      text: widget.initial?.amountPaisa == null
-          ? ''
-          : (widget.initial!.amountPaisa! ~/ 100).toString(),
+      text: editing == null
+          ? (widget.initial?.amountPaisa == null
+              ? ''
+              : MoneyFormat.decimal(widget.initial!.amountPaisa!))
+          : MoneyFormat.decimal(editing.amount),
     );
-    _description = TextEditingController();
+    _description = TextEditingController(text: editing?.description ?? '');
+    _notes = TextEditingController(text: editing?.notes ?? '');
+    _notesExpanded = (editing?.notes ?? '').isNotEmpty;
+    _accountFrom = editing?.accountFrom ?? widget.initial?.accountFrom;
+    _accountTo = editing?.accountTo ?? widget.initial?.accountTo;
+    _linkedTo = editing?.linkedTo ?? widget.initial?.linkedTo;
+    _category = editing?.category ?? widget.initial?.category;
+    _date = editing?.date ?? widget.initial?.date ?? DateTime.now().toUtc();
   }
 
   @override
   void dispose() {
     _amount.dispose();
     _description.dispose();
+    _notes.dispose();
     super.dispose();
   }
 
-  TransactionType _resolvedType() {
-    switch (_type) {
-      case 'Income':
-        return TransactionType.income;
-      case 'Transfer':
-        return TransactionType.transfer;
-      case 'Debt':
-        return TransactionType.debtPayment;
-      case 'Savings':
-        return TransactionType.savingsDeposit;
-      default:
-        return TransactionType.expense;
-    }
+  static const List<(TransactionType, String)> _types = [
+    (TransactionType.expense, 'Expense'),
+    (TransactionType.income, 'Income'),
+    (TransactionType.transfer, 'Transfer'),
+    (TransactionType.debtPayment, 'EMI'),
+    (TransactionType.savingsDeposit, 'Save'),
+  ];
+
+  void _selectType(TransactionType t) {
+    setState(() {
+      _type = t;
+      _withdrawal = false;
+      _category = null;
+      _linkedTo = null;
+      _accountTo = null;
+    });
   }
 
-  String _defaultCategory(TransactionType t) {
-    if (widget.initial?.category != null) return widget.initial!.category!;
-    switch (t) {
-      case TransactionType.income:
-        return 'Salary';
-      case TransactionType.expense:
-        return 'Food & Groceries';
-      case TransactionType.debtPayment:
-        return 'EMI / Loan';
-      case TransactionType.transfer:
-        return 'Transfer';
-      case TransactionType.savingsDeposit:
-      case TransactionType.savingsWithdrawal:
-        return 'Savings';
-    }
-  }
-
-  Future<bool> _persistIfPossible() async {
-    final parsed = double.tryParse(_amount.text.trim().replaceAll(',', ''));
-    if (parsed == null || parsed <= 0) {
-      // Allow stub/widget test pop when amount is empty and not inside a scope.
-      return false;
-    }
-
-    ProviderContainer? container;
-    try {
-      container = ProviderScope.containerOf(context, listen: false);
-    } catch (_) {
-      return false;
-    }
-
-    final paisa = (parsed * 100).round();
-    final txnType = _resolvedType();
-    final db = container.read(databaseProvider);
-
-    final accounts = await db.accountsDao.activeAccounts();
-    final fromAccount = widget.initial?.accountFrom ??
-        (accounts.isNotEmpty ? accounts.first.name : 'Cash');
-
-    String? accountTo = widget.initial?.accountTo;
-    if (txnType == TransactionType.transfer && accountTo == null) {
-      final other = accounts.where((a) => a.name != fromAccount);
-      accountTo = other.isNotEmpty ? other.first.name : 'Bank Account';
-    }
-
-    String? linkedTo = widget.initial?.linkedTo;
-    if (txnType == TransactionType.debtPayment && linkedTo == null) {
-      final loans = await db.loansDao.activeLoans();
-      if (loans.isNotEmpty) linkedTo = loans.first.name;
-    } else if (txnType == TransactionType.savingsDeposit && linkedTo == null) {
-      final goals = await db.savingsDao.activeGoals();
-      if (goals.isNotEmpty) linkedTo = goals.first.name;
-    }
-
-    await db.transactionsDao.upsert(
-      date: widget.initial?.date ?? DateTime.now().toUtc(),
-      type: txnType.name,
-      category: _defaultCategory(txnType),
-      accountFrom: fromAccount,
-      amount: paisa,
-      description: _description.text.trim(),
+  ({List<String> errors, List<String> warnings}) _validate({
+    required List<String> accountNames,
+    required List<String> loanNames,
+    required List<String> goalNames,
+    required int amount,
+    required String accountFrom,
+    required String? accountTo,
+    required String? linkedTo,
+  }) {
+    return const TxnValidator().validate(
+      amount: amount,
+      type: _withdrawal ? TransactionType.savingsWithdrawal : _type,
+      accountFrom: accountFrom,
       accountTo: accountTo,
       linkedTo: linkedTo,
+      loanNames: loanNames,
+      savingsGoalNames: goalNames,
+      accountNames: accountNames,
     );
-
-    unawaited(container.read(syncControllerProvider.notifier).syncNow());
-    return true;
   }
 
   Future<void> _save({required bool keepOpen}) async {
     if (_saving) return;
+    final paisa = AmountParser.tryParsePaisa(_amount.text);
+    final accounts = await ref.read(accountViewsProvider.future);
+    final loans = await ref.read(loanViewsProvider.future);
+    final goals = await ref.read(savingsViewsProvider.future);
+    final categories = await ref.read(categoryViewsProvider.future);
+
+    final accountNames = accounts.map((a) => a.name).toList();
+    final loanNames = loans.map((l) => l.name).toList();
+    final goalNames = goals.map((g) => g.name).toList();
+
+    final resolvedFrom = _accountFrom ??
+        (accountNames.isNotEmpty ? accountNames.first : 'Cash');
+
+    final result = _validate(
+      accountNames: accountNames,
+      loanNames: loanNames,
+      goalNames: goalNames,
+      amount: paisa ?? 0,
+      accountFrom: resolvedFrom,
+      accountTo: _accountTo,
+      linkedTo: _linkedTo,
+    );
+
+    if (!mounted) return;
+    if (result.errors.isNotEmpty || paisa == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result.errors.isEmpty
+                ? 'Enter an amount greater than zero.'
+                : result.errors.first,
+          ),
+        ),
+      );
+      return;
+    }
+
     setState(() => _saving = true);
     try {
-      final saved = await _persistIfPossible();
+      final resolvedType =
+          _withdrawal ? TransactionType.savingsWithdrawal : _type;
+      final category =
+          _category ?? _fallbackCategory(resolvedType, categories);
+
+      String? accountTo = _accountTo;
+      if (resolvedType == TransactionType.transfer && accountTo == null) {
+        accountTo = accountNames
+            .firstWhere((n) => n != resolvedFrom, orElse: () => resolvedFrom);
+      }
+
+      String? linkedTo = _linkedTo;
+      if (resolvedType == TransactionType.debtPayment && linkedTo == null) {
+        linkedTo = loanNames.isNotEmpty ? loanNames.first : null;
+      } else if ((resolvedType == TransactionType.savingsDeposit ||
+              resolvedType == TransactionType.savingsWithdrawal) &&
+          linkedTo == null) {
+        linkedTo = goalNames.isNotEmpty ? goalNames.first : null;
+      }
+
+      await ref.read(databaseProvider).transactionsDao.upsert(
+            id: widget.editing?.id,
+            date: _date,
+            type: resolvedType.name,
+            category: category,
+            accountFrom: resolvedFrom,
+            amount: paisa,
+            description: _description.text.trim(),
+            accountTo: accountTo,
+            linkedTo: linkedTo,
+            notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
+          );
+
+      unawaited(ref.read(syncControllerProvider.notifier).syncNow());
       if (!mounted) return;
       if (keepOpen) {
         _amount.clear();
         _description.clear();
+        _notes.clear();
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              saved ? 'Saved & syncing to Supabase' : 'Enter an amount > 0',
-            ),
-          ),
+          const SnackBar(content: Text('Saved & syncing to Supabase')),
         );
       } else {
         Navigator.of(context).pop();
@@ -171,9 +229,67 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
     }
   }
 
+  String _fallbackCategory(TransactionType t, List<CategoryView> categories) {
+    String preferred;
+    switch (t) {
+      case TransactionType.income:
+        preferred = 'Salary';
+      case TransactionType.debtPayment:
+        preferred = 'EMI / Loan';
+      case TransactionType.transfer:
+        preferred = 'Transfer';
+      case TransactionType.savingsDeposit:
+      case TransactionType.savingsWithdrawal:
+        preferred = 'Savings';
+      case TransactionType.expense:
+        preferred = 'Food & Groceries';
+    }
+    if (categories.any((c) => c.name == preferred)) return preferred;
+    return categories.isNotEmpty ? categories.first.name : preferred;
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date.toLocal(),
+      firstDate: DateTime(2015),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null) {
+      setState(() => _date = DateTime.utc(picked.year, picked.month, picked.day));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final accountsAsync = ref.watch(accountViewsProvider);
+    final loansAsync = ref.watch(loanViewsProvider);
+    final goalsAsync = ref.watch(savingsViewsProvider);
+    final categoriesAsync = ref.watch(categoryViewsProvider);
+
+    final accounts = accountsAsync.asData?.value ?? const <AccountView>[];
+    final loans = loansAsync.asData?.value ?? const <LoanView>[];
+    final goals = goalsAsync.asData?.value ?? const <SavingsGoalView>[];
+    final categories = categoriesAsync.asData?.value ?? const <CategoryView>[];
+
+    final visibleCategories = categories
+        .where((c) =>
+            c.kind.accepts(_withdrawal ? TransactionType.expense : _type) ||
+            (c.kind == CategoryKind.both),)
+        .toList();
+
+    final safeAccountFrom =
+        accounts.any((a) => a.name == _accountFrom) ? _accountFrom : null;
+    final safeAccountTo =
+        accounts.any((a) => a.name == _accountTo) ? _accountTo : null;
+    final safeCategory =
+        visibleCategories.any((c) => c.name == _category) ? _category : null;
+    final safeLoan =
+        loans.any((l) => l.name == _linkedTo) ? _linkedTo : null;
+    final safeGoal =
+        goals.any((g) => g.name == _linkedTo) ? _linkedTo : null;
+
     return SafeArea(
       child: SingleChildScrollView(
         child: Padding(
@@ -193,21 +309,25 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                   ),
                 ),
               ),
-              Text(
-                'Quick Add',
-                style: theme.textTheme.titleLarge,
-              ),
+              Text(_isEditing ? 'Edit Transaction' : 'Quick Add',
+                  style: theme.textTheme.titleLarge,),
               const SizedBox(height: 12),
-              SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'Expense', label: Text('Expense')),
-                  ButtonSegment(value: 'Income', label: Text('Income')),
-                  ButtonSegment(value: 'Transfer', label: Text('Transfer')),
-                  ButtonSegment(value: 'Debt', label: Text('EMI')),
-                  ButtonSegment(value: 'Savings', label: Text('Save')),
-                ],
-                selected: {_type},
-                onSelectionChanged: (s) => setState(() => _type = s.first),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final (t, label) in _types) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(label),
+                          selected: _type == t,
+                          onSelected: (_) => _selectType(t),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
               const SizedBox(height: 16),
               TextField(
@@ -220,6 +340,156 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                   hintText: '0',
                 ),
               ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final add in [100, 500, 1000, 5000])
+                    ActionChip(
+                      label: Text('+${MoneyFormat.takaWhole(add * 100)}'),
+                      onPressed: () {
+                        final current =
+                            AmountParser.tryParsePaisa(_amount.text) ?? 0;
+                        final next = current + add * 100;
+                        _amount.text = MoneyFormat.decimal(next);
+                      },
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                key: ValueKey('accountFrom:$safeAccountFrom'),
+                initialValue: safeAccountFrom,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'From account'),
+                items: accounts
+                    .map(
+                      (a) =>
+                          DropdownMenuItem(value: a.name, child: Text(a.name)),
+                    )
+                    .toList(),
+                onChanged: (v) => setState(() => _accountFrom = v),
+              ),
+              if (_type == TransactionType.transfer) ...[
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  key: ValueKey('accountTo:$safeAccountTo'),
+                  initialValue: safeAccountTo,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'To account'),
+                  items: accounts
+                      .map(
+                        (a) => DropdownMenuItem(
+                          value: a.name,
+                          child: Text(a.name),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) => setState(() => _accountTo = v),
+                ),
+              ],
+              if (_type == TransactionType.expense ||
+                  _type == TransactionType.income) ...[
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  key: ValueKey('category:$safeCategory'),
+                  initialValue: safeCategory,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Category'),
+                  items: visibleCategories
+                      .map(
+                        (c) => DropdownMenuItem(
+                          value: c.name,
+                          child: Row(
+                            children: [
+                              CategoryBadge(
+                                iconKey: c.iconKey,
+                                colorValue: c.colorValue,
+                                size: 24,
+                              ),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  c.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) => setState(() => _category = v),
+                ),
+              ],
+              if (_type == TransactionType.debtPayment) ...[
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  key: ValueKey('loan:$safeLoan'),
+                  initialValue: safeLoan,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Loan'),
+                  items: loans
+                      .map(
+                        (l) => DropdownMenuItem(
+                          value: l.name,
+                          child: Text(l.name),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) {
+                    setState(() => _linkedTo = v);
+                    if (v != null && _amount.text.trim().isEmpty) {
+                      final match = loans.where((l) => l.name == v).firstOrNull;
+                      if (match != null && match.monthlyEmi > 0) {
+                        _amount.text = MoneyFormat.decimal(match.monthlyEmi);
+                      }
+                    }
+                  },
+                ),
+              ],
+              if (_type == TransactionType.savingsDeposit) ...[
+                const SizedBox(height: 12),
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(value: false, label: Text('Deposit')),
+                    ButtonSegment(value: true, label: Text('Withdraw')),
+                  ],
+                  selected: {_withdrawal},
+                  onSelectionChanged: (s) =>
+                      setState(() => _withdrawal = s.first),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  key: ValueKey('goal:$safeGoal'),
+                  initialValue: safeGoal,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Savings goal'),
+                  items: goals
+                      .map(
+                        (g) => DropdownMenuItem(
+                          value: g.name,
+                          child: Text(g.name),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) => setState(() => _linkedTo = v),
+                ),
+              ],
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _pickDate,
+                      icon: const Icon(Icons.event_rounded, size: 18),
+                      label: Text(
+                        '${_date.toLocal().year}-${_date.toLocal().month.toString().padLeft(2, '0')}-${_date.toLocal().day.toString().padLeft(2, '0')}',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 12),
               TextField(
                 controller: _description,
@@ -229,18 +499,35 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                   hintText: 'Lunch, rickshaw, salary…',
                 ),
               ),
+              const SizedBox(height: 8),
+              TextButton.icon(
+                onPressed: () =>
+                    setState(() => _notesExpanded = !_notesExpanded),
+                icon: Icon(_notesExpanded
+                    ? Icons.expand_less_rounded
+                    : Icons.expand_more_rounded, size: 18,),
+                label: const Text('Notes'),
+              ),
+              if (_notesExpanded)
+                TextField(
+                  controller: _notes,
+                  maxLines: 2,
+                  decoration: const InputDecoration(labelText: 'Notes'),
+                ),
               const SizedBox(height: 16),
               FilledButton.icon(
                 icon: const Icon(Icons.check_rounded),
-                label: const Text('Save'),
+                label: Text(_isEditing ? 'Update' : 'Save'),
                 onPressed: _saving ? null : () => _save(keepOpen: false),
               ),
-              const SizedBox(height: 8),
-              TextButton.icon(
-                icon: const Icon(Icons.add_circle_outline_rounded),
-                label: const Text('Save & add another'),
-                onPressed: _saving ? null : () => _save(keepOpen: true),
-              ),
+              if (!_isEditing) ...[
+                const SizedBox(height: 8),
+                TextButton.icon(
+                  icon: const Icon(Icons.add_circle_outline_rounded),
+                  label: const Text('Save & add another'),
+                  onPressed: _saving ? null : () => _save(keepOpen: true),
+                ),
+              ],
             ],
           ),
         ),

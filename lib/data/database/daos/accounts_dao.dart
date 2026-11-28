@@ -16,6 +16,9 @@ class AccountsDao extends DatabaseAccessor<AppDatabase>
     required String type,
     required int openingBalance,
     String? notes,
+    int? creditLimit,
+    int? billingDay,
+    int? dueDay,
     String? id,
     DateTime? updatedAt,
   }) async {
@@ -29,9 +32,53 @@ class AccountsDao extends DatabaseAccessor<AppDatabase>
         type: type,
         openingBalance: openingBalance,
         notes: Value(notes),
+        creditLimit: Value(creditLimit),
+        billingDay: Value(billingDay),
+        dueDay: Value(dueDay),
       ),
     );
     return rowId;
+  }
+
+  /// Case-insensitive duplicate name check among active accounts.
+  Future<bool> existsByName(String name, {String? excludeId}) async {
+    final rows = await activeAccounts();
+    final target = name.trim().toLowerCase();
+    return rows.any((a) =>
+        a.id != excludeId && a.name.trim().toLowerCase() == target,);
+  }
+
+  /// Atomically renames an account and updates every referencing row
+  /// (Transactions.accountFrom/accountTo, RecurringRules.accountFrom) plus bumps
+  /// `updatedAt`.
+  Future<void> renameWithCascade(String oldName, String newName) async {
+    final now = DateTime.now().toUtc();
+    await transaction(() async {
+      final fromRows = db.update(db.transactions)
+        ..where((t) => t.accountFrom.equals(oldName));
+      await fromRows.write(TransactionsCompanion(
+        accountFrom: Value(newName),
+        updatedAt: Value(now),
+      ),);
+      final toRows = db.update(db.transactions)
+        ..where((t) => t.accountTo.equals(oldName));
+      await toRows.write(TransactionsCompanion(
+        accountTo: Value(newName),
+        updatedAt: Value(now),
+      ),);
+      final ruleRows = db.update(db.recurringRules)
+        ..where((r) => r.accountFrom.equals(oldName));
+      await ruleRows.write(RecurringRulesCompanion(
+        accountFrom: Value(newName),
+        updatedAt: Value(now),
+      ),);
+      final accountRows = update(accounts)
+        ..where((a) => a.name.equals(oldName));
+      await accountRows.write(AccountsCompanion(
+        name: Value(newName),
+        updatedAt: Value(now),
+      ),);
+    });
   }
 
   Future<void> softDelete(String id) async {

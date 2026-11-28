@@ -5,13 +5,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../domain/entities/entities.dart';
 import '../presentation/providers.dart';
+import '../presentation/screens/accounts/account_ledger_screen.dart';
+import '../presentation/screens/accounts/accounts_screen.dart';
 import '../presentation/screens/auth/auth_screen.dart';
+import '../presentation/screens/budget/budget_screen.dart';
+import '../presentation/screens/categories/categories_screen.dart';
 import '../presentation/screens/home/home_screen.dart';
+import '../presentation/screens/loans/loans_screen.dart';
 import '../presentation/screens/more/change_password_screen.dart';
 import '../presentation/screens/more/more_screen.dart';
 import '../presentation/screens/plan/plan_screen.dart';
 import '../presentation/screens/quick_add/quick_add_sheet.dart';
+import '../presentation/screens/recurring/recurring_screen.dart';
+import '../presentation/screens/savings/savings_screen.dart';
 import '../presentation/screens/transactions/transactions_screen.dart';
 import '../presentation/widgets/scaffold_with_nav.dart';
 
@@ -55,6 +63,38 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/change-password',
         builder: (context, state) => const ChangePasswordScreen(),
+      ),
+      GoRoute(
+        path: '/accounts',
+        builder: (context, state) => const AccountsScreen(),
+        routes: [
+          GoRoute(
+            path: ':id',
+            builder: (context, state) => AccountLedgerScreen(
+              accountId: state.pathParameters['id']!,
+            ),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/loans',
+        builder: (context, state) => const LoansScreen(),
+      ),
+      GoRoute(
+        path: '/savings',
+        builder: (context, state) => const SavingsScreen(),
+      ),
+      GoRoute(
+        path: '/budget',
+        builder: (context, state) => const BudgetScreen(),
+      ),
+      GoRoute(
+        path: '/recurring',
+        builder: (context, state) => const RecurringScreen(),
+      ),
+      GoRoute(
+        path: '/categories',
+        builder: (context, state) => const CategoriesScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -103,6 +143,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 Future<void> showQuickAdd(
   BuildContext context, {
   QuickAddPrefill? prefill,
+  TxnView? editing,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -116,7 +157,7 @@ Future<void> showQuickAdd(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(ctx).viewInsets.bottom,
       ),
-      child: QuickAddSheet(initial: prefill),
+      child: QuickAddSheet(initial: prefill, editing: editing),
     ),
   );
 }

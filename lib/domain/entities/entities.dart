@@ -2,6 +2,29 @@
 // decoupled from drift's generated row classes so the calculators can be
 // unit-tested without a database.
 
+/// Returns a signed paisa value and display config for a transaction type.
+///
+/// - `income`, `savingsWithdrawal` → positive (green, showSign: true, colorizeBySign: true)
+/// - `expense`, `debtPayment`, `savingsDeposit` → negative (red/amber, showSign: true, colorizeBySign: true)
+/// - `transfer` → unsigned (neutral/teal, showSign: false, colorizeBySign: false)
+({int signedPaisa, bool showSign, bool colorizeBySign}) signedAmountForType(
+  TransactionType type,
+  int amount, {
+  bool transferUnsigned = true,
+}) {
+  switch (type) {
+    case TransactionType.income:
+    case TransactionType.savingsWithdrawal:
+      return (signedPaisa: amount, showSign: true, colorizeBySign: true);
+    case TransactionType.expense:
+    case TransactionType.debtPayment:
+    case TransactionType.savingsDeposit:
+      return (signedPaisa: -amount, showSign: true, colorizeBySign: true);
+    case TransactionType.transfer:
+      return (signedPaisa: transferUnsigned ? amount : -amount, showSign: false, colorizeBySign: false);
+  }
+}
+
 /// Transaction type enum. The string value (`name`) is what gets stored
 /// in the DB and in the Excel file — stable across renames.
 enum TransactionType {
@@ -70,12 +93,123 @@ class AccountView {
     required this.name,
     required this.type,
     required this.openingBalance,
+    this.creditLimit,
+    this.billingDay,
+    this.dueDay,
   });
 
   final String id;
   final String name;
   final AccountType type;
   final int openingBalance; // paisa; credit card owed → negative
+  final int? creditLimit; // paisa; credit cards only
+  final int? billingDay; // 1–31; credit cards only
+  final int? dueDay; // 1–31; credit cards only
+}
+
+/// Category kind: which transaction types a category applies to.
+enum CategoryKind {
+  expense,
+  income,
+  both;
+
+  static CategoryKind fromName(String s) {
+    final normalized = s.toLowerCase();
+    return CategoryKind.values.firstWhere(
+      (k) => k.name.toLowerCase() == normalized,
+      orElse: () => CategoryKind.expense,
+    );
+  }
+
+  /// Whether this category is selectable for the given transaction type.
+  bool accepts(TransactionType type) {
+    switch (this) {
+      case CategoryKind.expense:
+        return type == TransactionType.expense;
+      case CategoryKind.income:
+        return type == TransactionType.income;
+      case CategoryKind.both:
+        return type == TransactionType.expense ||
+            type == TransactionType.income;
+    }
+  }
+}
+
+class CategoryView {
+  const CategoryView({
+    required this.id,
+    required this.name,
+    required this.kind,
+    required this.iconKey,
+    required this.colorValue,
+    required this.sortOrder,
+    required this.isSystem,
+  });
+
+  final String id;
+  final String name;
+  final CategoryKind kind;
+  final String iconKey;
+  final int colorValue;
+  final int sortOrder;
+  final bool isSystem;
+}
+
+/// Frequency of a recurring rule.
+enum RecurringFrequency {
+  weekly,
+  monthly,
+  yearly;
+
+  static RecurringFrequency fromName(String s) {
+    final normalized = s.toLowerCase();
+    return RecurringFrequency.values.firstWhere(
+      (f) => f.name.toLowerCase() == normalized,
+      orElse: () => RecurringFrequency.monthly,
+    );
+  }
+
+  String get label {
+    switch (this) {
+      case RecurringFrequency.weekly:
+        return 'Weekly';
+      case RecurringFrequency.monthly:
+        return 'Monthly';
+      case RecurringFrequency.yearly:
+        return 'Yearly';
+    }
+  }
+}
+
+class RecurringRuleView {
+  const RecurringRuleView({
+    required this.id,
+    required this.title,
+    required this.type,
+    required this.category,
+    required this.accountFrom,
+    required this.amount,
+    required this.frequency,
+    required this.nextDueDate,
+    this.dayOfMonth,
+    this.autoLog = false,
+    this.notes,
+  });
+
+  final String id;
+  final String title;
+  final TransactionType type; // expense | income
+  final String category;
+  final String accountFrom;
+  final int amount; // paisa
+  final RecurringFrequency frequency;
+  final int? dayOfMonth; // 1–31
+  final DateTime nextDueDate;
+  final bool autoLog;
+  final String? notes;
+
+  bool get isExpense => type == TransactionType.expense;
+  bool get isIncome => type == TransactionType.income;
 }
 
 class LoanView {

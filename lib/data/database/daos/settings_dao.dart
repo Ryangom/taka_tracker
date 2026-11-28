@@ -1,0 +1,44 @@
+import 'package:drift/drift.dart';
+
+import '../database.dart';
+import '../tables.dart';
+
+part 'settings_dao.g.dart';
+
+/// Key-value store for tracking-start date, currency, number grouping,
+/// reminder lead days, theme mode, last sync eTag, etc.
+@DriftAccessor(tables: [Settings])
+class SettingsDao extends DatabaseAccessor<AppDatabase>
+    with _$SettingsDaoMixin {
+  SettingsDao(super.db);
+
+  Future<String?> get(String key) async {
+    final row = await (select(settings)..where((s) => s.key.equals(key)))
+        .getSingleOrNull();
+    return row?.value;
+  }
+
+  Future<void> put(String key, String value) async {
+    await into(settings).insertOnConflictUpdate(
+      SettingsCompanion.insert(key: key, value: value),
+    );
+  }
+
+  Future<int> getInt(String key, {int defaultValue = 0}) async {
+    final v = await get(key);
+    return v == null ? defaultValue : int.tryParse(v) ?? defaultValue;
+  }
+
+  Future<DateTime?> getDate(String key) async {
+    final v = await get(key);
+    return v == null ? null : DateTime.tryParse(v)?.toUtc();
+  }
+
+  Future<bool> getBool(String key, {bool defaultValue = false}) async {
+    final v = await get(key);
+    return v == null ? defaultValue : v == '1' || v == 'true';
+  }
+
+  Future<void> putDate(String key, DateTime value) =>
+      put(key, value.toUtc().toIso8601String());
+}

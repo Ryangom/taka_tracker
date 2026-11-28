@@ -1,0 +1,78 @@
+/// A versioned row used by the sync merge. The DTO is what the Excel
+/// reader produces and what the sync layer compares.
+///
+/// Positional constructor so tests can subclass with `super.id, …`.
+class VersionedRow {
+  const VersionedRow(this.id, this.updatedAt, this.deleted);
+
+  final String id;
+  final DateTime updatedAt;
+  final bool deleted;
+}
+
+/// Pure sync merge algorithm. Implemented and tested in Phase 1 even
+/// though it's only wired up in Phase 4 — keeping it pure means the
+/// conflict resolution is unit-testable.
+///
+/// Rule: newest updatedAt wins. Deletions are tombstones (a deleted row
+/// never resurrects unless the remote says so with a newer updatedAt).
+class SyncMerger {
+  const SyncMerger();
+
+  /// Merge two collections of rows by id. Returns the merged set.
+  List<T> merge<T extends VersionedRow>(
+    Iterable<T> local,
+    Iterable<T> remote,
+  ) {
+    final byId = <String, T>{};
+    for (final l in local) {
+      byId[l.id] = l;
+    }
+    for (final r in remote) {
+      final existing = byId[r.id];
+      if (existing == null) {
+        byId[r.id] = r;
+        continue;
+      }
+      // Newest updatedAt wins.
+      if (!r.updatedAt.isBefore(existing.updatedAt)) {
+        byId[r.id] = r;
+      }
+    }
+    return byId.values.toList();
+  }
+
+  /// Whether the merge produced a conflict (same id, different updatedAt
+  /// on both sides — whichever wins, the other side "lost").
+  int conflictCount<T extends VersionedRow>(
+    Iterable<T> local,
+    Iterable<T> remote,
+  ) {
+    final localById = {for (final l in local) l.id: l};
+    var conflicts = 0;
+    for (final r in remote) {
+      final l = localById[r.id];
+      if (l != null && !l.updatedAt.isAtSameMomentAs(r.updatedAt)) {
+        conflicts++;
+      }
+    }
+    return conflicts;
+  }
+}
+
+/// Result of a sync round, for the Sync log screen.
+class SyncRoundResult {
+  const SyncRoundResult({
+    required this.rowsPushed,
+    required this.rowsPulled,
+    required this.conflicts,
+    required this.ok,
+    this.message,
+  });
+
+  final int rowsPushed;
+  final int rowsPulled;
+  final int conflicts;
+  final bool ok;
+  final String? message;
+}

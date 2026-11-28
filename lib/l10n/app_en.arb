@@ -1,0 +1,31 @@
+{
+  "@@locale": "en",
+  "appTitle": "Taka Tracker",
+  "@appTitle": {
+    "description": "Application name shown on app bar and launcher."
+  },
+  "navHome": "Home",
+  "navActivity": "Activity",
+  "navPlan": "Plan",
+  "navMore": "More",
+  "quickAddTitle": "Quick Add",
+  "quickAddSave": "Save",
+  "quickAddSaveAndAnother": "Save & add another",
+  "dashboardNetPosition": "Net Position",
+  "dashboardCashAndBank": "Cash & Bank",
+  "dashboardCardOwed": "Credit Card Owed",
+  "dashboardEmiOutstanding": "EMI Outstanding",
+  "dashboardSavings": "Savings",
+  "transactionsEmpty": "No transactions yet. Tap + to add one.",
+  "syncWiredInPhase4": "Sync wired up in Phase 4",
+  "statusCleared": "Cleared",
+  "statusOverdue": "Overdue",
+  "statusDueSoon": "Due soon",
+  "statusOnTrack": "On track",
+  "budgetStatusNone": "-",
+  "budgetStatusOk": "OK",
+  "budgetStatusWatch": "Watch",
+  "budgetStatusOver": "Over",
+  "assumptionEmiMonthly": "Both ৳8,000 (Meghna) and ৳4,920 (bKash) are monthly EMIs. If bKash ৳4,920 is actually the total over 3 months, change the bKash EMI to ৳1,640.",
+  "assumptionTotalExpenses": "The original Excel file's 'Total Expenses' ৳31,132 = what falls due next cycle, not historical spending."
+}

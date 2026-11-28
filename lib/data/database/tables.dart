@@ -1,0 +1,108 @@
+import 'package:drift/drift.dart';
+
+/// All money amounts are stored as INTEGER PAISA (1 BDT = 100 paisa).
+/// This avoids floating-point errors entirely. Display layer divides by 100.
+
+/// Mirror of the workbook "Transactions" sheet.
+class Transactions extends Table {
+  TextColumn get id => text()(); // UUID v4
+  DateTimeColumn get updatedAt => dateTime()();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+
+  DateTimeColumn get date => dateTime()();
+  TextColumn get type => text()(); // TransactionType.name
+  TextColumn get category => text()();
+  TextColumn get description => text().withDefault(const Constant(''))();
+  TextColumn get accountFrom => text()(); // account name
+  IntColumn get amount => integer()(); // paisa, always > 0
+  TextColumn get accountTo => text().nullable()(); // transfers only
+  TextColumn get linkedTo => text().nullable()(); // loan or savings goal name
+  TextColumn get notes => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class Accounts extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get updatedAt => dateTime()();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+
+  TextColumn get name => text()();
+  TextColumn get type => text()(); // AccountType.name
+  IntColumn get openingBalance => integer()(); // paisa (credit card owed = negative)
+  TextColumn get notes => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class Loans extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get updatedAt => dateTime()();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+
+  TextColumn get name => text()();
+  TextColumn get type => text()(); // 'EMI' | 'Loan'
+  IntColumn get monthlyEmi => integer()(); // paisa
+  DateTimeColumn get firstDueDate => dateTime()(); // next due at tracking start
+  IntColumn get installmentsRemainingAtStart => integer()();
+  TextColumn get notes => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class SavingsGoals extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get updatedAt => dateTime()();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+
+  TextColumn get name => text()();
+  IntColumn get target => integer()(); // paisa
+  IntColumn get openingSaved => integer().withDefault(const Constant(0))();
+  DateTimeColumn get targetDate => dateTime()();
+  TextColumn get notes => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class BudgetLines extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get updatedAt => dateTime()();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+
+  TextColumn get category => text()();
+  IntColumn get monthlyBudget => integer()(); // paisa
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class Settings extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}
+
+/// Outbox for sync (Phase 4). Each row = one local change pending push.
+class SyncOutbox extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get queuedAt => dateTime()();
+  TextColumn get entity => text()(); // 'transaction' | 'account' | ...
+  TextColumn get entityId => text()();
+}
+
+/// Sync log for the Sync log screen.
+class SyncLogs extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get at => dateTime()();
+  TextColumn get result => text()(); // 'ok' | 'conflict' | 'error'
+  IntColumn get rowsPushed => integer().withDefault(const Constant(0))();
+  IntColumn get rowsPulled => integer().withDefault(const Constant(0))();
+  IntColumn get conflicts => integer().withDefault(const Constant(0))();
+  TextColumn get message => text().nullable()();
+}

@@ -9,6 +9,7 @@ import 'package:sqlite3_flutter_libs/sqlite3_flutter_libs.dart';
 import 'daos/accounts_dao.dart';
 import 'daos/budget_dao.dart';
 import 'daos/categories_dao.dart';
+import 'daos/ious_dao.dart';
 import 'daos/loans_dao.dart';
 import 'daos/recurring_dao.dart';
 import 'daos/savings_dao.dart';
@@ -19,7 +20,7 @@ import 'tables.dart';
 
 part 'database.g.dart';
 
-/// Single source of truth at runtime. OneDrive file is sync + backup only.
+/// Single source of truth at runtime. Supabase Postgres + Excel backups are sync/backup only.
 @DriftDatabase(
   tables: [
     Transactions,
@@ -29,6 +30,7 @@ part 'database.g.dart';
     BudgetLines,
     Categories,
     RecurringRules,
+    Ious,
     Settings,
     SyncOutbox,
     SyncLogs,
@@ -41,6 +43,7 @@ part 'database.g.dart';
     BudgetDao,
     CategoriesDao,
     RecurringDao,
+    IousDao,
     SettingsDao,
     SyncDao,
   ],
@@ -52,7 +55,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -60,14 +63,44 @@ class AppDatabase extends _$AppDatabase {
           await m.createAll();
         },
         onUpgrade: (m, from, to) async {
-          // Safe incremental v1 → v2: add new columns and tables without
-          // dropping any existing user data.
-          if (from == 1 && to >= 2) {
+          // Safe incremental v1 → v2: add credit card fields, categories & recurring rules.
+          if (from < 2) {
             await m.addColumn(accounts, accounts.creditLimit);
             await m.addColumn(accounts, accounts.billingDay);
             await m.addColumn(accounts, accounts.dueDay);
             await m.createTable(categories);
             await m.createTable(recurringRules);
+          }
+          // Safe incremental v2 → v3: account archive/net-worth flags, UUID
+          // account refs, settings updatedAt, and Pabo/Dibo (IOUs) ledger.
+          if (from < 3) {
+            await m.addColumn(accounts, accounts.isArchived);
+            await m.addColumn(accounts, accounts.includeInNetWorth);
+            await m.addColumn(transactions, transactions.accountFromId);
+            await m.addColumn(transactions, transactions.accountToId);
+            await m.addColumn(recurringRules, recurringRules.accountFromId);
+            await m.addColumn(settings, settings.updatedAt);
+            await m.createTable(ious);
+
+            // Backfill UUID account references from existing display names.
+            await customStatement(
+              'UPDATE transactions SET account_from_id = '
+              '(SELECT a.id FROM accounts a WHERE a.name = transactions.account_from '
+              'ORDER BY a.deleted ASC, a.updated_at DESC LIMIT 1) '
+              'WHERE account_from_id IS NULL',
+            );
+            await customStatement(
+              'UPDATE transactions SET account_to_id = '
+              '(SELECT a.id FROM accounts a WHERE a.name = transactions.account_to '
+              'ORDER BY a.deleted ASC, a.updated_at DESC LIMIT 1) '
+              'WHERE account_to IS NOT NULL AND account_to_id IS NULL',
+            );
+            await customStatement(
+              'UPDATE recurring_rules SET account_from_id = '
+              '(SELECT a.id FROM accounts a WHERE a.name = recurring_rules.account_from '
+              'ORDER BY a.deleted ASC, a.updated_at DESC LIMIT 1) '
+              'WHERE account_from_id IS NULL',
+            );
           }
         },
         beforeOpen: (details) async {
@@ -86,6 +119,7 @@ class AppDatabase extends _$AppDatabase {
       await delete(budgetLines).go();
       await delete(categories).go();
       await delete(recurringRules).go();
+      await delete(ious).go();
       await delete(settings).go();
       await delete(syncOutbox).go();
       await delete(syncLogs).go();

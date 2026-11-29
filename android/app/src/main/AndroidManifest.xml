@@ -9,13 +9,6 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
 
-    <!-- flutter_appauth custom tab browser -->
-    <queries>
-        <intent>
-            <action android:name="android.support.customtabs.action.CustomTabsService"/>
-        </intent>
-    </queries>
-
     <application
         android:label="Taka Tracker"
         android:name="${applicationName}"
@@ -39,14 +32,6 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
-            </intent-filter>
-
-            <!-- flutter_appauth redirect: msauth://<package>/<signature-hash> -->
-            <intent-filter android:autoVerify="false">
-                <action android:name="android.intent.action.VIEW"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-                <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="msauth" android:host="${applicationId}"/>
             </intent-filter>
         </activity>
 

@@ -258,4 +258,135 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mainBadge => 'Main';
+
+  @override
+  String get paboDiboTitle => 'Pabo / Dibo';
+
+  @override
+  String get paboDiboSubtitle => 'Track money given & borrowed (IOUs)';
+
+  @override
+  String get tabPaboDibo => 'Pabo/Dibo';
+
+  @override
+  String get paboLabel => 'Pabo (Owed to Me)';
+
+  @override
+  String get diboLabel => 'Dibo (I Owe)';
+
+  @override
+  String get totalPabo => 'Total Pabo';
+
+  @override
+  String get totalDibo => 'Total Dibo';
+
+  @override
+  String get iouNet => 'Net';
+
+  @override
+  String get iouMarkPaid => 'Mark Paid';
+
+  @override
+  String get iouMarkUnpaid => 'Mark Unpaid';
+
+  @override
+  String get iouPaid => 'Paid';
+
+  @override
+  String get iouUnpaid => 'Unpaid';
+
+  @override
+  String get iouGivenOn => 'Given';
+
+  @override
+  String get iouTakenOn => 'Taken';
+
+  @override
+  String get iouPaidOn => 'Paid on';
+
+  @override
+  String get iouAddEntry => 'Add Pabo / Dibo';
+
+  @override
+  String get iouEmptyTitle => 'No Pabo or Dibo entries';
+
+  @override
+  String get iouEmptyMessage => 'Track who you gave money to or borrowed from.';
+
+  @override
+  String get settingsBanglaDigits => 'Bangla Digits (০১২৩৪৫৬৭৮৯)';
+
+  @override
+  String get settingsBanglaDigitsSubtitle =>
+      'Display currency numbers using Bengali numerals';
+
+  @override
+  String get settingsAccountsSection => 'Accounts';
+
+  @override
+  String get settingsProfileSection => 'Profile';
+
+  @override
+  String get settingsDataToolsSection => 'Data Tools';
+
+  @override
+  String get moreFinanceSection => 'Finance';
+
+  @override
+  String get moreSyncDataSection => 'Sync & Data';
+
+  @override
+  String get moreSecuritySection => 'Security & Preferences';
+
+  @override
+  String get moreSetupWizard => 'Setup Wizard';
+
+  @override
+  String get moreSetupWizardSubtitle => 'Re-run accounts & preferences setup';
+
+  @override
+  String get localOnlyModeTitle => 'Local-Only Mode';
+
+  @override
+  String get localOnlyModeSubtitle =>
+      'Stored on this device • Sign in anytime to sync';
+
+  @override
+  String get signInToSync => 'Sign In';
+
+  @override
+  String get forgotPassword => 'Forgot password?';
+
+  @override
+  String get continueOffline => 'Continue Offline (Local Only)';
+
+  @override
+  String get reportsTitle => 'Reports';
+
+  @override
+  String get reportsMonthlyStatement => 'Monthly Statement';
+
+  @override
+  String get reportsCashFlowTrend => 'Cash Flow Trend';
+
+  @override
+  String get reportsExpenseBreakdown => 'Expense Breakdown';
+
+  @override
+  String get reportsNetWorthTrend => 'Net Worth Trend';
+
+  @override
+  String get accountsArchivedSection => 'Archived Accounts';
+
+  @override
+  String get accountsIncludeInNetWorth => 'Include in Net Worth';
+
+  @override
+  String get accountsRestore => 'Restore';
+
+  @override
+  String get backupImportFromDevice => 'Import .xlsx from Device';
+
+  @override
+  String get backupImportCsv => 'Import Bank / bKash CSV';
 }

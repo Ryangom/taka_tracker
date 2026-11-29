@@ -13,6 +13,7 @@ import '../presentation/screens/auth/auth_screen.dart';
 import '../presentation/screens/budget/budget_screen.dart';
 import '../presentation/screens/categories/categories_screen.dart';
 import '../presentation/screens/home/home_screen.dart';
+import '../presentation/screens/ious/ious_screen.dart';
 import '../presentation/screens/loans/loans_screen.dart';
 import '../presentation/screens/more/assumptions_screen.dart';
 import '../presentation/screens/more/backup_export_screen.dart';
@@ -20,6 +21,7 @@ import '../presentation/screens/more/change_password_screen.dart';
 import '../presentation/screens/more/more_screen.dart';
 import '../presentation/screens/more/settings_screen.dart';
 import '../presentation/screens/more/sync_status_screen.dart';
+import '../presentation/screens/onboarding/onboarding_screen.dart';
 import '../presentation/screens/plan/plan_screen.dart';
 import '../presentation/screens/quick_add/quick_add_sheet.dart';
 import '../presentation/screens/recurring/recurring_screen.dart';
@@ -36,6 +38,8 @@ class _AuthRefreshListenable extends ChangeNotifier {
 
   late final StreamSubscription<AuthState> _sub;
 
+  void ping() => notifyListeners();
+
   @override
   void dispose() {
     unawaited(_sub.cancel());
@@ -43,12 +47,13 @@ class _AuthRefreshListenable extends ChangeNotifier {
   }
 }
 
-/// All routes for the app. Auth-guarded via Supabase session state; tabs share
-/// state via [StatefulShellRoute].
+/// All routes for the app. Auth-guarded via Supabase session state (or
+/// opt-in Local-Only mode); tabs share state via [StatefulShellRoute].
 final routerProvider = Provider<GoRouter>((ref) {
   final authService = ref.watch(authServiceProvider);
   final refreshListenable =
       _AuthRefreshListenable(authService.onAuthStateChange);
+  ref.listen<bool>(localOnlyModeProvider, (_, __) => refreshListenable.ping());
   ref.onDispose(refreshListenable.dispose);
 
   return GoRouter(
@@ -56,8 +61,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: refreshListenable,
     redirect: (context, state) {
       final isSignedIn = authService.currentUser != null;
+      final isLocalOnly = ref.read(localOnlyModeProvider);
+      final hasAccess = isSignedIn || isLocalOnly;
       final onAuthPage = state.matchedLocation == '/auth';
-      if (!isSignedIn && !onAuthPage) return '/auth';
+      if (!hasAccess && !onAuthPage) return '/auth';
       if (isSignedIn && onAuthPage) return '/home';
       return null;
     },
@@ -65,6 +72,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/auth',
         builder: (context, state) => const AuthScreen(),
+      ),
+      GoRoute(
+        path: '/onboarding',
+        builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: '/ious',
+        builder: (context, state) => const IousScreen(),
       ),
       GoRoute(
         path: '/change-password',

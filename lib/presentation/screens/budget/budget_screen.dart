@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../app/theme.dart';
 import '../../../domain/entities/entities.dart';
@@ -107,6 +108,7 @@ class BudgetTabBody extends ConsumerWidget {
                         for (final it in items)
                           _BudgetRow(
                             item: it,
+                            month: month,
                             category: catByName[it.line.category],
                           ),
                       ],
@@ -203,25 +205,57 @@ class _Stat extends StatelessWidget {
   }
 }
 
-class _BudgetRow extends StatelessWidget {
-  const _BudgetRow({required this.item, this.category});
+class _BudgetRow extends ConsumerWidget {
+  const _BudgetRow({
+    required this.item,
+    required this.month,
+    this.category,
+  });
+
   final BudgetWatchItem item;
+  final DateTime month;
   final CategoryView? category;
 
+  void _openEdit(BuildContext context) {
+    unawaited(
+      showAppBottomSheet<void>(
+        context: context,
+        builder: (_) => BudgetFormSheet(editing: item.line),
+      ),
+    );
+  }
+
+  void _drillDown(BuildContext context, WidgetRef ref) {
+    final router = GoRouter.maybeOf(context);
+    if (router == null) {
+      _openEdit(context);
+      return;
+    }
+    ref.read(transactionFilterProvider.notifier).set(
+          TransactionFilter(
+            month: DateTime(month.year, month.month, 1),
+            types: const {TransactionType.expense},
+            category: item.line.category,
+          ),
+        );
+    router.go('/transactions');
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final iconKey =
         category?.iconKey ?? CategoryIconCatalog.keyForName(item.line.category);
     final colorValue = category?.colorValue ??
         CategoryIconCatalog.colorForName(item.line.category).toARGB32();
+    final remaining = item.line.monthlyBudget - item.spent;
+    final isOver = remaining < 0;
+
     return Card(
       margin: EdgeInsets.zero,
       child: InkWell(
-        onTap: () => showAppBottomSheet<void>(
-          context: context,
-          builder: (_) => BudgetFormSheet(editing: item.line),
-        ),
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => _drillDown(context, ref),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -244,8 +278,19 @@ class _BudgetRow extends StatelessWidget {
                           ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   StatusBadge.budget(item.status),
+                  IconButton(
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    tooltip: 'Edit budget',
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints(
+                      minWidth: 34,
+                      minHeight: 34,
+                    ),
+                    padding: EdgeInsets.zero,
+                    onPressed: () => _openEdit(context),
+                  ),
                 ],
               ),
               const SizedBox(height: 8),
@@ -294,6 +339,57 @@ class _BudgetRow extends StatelessWidget {
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          isOver ? 'Over by ' : 'Left: ',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: isOver
+                                ? AppColors.red
+                                : theme.colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: MoneyText(
+                              paisa: remaining.abs(),
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: isOver ? AppColors.red : AppColors.green,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Transactions',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 16,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ],
                   ),
                 ],
               ),

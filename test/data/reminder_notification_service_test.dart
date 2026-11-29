@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taka_tracker/data/notifications/reminder_notification_service.dart';
+import 'package:taka_tracker/domain/calculators/budget_calculator.dart';
 import 'package:taka_tracker/domain/entities/entities.dart';
+import 'package:taka_tracker/presentation/providers.dart' show BudgetWatchItem;
 
 void main() {
   final trackingStart = DateTime(2026, 11, 28);
@@ -202,6 +204,190 @@ void main() {
       expect(reminders[1].scheduledAt, DateTime.utc(2026, 12, 15, 9));
       expect(reminders[1].scheduledAt.isUtc, isTrue);
     });
+
+    test(
+      'schedules recurring expense bill reminders and skips recurring income rules',
+      () {
+        final internetBill = RecurringRuleView(
+          id: 'rec-internet',
+          title: 'Broadband',
+          type: TransactionType.expense,
+          category: 'Utilities',
+          accountFrom: 'bKash',
+          amount: 120000, // ৳1,200
+          frequency: RecurringFrequency.monthly,
+          nextDueDate: DateTime(2026, 12, 10),
+        );
+        final salary = RecurringRuleView(
+          id: 'rec-salary',
+          title: 'Monthly Salary',
+          type: TransactionType.income,
+          category: 'Salary',
+          accountFrom: 'Salary Bank',
+          amount: 10000000,
+          frequency: RecurringFrequency.monthly,
+          nextDueDate: DateTime(2026, 12, 10),
+        );
+
+        final reminders = ReminderPlan.compute(
+          loans: const [],
+          accounts: const [],
+          txns: const [],
+          recurringRules: [internetBill, salary],
+          trackingStart: trackingStart,
+          leadDays: 3,
+          now: now,
+        );
+
+        expect(reminders, hasLength(1));
+        final reminder = reminders.single;
+        expect(reminder.kind, ReminderKind.recurring);
+        expect(reminder.id, greaterThan(0));
+        expect(reminder.scheduledAt, DateTime(2026, 12, 7, 9));
+        expect(reminder.dueDate, DateTime(2026, 12, 10));
+        expect(reminder.title, 'Broadband bill due soon');
+        expect(reminder.body, '৳1,200 due on 10 Dec 2026');
+      },
+    );
+
+    test(
+      'schedules IOU reminders for unpaid Pabo & Dibo with due dates and skips paid or undated',
+      () {
+        final pabo = IouView(
+          id: 'iou-pabo',
+          direction: IouDirection.pabo,
+          personName: 'Rahim',
+          amount: 500000, // ৳5,000
+          givenDate: DateTime(2026, 11, 20),
+          dueDate: DateTime(2026, 12, 6),
+        );
+        final dibo = IouView(
+          id: 'iou-dibo',
+          direction: IouDirection.dibo,
+          personName: 'Karim',
+          amount: 300000, // ৳3,000
+          givenDate: DateTime(2026, 11, 20),
+          dueDate: DateTime(2026, 12, 9),
+        );
+        final paid = IouView(
+          id: 'iou-paid',
+          direction: IouDirection.pabo,
+          personName: 'Anika',
+          amount: 200000,
+          givenDate: DateTime(2026, 11, 20),
+          dueDate: DateTime(2026, 12, 7),
+          isPaid: true,
+        );
+        final undated = IouView(
+          id: 'iou-undated',
+          direction: IouDirection.dibo,
+          personName: 'Sadia',
+          amount: 150000,
+          givenDate: DateTime(2026, 11, 20),
+        );
+
+        final reminders = ReminderPlan.compute(
+          loans: const [],
+          accounts: const [],
+          txns: const [],
+          ious: [dibo, pabo, paid, undated],
+          trackingStart: trackingStart,
+          leadDays: 3,
+          now: now,
+        );
+
+        expect(reminders, hasLength(2));
+        expect(reminders[0].kind, ReminderKind.iou);
+        expect(reminders[0].scheduledAt, DateTime(2026, 12, 3, 9));
+        expect(reminders[0].dueDate, DateTime(2026, 12, 6));
+        expect(reminders[0].title, 'Collect ৳5,000 from Rahim');
+        expect(reminders[0].body, 'Due on 6 Dec 2026');
+
+        expect(reminders[1].kind, ReminderKind.iou);
+        expect(reminders[1].scheduledAt, DateTime(2026, 12, 6, 9));
+        expect(reminders[1].dueDate, DateTime(2026, 12, 9));
+        expect(reminders[1].title, 'Repay ৳3,000 to Karim');
+        expect(reminders[1].body, 'Due on 9 Dec 2026');
+      },
+    );
+
+    test(
+      'schedules budget alerts for >= 80% and >= 100% usage with deterministic timing',
+      () {
+        const safeItem = BudgetWatchItem(
+          line: BudgetLineView(
+            id: 'b-ok',
+            category: 'Transport',
+            monthlyBudget: 500000,
+          ),
+          spent: 350000,
+          status: BudgetStatus.ok,
+          pctUsed: 0.70,
+        );
+        const watchItem = BudgetWatchItem(
+          line: BudgetLineView(
+            id: 'b-watch',
+            category: 'Food',
+            monthlyBudget: 1000000, // ৳10,000
+          ),
+          spent: 850000, // ৳8,500
+          status: BudgetStatus.watch,
+          pctUsed: 0.85,
+        );
+        const exceededItem = BudgetWatchItem(
+          line: BudgetLineView(
+            id: 'b-over',
+            category: 'Shopping',
+            monthlyBudget: 500000, // ৳5,000
+          ),
+          spent: 620000, // ৳6,200
+          status: BudgetStatus.over,
+          pctUsed: 1.24,
+        );
+
+        // Before 20:00 -> scheduled at 20:00 same day
+        final morningReminders = ReminderPlan.compute(
+          loans: const [],
+          accounts: const [],
+          txns: const [],
+          budgetWatch: const [safeItem, watchItem, exceededItem],
+          trackingStart: trackingStart,
+          leadDays: 3,
+          now: now, // 2026-11-28 08:00
+        );
+
+        expect(morningReminders, hasLength(2));
+        final byTitle = {for (final r in morningReminders) r.title: r};
+        expect(byTitle.containsKey('Food budget at 85%'), isTrue);
+        expect(byTitle.containsKey('Shopping budget exceeded'), isTrue);
+
+        final foodAlert = byTitle['Food budget at 85%']!;
+        expect(foodAlert.kind, ReminderKind.budget);
+        expect(foodAlert.scheduledAt, DateTime(2026, 11, 28, 20));
+        expect(foodAlert.body, '৳8,500 of ৳10,000 spent this month');
+
+        final shopAlert = byTitle['Shopping budget exceeded']!;
+        expect(shopAlert.kind, ReminderKind.budget);
+        expect(shopAlert.scheduledAt, DateTime(2026, 11, 28, 20));
+        expect(shopAlert.body, '৳6,200 of ৳5,000 spent this month');
+
+        // At/after 20:00 -> scheduled at 09:00 next day (preserving UTC)
+        final lateUtc = DateTime.utc(2026, 11, 28, 20, 30);
+        final eveningReminders = ReminderPlan.compute(
+          loans: const [],
+          accounts: const [],
+          txns: const [],
+          budgetWatch: const [watchItem],
+          trackingStart: DateTime.utc(2026, 11, 28),
+          leadDays: 3,
+          now: lateUtc,
+        );
+
+        expect(eveningReminders, hasLength(1));
+        expect(eveningReminders.single.scheduledAt, DateTime.utc(2026, 11, 29, 9));
+        expect(eveningReminders.single.scheduledAt.isUtc, isTrue);
+      },
+    );
   });
 
   group('ReminderNotificationService', () {

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../app/theme.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../widgets/app_icons.dart';
 import '../../widgets/app_logo.dart';
@@ -24,14 +25,23 @@ class MoreScreen extends ConsumerWidget {
     } catch (_) {
       user = null;
     }
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    final localOnly = ref.watch(localOnlyModeProvider);
     final syncState = ref.watch(syncControllerProvider);
     final pendingCount = ref.watch(pendingOutboxCountProvider).asData?.value ?? 0;
 
     final fullName = (user?.userMetadata?['full_name'] as String?)?.trim();
-    final email = user?.email ?? 'Signed out';
-    final displayName =
-        (fullName != null && fullName.isNotEmpty) ? fullName : email;
-    final initial = displayName.isNotEmpty ? displayName[0].toUpperCase() : '?';
+    final isGuestLocal = user == null && localOnly;
+    final email = isGuestLocal
+        ? (l10n?.localOnlyModeSubtitle ??
+            'Stored on this device • Sign in anytime to sync')
+        : (user?.email ?? 'Signed out');
+    final displayName = isGuestLocal
+        ? (l10n?.localOnlyModeTitle ?? 'Local-Only Mode')
+        : ((fullName != null && fullName.isNotEmpty) ? fullName : email);
+    final initial = isGuestLocal
+        ? 'L'
+        : (displayName.isNotEmpty ? displayName[0].toUpperCase() : '?');
 
     Future<void> triggerSync() async {
       final res = await ref.read(syncControllerProvider.notifier).syncNow();
@@ -79,9 +89,17 @@ class MoreScreen extends ConsumerWidget {
       _Destination(
         icon: Icons.account_balance_wallet_outlined,
         accent: AppColors.teal,
-        title: 'Accounts',
+        title: l10n?.moreAccounts ?? 'Accounts',
         subtitle: 'View and reconcile balances',
         onTap: () => context.push('/accounts'),
+      ),
+      _Destination(
+        icon: Icons.handshake_outlined,
+        accent: AppColors.green,
+        title: l10n?.paboDiboTitle ?? 'Pabo / Dibo',
+        subtitle:
+            l10n?.paboDiboSubtitle ?? 'Track money given & borrowed (IOUs)',
+        onTap: () => context.push('/ious'),
       ),
       _Destination(
         icon: Icons.credit_card_outlined,
@@ -100,28 +118,28 @@ class MoreScreen extends ConsumerWidget {
       _Destination(
         icon: Icons.pie_chart_outline,
         accent: navyAccent,
-        title: 'Budget',
+        title: l10n?.tabBudget ?? 'Budget',
         subtitle: 'Monthly budget vs actual',
         onTap: () => context.push('/budget'),
       ),
       _Destination(
         icon: Icons.autorenew_rounded,
         accent: purpleAccent,
-        title: 'Recurring',
+        title: l10n?.moreRecurring ?? 'Recurring',
         subtitle: 'Bills & salary automation',
         onTap: () => context.push('/recurring'),
       ),
       _Destination(
         icon: Icons.category_outlined,
         accent: AppColors.teal,
-        title: 'Categories',
+        title: l10n?.moreCategories ?? 'Categories',
         subtitle: 'Manage income & expense categories',
         onTap: () => context.push('/categories'),
       ),
       _Destination(
         icon: Icons.assessment_outlined,
         accent: navyAccent,
-        title: 'Reports',
+        title: l10n?.moreReports ?? 'Reports',
         subtitle: 'Monthly statement & trend charts',
         onTap: () => context.push('/reports'),
       ),
@@ -171,21 +189,30 @@ class MoreScreen extends ConsumerWidget {
       _Destination(
         icon: Icons.settings_outlined,
         accent: slateAccent,
-        title: 'Settings',
+        title: l10n?.moreSettings ?? 'Settings',
         subtitle: 'Theme, language, number grouping, app lock & reminders',
         onTap: () => context.push('/settings'),
       ),
       _Destination(
-        icon: Icons.lock_reset_rounded,
-        accent: navyAccent,
-        title: 'Change Password',
-        subtitle: 'Update your account password & device sessions',
-        onTap: () => context.push('/change-password'),
+        icon: Icons.auto_awesome_outlined,
+        accent: AppColors.teal,
+        title: l10n?.moreSetupWizard ?? 'Setup Wizard',
+        subtitle: l10n?.moreSetupWizardSubtitle ??
+            'Re-run accounts & preferences setup',
+        onTap: () => context.push('/onboarding'),
       ),
+      if (!isGuestLocal)
+        _Destination(
+          icon: Icons.lock_reset_rounded,
+          accent: navyAccent,
+          title: l10n?.moreChangePassword ?? 'Change Password',
+          subtitle: 'Update your account password & device sessions',
+          onTap: () => context.push('/change-password'),
+        ),
     ];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('More')),
+      appBar: AppBar(title: Text(l10n?.moreTitle ?? 'More')),
       body: ResponsiveCenter(
         maxWidth: 840,
         child: ListView(
@@ -228,11 +255,18 @@ class MoreScreen extends ConsumerWidget {
                         ),
                       ],
                     );
-                    final signOutButton = TextButton.icon(
-                      onPressed: confirmSignOut,
-                      icon: const Icon(Icons.logout_rounded, size: 18),
-                      label: const Text('Sign out'),
-                    );
+                    final signOutButton = isGuestLocal
+                        ? FilledButton.tonalIcon(
+                            onPressed: () => context.push('/auth'),
+                            icon: const Icon(Icons.cloud_upload_outlined,
+                                size: 18,),
+                            label: Text(l10n?.signInToSync ?? 'Sign In'),
+                          )
+                        : TextButton.icon(
+                            onPressed: confirmSignOut,
+                            icon: const Icon(Icons.logout_rounded, size: 18),
+                            label: Text(l10n?.moreSignOut ?? 'Sign out'),
+                          );
 
                     if (constraints.maxWidth < 380) {
                       return Column(
@@ -267,11 +301,13 @@ class MoreScreen extends ConsumerWidget {
                 ),
               ),
             ),
-            const SectionHeader(title: 'Finance'),
+            SectionHeader(title: l10n?.moreFinanceSection ?? 'Finance'),
             _DestinationGroup(items: financeDestinations),
-            const SectionHeader(title: 'Sync & Data'),
+            SectionHeader(title: l10n?.moreSyncDataSection ?? 'Sync & Data'),
             _DestinationGroup(items: syncAndDataDestinations),
-            const SectionHeader(title: 'Security & Preferences'),
+            SectionHeader(
+              title: l10n?.moreSecuritySection ?? 'Security & Preferences',
+            ),
             _DestinationGroup(items: securityDestinations),
             const SizedBox(height: 16),
             Padding(

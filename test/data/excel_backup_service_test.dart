@@ -165,7 +165,7 @@ void main() {
 
       final bytes = await service.exportWorkbookBytes(db1);
 
-      // Verify workbook sheets (8 expected sheets, no default Sheet1).
+      // Verify workbook sheets (9 expected sheets, no default Sheet1).
       final decoded = Excel.decodeBytes(bytes);
       expect(decoded.tables.containsKey('Sheet1'), isFalse);
       expect(
@@ -178,6 +178,7 @@ void main() {
           'BudgetLines',
           'Categories',
           'RecurringRules',
+          'Ious',
           'Settings',
         }),
       );

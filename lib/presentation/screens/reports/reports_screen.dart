@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/theme.dart';
@@ -7,6 +8,7 @@ import '../../../data/export/pdf_report_service.dart';
 import '../../../domain/calculators/monthly_calculator.dart';
 import '../../../domain/calculators/report_calculator.dart';
 import '../../../domain/entities/entities.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../widgets/app_icons.dart';
 import '../../widgets/money_text.dart';
@@ -151,6 +153,9 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       final settings = settingsAsync.asData!.value;
 
       final monthTxns = _reportCalc.txnsInMonth(txns, month);
+      final prevMonth = DateTime(month.year, month.month - 1, 1);
+      final prevMonthExpenses =
+          _monthlyCalc.expenses(_reportCalc.txnsInMonth(txns, prevMonth));
       final income = _monthlyCalc.income(monthTxns);
       final expenses = _monthlyCalc.expenses(monthTxns);
       final debtPaid = _monthlyCalc.debtPaid(monthTxns);
@@ -178,6 +183,19 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         months: _monthsRange,
       );
 
+      void openCategoryTransactions(String category) {
+        final router = GoRouter.maybeOf(context);
+        if (router == null) return;
+        ref.read(transactionFilterProvider.notifier).set(
+              TransactionFilter(
+                month: DateTime(month.year, month.month, 1),
+                types: const {TransactionType.expense},
+                category: category,
+              ),
+            );
+        router.go('/transactions');
+      }
+
       body = ListView(
         padding: EdgeInsets.zero,
         children: [
@@ -193,6 +211,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                 monthLabelText: monthLabel(month),
                 income: income,
                 expenses: expenses,
+                prevMonthExpenses: prevMonthExpenses,
                 debtPaid: debtPaid,
                 netCashFlow: netCashFlow,
                 savedNet: savedNet,
@@ -214,6 +233,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                 child: ExpenseDonutChart(
                   slices: expenseSlices,
                   categoryMap: categoryMap,
+                  onCategoryTap: openCategoryTransactions,
                 ),
               ),
               _ReportChartCard(
@@ -229,9 +249,10 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       );
     }
 
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Reports'),
+        title: Text(l10n?.reportsTitle ?? 'Reports'),
         actions: [
           IconButton(
             icon: _exportingPdf
@@ -300,6 +321,7 @@ class _MonthlyStatementCard extends StatelessWidget {
     required this.monthLabelText,
     required this.income,
     required this.expenses,
+    this.prevMonthExpenses = 0,
     required this.debtPaid,
     required this.netCashFlow,
     required this.savedNet,
@@ -310,6 +332,7 @@ class _MonthlyStatementCard extends StatelessWidget {
   final String monthLabelText;
   final int income;
   final int expenses;
+  final int prevMonthExpenses;
   final int debtPaid;
   final int netCashFlow;
   final int savedNet;
@@ -371,6 +394,32 @@ class _MonthlyStatementCard extends StatelessWidget {
               paisa: expenses,
               valueColor: AppColors.expense,
             ),
+            if (prevMonthExpenses > 0) ...[
+              Padding(
+                padding: const EdgeInsets.only(left: 25, bottom: 4),
+                child: Builder(
+                  builder: (context) {
+                    final diff = expenses - prevMonthExpenses;
+                    final pct = ((diff.abs() / prevMonthExpenses) * 100).round();
+                    final isHigher = diff > 0;
+                    final color = isHigher ? AppColors.red : AppColors.green;
+                    final arrow = diff == 0 ? '•' : (isHigher ? '↑' : '↓');
+                    final label = diff == 0
+                        ? 'Same as last month'
+                        : '$arrow $pct% vs last month';
+                    return Text(
+                      label,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: diff == 0
+                            ? theme.colorScheme.onSurfaceVariant
+                            : color,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
             _StatementMoneyRow(
               icon: Icons.event_repeat_rounded,
               iconColor: AppColors.debt,

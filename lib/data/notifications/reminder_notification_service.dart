@@ -8,8 +8,9 @@ import '../../domain/calculators/account_calculator.dart';
 import '../../domain/calculators/loan_calculator.dart';
 import '../../domain/calculators/money_format.dart';
 import '../../domain/entities/entities.dart';
+import '../../presentation/providers.dart' show BudgetWatchItem;
 
-enum ReminderKind { emi, creditCard }
+enum ReminderKind { emi, creditCard, recurring, iou, budget }
 
 class ScheduledReminder {
   const ScheduledReminder({
@@ -39,6 +40,9 @@ class ReminderPlan {
     required DateTime trackingStart,
     required int leadDays,
     required DateTime now,
+    Iterable<RecurringRuleView> recurringRules = const [],
+    Iterable<IouView> ious = const [],
+    Iterable<BudgetWatchItem> budgetWatch = const [],
     String grouping = 'en_IN',
   }) {
     final safeLead = leadDays.clamp(0, 30);
@@ -96,12 +100,99 @@ class ReminderPlan {
       );
     }
 
+    for (final rule in recurringRules) {
+      if (!rule.isExpense) continue;
+
+      final scheduledAt = _scheduledAt(
+        rule.nextDueDate,
+        safeLead,
+        isUtc: now.isUtc,
+      );
+      if (!scheduledAt.isAfter(now)) continue;
+
+      final amountStr = MoneyFormat.takaWhole(rule.amount, grouping: grouping);
+      reminders.add(
+        ScheduledReminder(
+          id: _stableId(ReminderKind.recurring, rule.id),
+          kind: ReminderKind.recurring,
+          title: '${rule.title} bill due soon',
+          body: '$amountStr due on ${dateFmt.format(rule.nextDueDate)}',
+          scheduledAt: scheduledAt,
+          dueDate: rule.nextDueDate,
+        ),
+      );
+    }
+
+    for (final iou in ious) {
+      final due = iou.dueDate;
+      if (iou.isPaid || due == null) continue;
+
+      final scheduledAt = _scheduledAt(due, safeLead, isUtc: now.isUtc);
+      if (!scheduledAt.isAfter(now)) continue;
+
+      final amountStr = MoneyFormat.takaWhole(iou.amount, grouping: grouping);
+      final title = iou.isPabo
+          ? 'Collect $amountStr from ${iou.personName}'
+          : 'Repay $amountStr to ${iou.personName}';
+      reminders.add(
+        ScheduledReminder(
+          id: _stableId(ReminderKind.iou, iou.id),
+          kind: ReminderKind.iou,
+          title: title,
+          body: 'Due on ${dateFmt.format(due)}',
+          scheduledAt: scheduledAt,
+          dueDate: due,
+        ),
+      );
+    }
+
+    for (final item in budgetWatch) {
+      if (item.pctUsed < 0.8) continue;
+
+      final scheduledAt = _nextBudgetAlertTime(now);
+      final dueDate = now.isUtc
+          ? DateTime.utc(scheduledAt.year, scheduledAt.month, scheduledAt.day)
+          : DateTime(scheduledAt.year, scheduledAt.month, scheduledAt.day);
+      final title = item.pctUsed >= 1.0
+          ? '${item.line.category} budget exceeded'
+          : '${item.line.category} budget at ${(item.pctUsed * 100).round()}%';
+      final spentStr = MoneyFormat.takaWhole(item.spent, grouping: grouping);
+      final budgetStr = MoneyFormat.takaWhole(
+        item.line.monthlyBudget,
+        grouping: grouping,
+      );
+      reminders.add(
+        ScheduledReminder(
+          id: _stableId(ReminderKind.budget, item.line.id),
+          kind: ReminderKind.budget,
+          title: title,
+          body: '$spentStr of $budgetStr spent this month',
+          scheduledAt: scheduledAt,
+          dueDate: dueDate,
+        ),
+      );
+    }
+
     reminders.sort((a, b) {
       final cmp = a.scheduledAt.compareTo(b.scheduledAt);
       if (cmp != 0) return cmp;
       return a.id.compareTo(b.id);
     });
     return reminders;
+  }
+
+  static DateTime _nextBudgetAlertTime(DateTime now) {
+    final todayEvening = now.isUtc
+        ? DateTime.utc(now.year, now.month, now.day, 20)
+        : DateTime(now.year, now.month, now.day, 20);
+    if (now.isBefore(todayEvening)) {
+      return todayEvening;
+    }
+    final tomorrow = DateTime.utc(now.year, now.month, now.day)
+        .add(const Duration(days: 1));
+    return now.isUtc
+        ? DateTime.utc(tomorrow.year, tomorrow.month, tomorrow.day, 9)
+        : DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 9);
   }
 
   static DateTime _scheduledAt(

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/router.dart';
 import '../../../app/theme.dart';
 import '../../../domain/entities/entities.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_icons.dart';
@@ -41,9 +42,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final filter = ref.watch(transactionFilterProvider);
     final filtered = ref.watch(filteredTxnsProvider);
 
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Activity'),
+        title: Text(l10n?.navActivity ?? 'Activity'),
         actions: [
           IconButton(
             icon: Icon(_searchOpen ? Icons.close_rounded : Icons.search_rounded),

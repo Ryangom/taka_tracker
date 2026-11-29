@@ -13,6 +13,8 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
   TransactionsDao(super.db);
 
   /// Insert or update a transaction (we use id as the natural key).
+  /// Dual-writes [accountFromId] and [accountToId] by resolving matching
+  /// accounts when not explicitly provided.
   Future<String> upsert({
     required DateTime date,
     required String type,
@@ -21,6 +23,8 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
     required int amount,
     String description = '',
     String? accountTo,
+    String? accountFromId,
+    String? accountToId,
     String? linkedTo,
     String? notes,
     String? id,
@@ -28,6 +32,12 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
   }) async {
     final rowId = id ?? const Uuid().v4();
     final now = updatedAt ?? DateTime.now().toUtc();
+    final resolvedFromId =
+        accountFromId ?? (await db.accountsDao.byName(accountFrom))?.id;
+    final resolvedToId = accountToId ??
+        (accountTo == null || accountTo.isEmpty
+            ? null
+            : (await db.accountsDao.byName(accountTo))?.id);
     final companion = TransactionsCompanion.insert(
       id: rowId,
       updatedAt: now,
@@ -39,6 +49,8 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
       accountFrom: accountFrom,
       amount: amount,
       accountTo: Value(accountTo),
+      accountFromId: Value(resolvedFromId),
+      accountToId: Value(resolvedToId),
       linkedTo: Value(linkedTo),
       notes: Value(notes),
     );
@@ -87,12 +99,20 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
     return select(transactions).get();
   }
 
-  Future<List<Transaction>> forAccount(String accountName) {
+  Future<List<Transaction>> forAccount(
+    String accountName, {
+    String? accountId,
+  }) {
     return (select(transactions)
-          ..where((t) =>
-              t.deleted.equals(false) &
-              (t.accountFrom.equals(accountName) |
-                  t.accountTo.equals(accountName)),)
+          ..where((t) {
+            final matchesName = t.accountFrom.equals(accountName) |
+                t.accountTo.equals(accountName);
+            final matchesId = accountId == null
+                ? const Constant(false)
+                : (t.accountFromId.equals(accountId) |
+                    t.accountToId.equals(accountId));
+            return t.deleted.equals(false) & (matchesName | matchesId);
+          })
           ..orderBy([(t) => OrderingTerm.desc(t.date)]))
         .get();
   }

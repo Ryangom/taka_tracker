@@ -19,6 +19,7 @@ class ExcelImportPreview {
     required this.recurringCount,
     required this.settingsCount,
     required this.errors,
+    this.iousCount = 0,
   });
 
   final int transactionsCount;
@@ -28,6 +29,7 @@ class ExcelImportPreview {
   final int budgetsCount;
   final int categoriesCount;
   final int recurringCount;
+  final int iousCount;
   final int settingsCount;
   final List<String> errors;
 
@@ -41,6 +43,7 @@ class ExcelImportPreview {
       budgetsCount +
       categoriesCount +
       recurringCount +
+      iousCount +
       settingsCount;
 }
 
@@ -69,11 +72,12 @@ class ExcelBackupService {
   static const String budgetLinesSheet = 'BudgetLines';
   static const String categoriesSheet = 'Categories';
   static const String recurringRulesSheet = 'RecurringRules';
+  static const String iousSheet = 'Ious';
   static const String settingsSheet = 'Settings';
 
   static const SyncMerger _merger = SyncMerger();
 
-  /// Exports all 7 data tables (including `deleted == true` tombstones) plus
+  /// Exports all 8 data tables (including `deleted == true` tombstones) plus
   /// [SettingsDao.syncedSettingKeys] into an `.xlsx` byte buffer.
   Future<Uint8List> exportWorkbookBytes(AppDatabase db) async {
     final txns = await db.transactionsDao.allRows();
@@ -83,6 +87,7 @@ class ExcelBackupService {
     final budgets = await db.budgetDao.allRows();
     final categories = await db.categoriesDao.allRows();
     final recurring = await db.recurringDao.allRows();
+    final ious = await db.select(db.ious).get();
     final allSettings = await db.settingsDao.getAll();
 
     final excel = Excel.createExcel();
@@ -102,6 +107,8 @@ class ExcelBackupService {
       TextCellValue('notes'),
       TextCellValue('updatedAt'),
       TextCellValue('deleted'),
+      TextCellValue('accountFromId'),
+      TextCellValue('accountToId'),
     ]);
     for (final t in txns) {
       txSheet.appendRow(<CellValue?>[
@@ -117,6 +124,8 @@ class ExcelBackupService {
         _optText(t.notes),
         TextCellValue(t.updatedAt.toUtc().toIso8601String()),
         BoolCellValue(t.deleted),
+        _optText(t.accountFromId),
+        _optText(t.accountToId),
       ]);
     }
 
@@ -133,6 +142,8 @@ class ExcelBackupService {
       TextCellValue('dueDay'),
       TextCellValue('updatedAt'),
       TextCellValue('deleted'),
+      TextCellValue('isArchived'),
+      TextCellValue('includeInNetWorth'),
     ]);
     for (final a in accounts) {
       accSheet.appendRow(<CellValue?>[
@@ -146,6 +157,8 @@ class ExcelBackupService {
         _optInt(a.dueDay),
         TextCellValue(a.updatedAt.toUtc().toIso8601String()),
         BoolCellValue(a.deleted),
+        BoolCellValue(a.isArchived),
+        BoolCellValue(a.includeInNetWorth),
       ]);
     }
 
@@ -263,6 +276,7 @@ class ExcelBackupService {
       TextCellValue('notes'),
       TextCellValue('updatedAt'),
       TextCellValue('deleted'),
+      TextCellValue('accountFromId'),
     ]);
     for (final r in recurring) {
       recSheet.appendRow(<CellValue?>[
@@ -279,10 +293,42 @@ class ExcelBackupService {
         _optText(r.notes),
         TextCellValue(r.updatedAt.toUtc().toIso8601String()),
         BoolCellValue(r.deleted),
+        _optText(r.accountFromId),
       ]);
     }
 
-    // 8. Settings (synced keys only)
+    // 8. Ious
+    final iouSheet = excel[iousSheet];
+    iouSheet.appendRow(<CellValue?>[
+      TextCellValue('id'),
+      TextCellValue('direction'),
+      TextCellValue('personName'),
+      TextCellValue('amountPaisa'),
+      TextCellValue('givenDate'),
+      TextCellValue('dueDate'),
+      TextCellValue('isPaid'),
+      TextCellValue('paidDate'),
+      TextCellValue('notes'),
+      TextCellValue('updatedAt'),
+      TextCellValue('deleted'),
+    ]);
+    for (final i in ious) {
+      iouSheet.appendRow(<CellValue?>[
+        TextCellValue(i.id),
+        TextCellValue(i.direction),
+        TextCellValue(i.personName),
+        IntCellValue(i.amount),
+        TextCellValue(i.givenDate.toUtc().toIso8601String()),
+        _optDateText(i.dueDate),
+        BoolCellValue(i.isPaid),
+        _optDateText(i.paidDate),
+        _optText(i.notes),
+        TextCellValue(i.updatedAt.toUtc().toIso8601String()),
+        BoolCellValue(i.deleted),
+      ]);
+    }
+
+    // 9. Settings (synced keys only)
     final setSheet = excel[settingsSheet];
     setSheet.appendRow(<CellValue?>[
       TextCellValue('key'),
@@ -323,6 +369,7 @@ class ExcelBackupService {
       budgetsCount: parsed.budgets.length,
       categoriesCount: parsed.categories.length,
       recurringCount: parsed.recurring.length,
+      iousCount: parsed.ious.length,
       settingsCount: parsed.settings.length,
       errors: List<String>.unmodifiable(parsed.errors),
     );
@@ -356,6 +403,9 @@ class ExcelBackupService {
       final localRecurring = (await db.recurringDao.allRows())
           .map(_RecurringRow.fromDrift)
           .toList();
+      final localIous = (await db.select(db.ious).get())
+          .map(_IouRow.fromDrift)
+          .toList();
       final localSettings = await db.settingsDao.getAll();
 
       conflicts = _merger.conflictCount(localTxns, parsed.transactions) +
@@ -364,7 +414,8 @@ class ExcelBackupService {
           _merger.conflictCount(localGoals, parsed.goals) +
           _merger.conflictCount(localBudgets, parsed.budgets) +
           _merger.conflictCount(localCategories, parsed.categories) +
-          _merger.conflictCount(localRecurring, parsed.recurring);
+          _merger.conflictCount(localRecurring, parsed.recurring) +
+          _merger.conflictCount(localIous, parsed.ious);
 
       final mergedTxns = _merger.merge(localTxns, parsed.transactions);
       final mergedAccounts = _merger.merge(localAccounts, parsed.accounts);
@@ -374,6 +425,7 @@ class ExcelBackupService {
       final mergedCategories =
           _merger.merge(localCategories, parsed.categories);
       final mergedRecurring = _merger.merge(localRecurring, parsed.recurring);
+      final mergedIous = _merger.merge(localIous, parsed.ious);
 
       final txnsToApply = _diffToApply(localTxns, mergedTxns);
       final accountsToApply = _diffToApply(localAccounts, mergedAccounts);
@@ -383,6 +435,7 @@ class ExcelBackupService {
       final categoriesToApply =
           _diffToApply(localCategories, mergedCategories);
       final recurringToApply = _diffToApply(localRecurring, mergedRecurring);
+      final iousToApply = _diffToApply(localIous, mergedIous);
 
       for (final t in txnsToApply) {
         await db.into(db.transactions).insertOnConflictUpdate(
@@ -397,6 +450,8 @@ class ExcelBackupService {
                 accountFrom: t.accountFrom,
                 amount: t.amount,
                 accountTo: Value(t.accountTo),
+                accountFromId: Value(t.accountFromId),
+                accountToId: Value(t.accountToId),
                 linkedTo: Value(t.linkedTo),
                 notes: Value(t.notes),
               ),
@@ -417,6 +472,8 @@ class ExcelBackupService {
                 creditLimit: Value(a.creditLimit),
                 billingDay: Value(a.billingDay),
                 dueDay: Value(a.dueDay),
+                isArchived: Value(a.isArchived),
+                includeInNetWorth: Value(a.includeInNetWorth),
               ),
             );
         await db.syncDao.enqueue(entity: 'account', entityId: a.id);
@@ -495,6 +552,7 @@ class ExcelBackupService {
                 type: r.type,
                 category: r.category,
                 accountFrom: r.accountFrom,
+                accountFromId: Value(r.accountFromId),
                 amount: r.amount,
                 frequency: r.frequency,
                 dayOfMonth: Value(r.dayOfMonth),
@@ -504,6 +562,25 @@ class ExcelBackupService {
               ),
             );
         await db.syncDao.enqueue(entity: 'recurringRule', entityId: r.id);
+      }
+
+      for (final i in iousToApply) {
+        await db.into(db.ious).insertOnConflictUpdate(
+              IousCompanion.insert(
+                id: i.id,
+                updatedAt: i.updatedAt,
+                deleted: Value(i.deleted),
+                direction: i.direction,
+                personName: i.personName,
+                amount: i.amount,
+                givenDate: i.givenDate,
+                dueDate: Value(i.dueDate),
+                isPaid: Value(i.isPaid),
+                paidDate: Value(i.paidDate),
+                notes: Value(i.notes),
+              ),
+            );
+        await db.syncDao.enqueue(entity: 'iou', entityId: i.id);
       }
 
       var settingsApplied = 0;
@@ -524,6 +601,7 @@ class ExcelBackupService {
           budgetsToApply.length +
           categoriesToApply.length +
           recurringToApply.length +
+          iousToApply.length +
           settingsApplied;
     });
 
@@ -559,6 +637,7 @@ class ExcelBackupService {
     final budgets = _parseBudgets(sheets[budgetLinesSheet], errors);
     final categories = _parseCategories(sheets[categoriesSheet], errors);
     final recurring = _parseRecurring(sheets[recurringRulesSheet], errors);
+    final ious = _parseIous(sheets[iousSheet], errors);
     final settings = _parseSettings(sheets[settingsSheet], errors);
 
     return _ParsedWorkbook(
@@ -569,6 +648,7 @@ class ExcelBackupService {
       budgets: budgets,
       categories: categories,
       recurring: recurring,
+      ious: ious,
       settings: settings,
       errors: errors,
     );
@@ -646,6 +726,8 @@ class ExcelBackupService {
           );
         }
         final accountTo = _optString(row, headers, 'accountTo');
+        final accountFromId = _optString(row, headers, 'accountFromId');
+        final accountToId = _optString(row, headers, 'accountToId');
         final linkedTo = _optString(row, headers, 'linkedTo');
         final notes = _optString(row, headers, 'notes');
         final updatedAt = _reqDate(
@@ -675,6 +757,8 @@ class ExcelBackupService {
             accountFrom: accountFrom,
             amount: amount,
             accountTo: accountTo,
+            accountFromId: accountFromId,
+            accountToId: accountToId,
             linkedTo: linkedTo,
             notes: notes,
           ),
@@ -768,6 +852,21 @@ class ExcelBackupService {
           accountsSheet,
           rowNum,
         );
+        final isArchived = _optBool(
+          row,
+          headers,
+          'isArchived',
+          accountsSheet,
+          rowNum,
+        );
+        final includeInNetWorth = _optBool(
+          row,
+          headers,
+          'includeInNetWorth',
+          accountsSheet,
+          rowNum,
+          defaultValue: true,
+        );
 
         result.add(
           _AccountRow(
@@ -781,6 +880,8 @@ class ExcelBackupService {
             creditLimit: creditLimit,
             billingDay: billingDay,
             dueDay: dueDay,
+            isArchived: isArchived,
+            includeInNetWorth: includeInNetWorth,
           ),
         );
       } on _RowParseException catch (e) {
@@ -1116,6 +1217,7 @@ class ExcelBackupService {
           recurringRulesSheet,
           rowNum,
         );
+        final accountFromId = _optString(row, headers, 'accountFromId');
 
         result.add(
           _RecurringRow(
@@ -1126,11 +1228,111 @@ class ExcelBackupService {
             type: type,
             category: category,
             accountFrom: accountFrom,
+            accountFromId: accountFromId,
             amount: amount,
             frequency: frequency,
             dayOfMonth: dayOfMonth,
             nextDueDate: nextDueDate,
             autoLog: autoLog,
+            notes: notes,
+          ),
+        );
+      } on _RowParseException catch (e) {
+        errors.add(e.message);
+      }
+    }
+    return result;
+  }
+
+  List<_IouRow> _parseIous(Sheet? sheet, List<String> errors) {
+    if (sheet == null || sheet.rows.isEmpty) return <_IouRow>[];
+    final headers = _headerMap(sheet.rows.first);
+    final result = <_IouRow>[];
+
+    for (var i = 1; i < sheet.rows.length; i++) {
+      final row = sheet.rows[i];
+      if (_isBlankRow(row)) continue;
+      final rowNum = i + 1;
+      try {
+        final id = _reqString(row, headers, 'id', iousSheet, rowNum);
+        final rawDirection =
+            _reqString(row, headers, 'direction', iousSheet, rowNum);
+        final direction = rawDirection.toLowerCase();
+        if (direction != 'pabo' && direction != 'dibo') {
+          throw _RowParseException(
+            '$iousSheet row $rowNum: unknown direction "$rawDirection"',
+          );
+        }
+        final personName =
+            _reqString(row, headers, 'personName', iousSheet, rowNum);
+        final amount = _reqInt(
+          row,
+          headers,
+          'amountPaisa',
+          iousSheet,
+          rowNum,
+        );
+        if (amount <= 0) {
+          throw _RowParseException(
+            '$iousSheet row $rowNum: amount must be greater than zero',
+          );
+        }
+        final givenDate = _reqDate(
+          row,
+          headers,
+          'givenDate',
+          iousSheet,
+          rowNum,
+        );
+        final dueDate = _optDate(
+          row,
+          headers,
+          'dueDate',
+          iousSheet,
+          rowNum,
+        );
+        final isPaid = _optBool(
+          row,
+          headers,
+          'isPaid',
+          iousSheet,
+          rowNum,
+        );
+        final paidDate = _optDate(
+          row,
+          headers,
+          'paidDate',
+          iousSheet,
+          rowNum,
+        );
+        final notes = _optString(row, headers, 'notes');
+        final updatedAt = _reqDate(
+          row,
+          headers,
+          'updatedAt',
+          iousSheet,
+          rowNum,
+        );
+        final deleted = _optBool(
+          row,
+          headers,
+          'deleted',
+          iousSheet,
+          rowNum,
+        );
+
+        result.add(
+          _IouRow(
+            id: id,
+            updatedAt: updatedAt,
+            deleted: deleted,
+            direction: direction,
+            personName: personName,
+            amount: amount,
+            givenDate: givenDate,
+            dueDate: dueDate,
+            isPaid: isPaid,
+            paidDate: paidDate,
             notes: notes,
           ),
         );
@@ -1177,6 +1379,9 @@ class ExcelBackupService {
   }
 
   static CellValue? _optText(String? v) => v == null ? null : TextCellValue(v);
+
+  static CellValue? _optDateText(DateTime? v) =>
+      v == null ? null : TextCellValue(v.toUtc().toIso8601String());
 
   static CellValue? _optInt(int? v) => v == null ? null : IntCellValue(v);
 
@@ -1325,6 +1530,27 @@ class ExcelBackupService {
     return parsed;
   }
 
+  static DateTime? _optDate(
+    List<Data?> row,
+    Map<String, int> headers,
+    String column,
+    String sheetName,
+    int rowNum,
+  ) {
+    final cell = _cellAt(row, headers, column);
+    if (cell == null) return null;
+    if (cell is TextCellValue && cell.toString().trim().isEmpty) {
+      return null;
+    }
+    final parsed = _tryParseDate(cell);
+    if (parsed == null) {
+      throw _RowParseException(
+        '$sheetName row $rowNum: invalid $column "${_cellAsString(cell)}"',
+      );
+    }
+    return parsed;
+  }
+
   static DateTime? _tryParseDate(CellValue cell) {
     return switch (cell) {
       DateTimeCellValue() => cell.asDateTimeUtc(),
@@ -1339,10 +1565,11 @@ class ExcelBackupService {
     Map<String, int> headers,
     String column,
     String sheetName,
-    int rowNum,
-  ) {
+    int rowNum, {
+    bool defaultValue = false,
+  }) {
     final cell = _cellAt(row, headers, column);
-    if (cell == null) return false;
+    if (cell == null) return defaultValue;
     switch (cell) {
       case BoolCellValue():
         return cell.value;
@@ -1354,10 +1581,10 @@ class ExcelBackupService {
         );
       case TextCellValue():
         final normalized = cell.toString().trim().toLowerCase();
-        if (normalized.isEmpty ||
-            normalized == 'false' ||
-            normalized == '0' ||
-            normalized == 'no') {
+        if (normalized.isEmpty) {
+          return defaultValue;
+        }
+        if (normalized == 'false' || normalized == '0' || normalized == 'no') {
           return false;
         }
         if (normalized == 'true' || normalized == '1' || normalized == 'yes') {
@@ -1389,6 +1616,7 @@ class _ParsedWorkbook {
     this.budgets = const <_BudgetRow>[],
     this.categories = const <_CategoryRow>[],
     this.recurring = const <_RecurringRow>[],
+    this.ious = const <_IouRow>[],
     this.settings = const <String, String>{},
     this.errors = const <String>[],
   });
@@ -1400,6 +1628,7 @@ class _ParsedWorkbook {
   final List<_BudgetRow> budgets;
   final List<_CategoryRow> categories;
   final List<_RecurringRow> recurring;
+  final List<_IouRow> ious;
   final Map<String, String> settings;
   final List<String> errors;
 }
@@ -1416,6 +1645,8 @@ class _TxnRow extends VersionedRow {
     required this.accountFrom,
     required this.amount,
     required this.accountTo,
+    required this.accountFromId,
+    required this.accountToId,
     required this.linkedTo,
     required this.notes,
   }) : super(id, updatedAt, deleted);
@@ -1431,6 +1662,8 @@ class _TxnRow extends VersionedRow {
         accountFrom: t.accountFrom,
         amount: t.amount,
         accountTo: t.accountTo,
+        accountFromId: t.accountFromId,
+        accountToId: t.accountToId,
         linkedTo: t.linkedTo,
         notes: t.notes,
       );
@@ -1442,6 +1675,8 @@ class _TxnRow extends VersionedRow {
   final String accountFrom;
   final int amount;
   final String? accountTo;
+  final String? accountFromId;
+  final String? accountToId;
   final String? linkedTo;
   final String? notes;
 }
@@ -1458,6 +1693,8 @@ class _AccountRow extends VersionedRow {
     required this.creditLimit,
     required this.billingDay,
     required this.dueDay,
+    required this.isArchived,
+    required this.includeInNetWorth,
   }) : super(id, updatedAt, deleted);
 
   factory _AccountRow.fromDrift(Account a) => _AccountRow(
@@ -1471,6 +1708,8 @@ class _AccountRow extends VersionedRow {
         creditLimit: a.creditLimit,
         billingDay: a.billingDay,
         dueDay: a.dueDay,
+        isArchived: a.isArchived,
+        includeInNetWorth: a.includeInNetWorth,
       );
 
   final String name;
@@ -1480,6 +1719,8 @@ class _AccountRow extends VersionedRow {
   final int? creditLimit;
   final int? billingDay;
   final int? dueDay;
+  final bool isArchived;
+  final bool includeInNetWorth;
 }
 
 class _LoanRow extends VersionedRow {
@@ -1608,6 +1849,7 @@ class _RecurringRow extends VersionedRow {
     required this.type,
     required this.category,
     required this.accountFrom,
+    required this.accountFromId,
     required this.amount,
     required this.frequency,
     required this.dayOfMonth,
@@ -1624,6 +1866,7 @@ class _RecurringRow extends VersionedRow {
         type: r.type,
         category: r.category,
         accountFrom: r.accountFrom,
+        accountFromId: r.accountFromId,
         amount: r.amount,
         frequency: r.frequency,
         dayOfMonth: r.dayOfMonth,
@@ -1636,10 +1879,50 @@ class _RecurringRow extends VersionedRow {
   final String type;
   final String category;
   final String accountFrom;
+  final String? accountFromId;
   final int amount;
   final String frequency;
   final int? dayOfMonth;
   final DateTime nextDueDate;
   final bool autoLog;
+  final String? notes;
+}
+
+class _IouRow extends VersionedRow {
+  const _IouRow({
+    required String id,
+    required DateTime updatedAt,
+    required bool deleted,
+    required this.direction,
+    required this.personName,
+    required this.amount,
+    required this.givenDate,
+    required this.dueDate,
+    required this.isPaid,
+    required this.paidDate,
+    required this.notes,
+  }) : super(id, updatedAt, deleted);
+
+  factory _IouRow.fromDrift(IousData i) => _IouRow(
+        id: i.id,
+        updatedAt: i.updatedAt.toUtc(),
+        deleted: i.deleted,
+        direction: i.direction,
+        personName: i.personName,
+        amount: i.amount,
+        givenDate: i.givenDate.toUtc(),
+        dueDate: i.dueDate?.toUtc(),
+        isPaid: i.isPaid,
+        paidDate: i.paidDate?.toUtc(),
+        notes: i.notes,
+      );
+
+  final String direction;
+  final String personName;
+  final int amount;
+  final DateTime givenDate;
+  final DateTime? dueDate;
+  final bool isPaid;
+  final DateTime? paidDate;
   final String? notes;
 }

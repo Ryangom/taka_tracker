@@ -34,6 +34,7 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
   late final TextEditingController _notes;
   late AccountType _type;
   late bool _isMainBank;
+  late bool _includeInNetWorth;
   String? _balanceError;
   bool _saving = false;
 
@@ -46,6 +47,7 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
     _name = TextEditingController(text: e?.name ?? '');
     _type = e?.type ?? widget.initialType ?? AccountType.cash;
     _isMainBank = e?.isPrimary ?? false;
+    _includeInNetWorth = e?.includeInNetWorth ?? true;
     final bal = e?.openingBalance ?? 0;
     _balance = TextEditingController(
       text: bal == 0
@@ -151,6 +153,8 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
           creditLimit: creditLimit,
           billingDay: billingDay,
           dueDay: dueDay,
+          isArchived: editing.isArchived,
+          includeInNetWorth: _includeInNetWorth,
           notes: notes.isEmpty ? null : notes,
         );
         savedId = editing.id;
@@ -162,6 +166,7 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
           creditLimit: creditLimit,
           billingDay: billingDay,
           dueDay: dueDay,
+          includeInNetWorth: _includeInNetWorth,
           notes: notes.isEmpty ? null : notes,
         );
       }
@@ -228,14 +233,16 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
             [
               if (hasActiveRules)
                 'Recurring rules still reference this account and will stop '
-                    'pointing at a valid account.'
+                    'pointing at an active account.'
               else
-                'This account will be hidden from all lists.',
+                'This account will be moved to Archived Accounts and hidden '
+                    'from transaction pickers.',
               if (balance != 0)
-                'Its balance history is preserved, but it can no longer be '
-                    'used for new transactions.'
+                'Its balance and historical net worth stay preserved, and you '
+                    'can restore it anytime.'
               else
-                'You can restore it later from a backup export.',
+                'Its transaction history stays preserved, and you can restore '
+                    'it anytime from Archived Accounts.',
             ].join('\n\n'),
           ),
           actions: [
@@ -265,7 +272,7 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
           remainingBanks.length == 1 ? remainingBanks.first.id : null,
         );
       }
-      await dao.softDelete(editing.id);
+      await dao.setArchived(editing.id, archived: true);
 
       // Stop filtering the Activity ledger by an account that no longer exists.
       final filter = ref.read(transactionFilterProvider);
@@ -293,7 +300,7 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
     final mainBankLabel = l10n?.mainBankAccount ?? 'Main Bank Account';
     return SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -302,7 +309,7 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
               widget.editing == null ? 'Add Account' : 'Edit Account',
               style: theme.textTheme.titleLarge,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             TextField(
               controller: _name,
               decoration: const InputDecoration(
@@ -310,7 +317,7 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
                 prefixIcon: Icon(Icons.badge_outlined),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             DropdownButtonFormField<AccountType>(
               initialValue: _type,
               isExpanded: true,
@@ -341,7 +348,7 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
                 _balanceError = null;
               }),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             TextField(
               controller: _balance,
               keyboardType: TextInputType.numberWithOptions(
@@ -364,7 +371,7 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
               ),
             ),
             if (_isCard) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               TextField(
                 controller: _creditLimit,
                 keyboardType:
@@ -375,7 +382,7 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
                   labelText: 'Credit Limit (optional)',
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               Row(
                 children: [
                   Expanded(
@@ -402,18 +409,34 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
                 ],
               ),
             ],
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             TextField(
               controller: _notes,
-              maxLines: 2,
+              maxLines: 1,
               decoration: const InputDecoration(
                 labelText: 'Notes (optional)',
                 prefixIcon: Icon(Icons.sticky_note_2_outlined),
               ),
             ),
+            const SizedBox(height: 4),
+            SwitchListTile(
+              dense: true,
+              visualDensity: VisualDensity.compact,
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Include in Net Worth'),
+              subtitle: Text(
+                _includeInNetWorth
+                    ? 'Counts toward Net Position & Safe to Spend'
+                    : 'Excluded from Net Position & Safe to Spend',
+              ),
+              value: _includeInNetWorth,
+              onChanged: (v) => setState(() => _includeInNetWorth = v),
+            ),
             if (_type == AccountType.bank) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
               SwitchListTile(
+                dense: true,
+                visualDensity: VisualDensity.compact,
                 contentPadding: EdgeInsets.zero,
                 title: Text('Set as $mainBankLabel'),
                 subtitle: Text(
@@ -425,14 +448,14 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
                 onChanged: (v) => setState(() => _isMainBank = v),
               ),
             ],
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: _saving ? null : _save,
               icon: const Icon(Icons.check_rounded),
               label: const Text('Save'),
             ),
-            if (widget.editing != null) ...[
-              const SizedBox(height: 8),
+            if (widget.editing != null && !widget.editing!.isArchived) ...[
+              const SizedBox(height: 6),
               TextButton.icon(
                 onPressed: _saving ? null : _archive,
                 icon: Icon(

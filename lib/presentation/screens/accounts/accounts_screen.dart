@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -26,6 +28,31 @@ class AccountsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final balances = ref.watch(accountBalancesProvider);
+    final allAccounts =
+        ref.watch(allAccountViewsProvider).asData?.value ??
+            const <AccountView>[];
+    final txns =
+        ref.watch(txnViewsProvider).asData?.value ?? const <TxnView>[];
+    final archivedAccounts = allAccounts.where((a) => a.isArchived).toList();
+    final archivedBalances = <AccountBalance>[];
+    if (archivedAccounts.isNotEmpty) {
+      final computed = const AccountCalculator().computeAll(allAccounts, txns);
+      for (final a in archivedAccounts) {
+        final stats = computed[a.id];
+        if (stats != null) {
+          archivedBalances.add(
+            AccountBalance(
+              account: a,
+              balance: stats.balance,
+              cardOwed: stats.cardOwed,
+              utilization: stats.utilization,
+              availableCredit: stats.availableCredit,
+            ),
+          );
+        }
+      }
+    }
+
     return Scaffold(
       appBar: AppBar(title: const Text('Accounts')),
       floatingActionButton: FloatingActionButton.extended(
@@ -37,7 +64,7 @@ class AccountsScreen extends ConsumerWidget {
         label: const Text('Add'),
       ),
       body: balances.when(
-        data: (items) => _build(context, ref, items),
+        data: (items) => _build(context, ref, items, archivedBalances),
         loading: () => ResponsiveCenter(
           maxWidth: 960,
           child: ListView(
@@ -53,6 +80,7 @@ class AccountsScreen extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     List<AccountBalance> items,
+    List<AccountBalance> archivedBalances,
   ) {
     final assets = items
         .where((i) => !i.account.type.isCreditCard)
@@ -138,6 +166,10 @@ class AccountsScreen extends ConsumerWidget {
               ],
             ),
           ],
+          if (archivedBalances.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _ArchivedAccountsSection(items: archivedBalances),
+          ],
         ],
       ),
     );
@@ -213,34 +245,71 @@ class _AccountCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Flexible(
-                          child: Text(
-                            item.account.name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w700),
-                          ),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                item.account.name,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleMedium
+                                    ?.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                            if (item.account.isPrimary) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 1,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.primaryContainer,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  l10n?.mainBadge ?? 'Main',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color:
+                                        theme.colorScheme.onPrimaryContainer,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
-                        if (item.account.isPrimary) ...[
-                          const SizedBox(width: 6),
+                        if (!item.account.includeInNetWorth) ...[
+                          const SizedBox(height: 4),
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 6,
-                              vertical: 1,
+                              vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: theme.colorScheme.primaryContainer,
+                              color: theme.colorScheme.surfaceContainerHighest,
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: Text(
-                              l10n?.mainBadge ?? 'Main',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onPrimaryContainer,
-                                fontWeight: FontWeight.w700,
-                              ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.visibility_off_outlined,
+                                  size: 12,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'Excluded from Net Worth',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
@@ -357,6 +426,106 @@ class _AccountCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _ArchivedAccountsSection extends ConsumerWidget {
+  const _ArchivedAccountsSection({required this.items});
+
+  final List<AccountBalance> items;
+
+  Future<void> _restore(
+    BuildContext context,
+    WidgetRef ref,
+    AccountView account,
+  ) async {
+    await ref
+        .read(databaseProvider)
+        .accountsDao
+        .setArchived(account.id, archived: false);
+    unawaited(ref.read(syncControllerProvider.notifier).syncNow());
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Restored ${account.name}.')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: ExpansionTile(
+        shape: const Border(),
+        collapsedShape: const Border(),
+        leading: Icon(
+          Icons.archive_outlined,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+        title: Text(
+          'Archived Accounts (${items.length})',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        subtitle: Text(
+          'Hidden from pickers; history preserved',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        children: [
+          for (final item in items) ...[
+            Divider(
+              height: 1,
+              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+            ),
+            ListTile(
+              onTap: () => context.push('/accounts/${item.account.id}'),
+              leading: TintedIconBadge(
+                icon: AppIcons.forAccountType(item.account.type),
+                color: theme.colorScheme.onSurfaceVariant,
+                size: 36,
+              ),
+              title: Text(
+                item.account.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              subtitle: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      AppIcons.labelForAccountType(item.account.type),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  const Text(' • '),
+                  MoneyText(
+                    paisa: item.balance,
+                    colorizeBySign: true,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              trailing: OutlinedButton(
+                onPressed: () => _restore(context, ref, item.account),
+                child: const Text('Restore'),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

@@ -63,12 +63,15 @@ class DashboardCalculator {
   }
 
   /// Sum of positive credit-card balances (overpayments/refunds held on the
-  /// card). Zero for non-credit-card accounts.
+  /// card) for accounts included in net worth. Zero for non-credit-card
+  /// accounts.
   int totalCardPositiveCredit(
     Iterable<AccountView> accounts,
     Iterable<TxnView> txns,
   ) {
-    return accounts.where((a) => a.type.isCreditCard).fold(0, (sum, a) {
+    return accounts
+        .where((a) => a.type.isCreditCard && a.includeInNetWorth)
+        .fold(0, (sum, a) {
       final balance = _accounts.currentBalance(a, txns);
       return sum + (balance > 0 ? balance : 0);
     });

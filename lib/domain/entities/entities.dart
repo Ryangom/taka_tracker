@@ -71,6 +71,8 @@ class TxnView {
     required this.amount,
     this.description = '',
     this.accountTo,
+    this.accountFromId,
+    this.accountToId,
     this.linkedTo,
     this.notes,
   });
@@ -83,6 +85,8 @@ class TxnView {
   final int amount; // paisa, always > 0
   final String description;
   final String? accountTo;
+  final String? accountFromId;
+  final String? accountToId;
   final String? linkedTo;
   final String? notes;
 }
@@ -97,6 +101,8 @@ class AccountView {
     this.billingDay,
     this.dueDay,
     this.isPrimary = false,
+    this.isArchived = false,
+    this.includeInNetWorth = true,
     this.notes,
   });
 
@@ -110,6 +116,12 @@ class AccountView {
 
   /// Whether this is the user's Main Bank Account (active bank only).
   final bool isPrimary;
+
+  /// Non-destructive archive flag: hidden from pickers while preserving history.
+  final bool isArchived;
+
+  /// Whether this account's balance counts toward Net Position / Safe to Spend.
+  final bool includeInNetWorth;
 
   /// Free-form user notes about the account.
   final String? notes;
@@ -196,6 +208,7 @@ class RecurringRuleView {
     required this.type,
     required this.category,
     required this.accountFrom,
+    this.accountFromId,
     required this.amount,
     required this.frequency,
     required this.nextDueDate,
@@ -209,6 +222,7 @@ class RecurringRuleView {
   final TransactionType type; // expense | income
   final String category;
   final String accountFrom;
+  final String? accountFromId;
   final int amount; // paisa
   final RecurringFrequency frequency;
   final int? dayOfMonth; // 1–31
@@ -218,6 +232,46 @@ class RecurringRuleView {
 
   bool get isExpense => type == TransactionType.expense;
   bool get isIncome => type == TransactionType.income;
+}
+
+/// Direction of an informal IOU ("Pabo / Dibo").
+enum IouDirection {
+  /// I gave money — owed to me (পাবো).
+  pabo,
+
+  /// I borrowed money — I owe (দিবো).
+  dibo;
+
+  static IouDirection fromName(String s) {
+    return s.toLowerCase() == 'dibo' ? IouDirection.dibo : IouDirection.pabo;
+  }
+}
+
+class IouView {
+  const IouView({
+    required this.id,
+    required this.direction,
+    required this.personName,
+    required this.amount,
+    required this.givenDate,
+    this.dueDate,
+    this.isPaid = false,
+    this.paidDate,
+    this.notes,
+  });
+
+  final String id;
+  final IouDirection direction;
+  final String personName;
+  final int amount; // paisa, always > 0
+  final DateTime givenDate;
+  final DateTime? dueDate;
+  final bool isPaid;
+  final DateTime? paidDate;
+  final String? notes;
+
+  bool get isPabo => direction == IouDirection.pabo;
+  bool get isDibo => direction == IouDirection.dibo;
 }
 
 class LoanView {

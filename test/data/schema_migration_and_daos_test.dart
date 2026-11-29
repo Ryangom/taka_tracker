@@ -12,8 +12,81 @@ void main() {
 
   tearDown(() async => db.close());
 
-  test('schema version is 2', () {
-    expect(db.schemaVersion, 2);
+  test('schema version is 3', () {
+    expect(db.schemaVersion, 3);
+  });
+
+  test('IousDao upsert, markPaid, markUnpaid, and softDelete', () async {
+    final id = await db.iousDao.upsert(
+      direction: 'pabo',
+      personName: 'Rahim',
+      amount: 150000,
+      givenDate: DateTime.utc(2026, 11, 10),
+    );
+    var active = await db.iousDao.activeIous();
+    expect(active.length, 1);
+    expect(active.single.isPaid, isFalse);
+    expect(active.single.paidDate, isNull);
+
+    final paidAt = DateTime.utc(2026, 11, 20);
+    await db.iousDao.markPaid(id, paidDate: paidAt);
+    active = await db.iousDao.activeIous();
+    expect(active.single.isPaid, isTrue);
+    expect(active.single.paidDate?.toUtc(), paidAt);
+
+    await db.iousDao.markUnpaid(id);
+    active = await db.iousDao.activeIous();
+    expect(active.single.isPaid, isFalse);
+    expect(active.single.paidDate, isNull);
+
+    await db.iousDao.softDelete(id);
+    expect(await db.iousDao.activeIous(), isEmpty);
+  });
+
+  test('RecurringDao.processAutoLogDueRules logs due autoLog rules once',
+      () async {
+    await db.accountsDao.upsert(
+      name: 'Cash',
+      type: 'cash',
+      openingBalance: 1000000,
+    );
+    await db.recurringDao.upsert(
+      title: 'Internet Bill',
+      type: 'expense',
+      category: 'Mobile & Internet',
+      accountFrom: 'Cash',
+      amount: 120000,
+      frequency: 'monthly',
+      dayOfMonth: 5,
+      nextDueDate: DateTime.utc(2026, 11, 5),
+      autoLog: true,
+    );
+    await db.recurringDao.upsert(
+      title: 'Manual Bill',
+      type: 'expense',
+      category: 'Bills & Fees',
+      accountFrom: 'Cash',
+      amount: 50000,
+      frequency: 'monthly',
+      dayOfMonth: 5,
+      nextDueDate: DateTime.utc(2026, 11, 5),
+      autoLog: false,
+    );
+
+    final posted = await db.recurringDao.processAutoLogDueRules(
+      now: DateTime.utc(2026, 11, 20),
+    );
+    expect(posted, 1);
+    final txns = await db.transactionsDao.watchAllActive();
+    expect(txns.length, 1);
+    expect(txns.single.description, 'Internet Bill');
+    expect(txns.single.accountFromId, isNotNull);
+
+    // Running again on the same day should be a no-op.
+    final postedAgain = await db.recurringDao.processAutoLogDueRules(
+      now: DateTime.utc(2026, 11, 20),
+    );
+    expect(postedAgain, 0);
   });
 
   test('seedDefaultsIfEmpty seeds 20 categories and is idempotent', () async {

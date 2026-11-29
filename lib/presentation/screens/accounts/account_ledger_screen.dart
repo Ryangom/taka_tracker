@@ -27,7 +27,7 @@ class AccountLedgerScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final accountsAsync = ref.watch(accountViewsProvider);
+    final accountsAsync = ref.watch(allAccountViewsProvider);
     final accounts = accountsAsync.asData?.value ?? const <AccountView>[];
     AccountView? account;
     for (final a in accounts) {
@@ -49,11 +49,12 @@ class AccountLedgerScreen extends ConsumerWidget {
         body: const EmptyStateView(
           icon: Icons.account_balance_wallet_outlined,
           title: 'Account not found',
-          message: 'It may have been archived.',
+          message: 'It may have been deleted.',
         ),
       );
     }
 
+    final theme = Theme.of(context);
     final txnsAsync = ref.watch(txnViewsProvider);
     final txns = (txnsAsync.asData?.value ?? const <TxnView>[])
         .where((t) => t.accountFrom == acc.name || t.accountTo == acc.name)
@@ -67,6 +68,12 @@ class AccountLedgerScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(acc.name),
         actions: [
+          if (acc.isArchived)
+            TextButton.icon(
+              onPressed: () => _restore(context, ref, acc),
+              icon: const Icon(Icons.unarchive_outlined, size: 18),
+              label: const Text('Restore'),
+            ),
           IconButton(
             icon: const Icon(Icons.edit_outlined),
             tooltip: 'Edit account',
@@ -104,7 +111,9 @@ class AccountLedgerScreen extends ConsumerWidget {
                         children: [
                           TintedIconBadge(
                             icon: AppIcons.forAccountType(acc.type),
-                            color: AppIcons.colorForAccountType(acc.type),
+                            color: acc.isArchived
+                                ? theme.colorScheme.onSurfaceVariant
+                                : AppIcons.colorForAccountType(acc.type),
                             size: 38,
                           ),
                           const SizedBox(width: 12),
@@ -112,9 +121,38 @@ class AccountLedgerScreen extends ConsumerWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
-                                  'Current Balance',
-                                  style: TextStyle(fontSize: 12),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    const Text(
+                                      'Current Balance',
+                                      style: TextStyle(fontSize: 12),
+                                    ),
+                                    if (acc.isArchived)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: theme.colorScheme
+                                              .surfaceContainerHighest,
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                        ),
+                                        child: Text(
+                                          'Archived',
+                                          style: theme.textTheme.labelSmall
+                                              ?.copyWith(
+                                            color: theme
+                                                .colorScheme.onSurfaceVariant,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
                                 ),
                                 FittedBox(
                                   fit: BoxFit.scaleDown,
@@ -133,19 +171,26 @@ class AccountLedgerScreen extends ConsumerWidget {
                           ),
                         ],
                       ),
-                      OutlinedButton.icon(
-                        onPressed: txnsLoading
-                            ? null
-                            : () => _reconcile(
-                                  context,
-                                  ref,
-                                  acc,
-                                  balance,
-                                  cardOwed,
-                                ),
-                        icon: const Icon(Icons.tune_rounded, size: 18),
-                        label: const Text('Reconcile'),
-                      ),
+                      if (acc.isArchived)
+                        FilledButton.tonalIcon(
+                          onPressed: () => _restore(context, ref, acc),
+                          icon: const Icon(Icons.unarchive_outlined, size: 18),
+                          label: const Text('Restore'),
+                        )
+                      else
+                        OutlinedButton.icon(
+                          onPressed: txnsLoading
+                              ? null
+                              : () => _reconcile(
+                                    context,
+                                    ref,
+                                    acc,
+                                    balance,
+                                    cardOwed,
+                                  ),
+                          icon: const Icon(Icons.tune_rounded, size: 18),
+                          label: const Text('Reconcile'),
+                        ),
                     ],
                   ),
                 ),
@@ -186,6 +231,22 @@ class AccountLedgerScreen extends ConsumerWidget {
     );
   }
 
+  Future<void> _restore(
+    BuildContext context,
+    WidgetRef ref,
+    AccountView account,
+  ) async {
+    await ref
+        .read(databaseProvider)
+        .accountsDao
+        .setArchived(account.id, archived: false);
+    unawaited(ref.read(syncControllerProvider.notifier).syncNow());
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Restored ${account.name}.')),
+    );
+  }
+
   Future<void> _reconcile(
     BuildContext context,
     WidgetRef ref,
@@ -220,6 +281,8 @@ class AccountLedgerScreen extends ConsumerWidget {
           creditLimit: account.creditLimit,
           billingDay: account.billingDay,
           dueDay: account.dueDay,
+          isArchived: account.isArchived,
+          includeInNetWorth: account.includeInNetWorth,
           notes: account.notes,
           updatedAt: DateTime.now().toUtc(),
         );

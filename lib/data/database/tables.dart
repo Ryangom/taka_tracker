@@ -16,6 +16,8 @@ class Transactions extends Table {
   TextColumn get accountFrom => text()(); // account name
   IntColumn get amount => integer()(); // paisa, always > 0
   TextColumn get accountTo => text().nullable()(); // transfers only
+  TextColumn get accountFromId => text().nullable()(); // UUID ref to Accounts.id
+  TextColumn get accountToId => text().nullable()(); // UUID ref (transfers only)
   TextColumn get linkedTo => text().nullable()(); // loan or savings goal name
   TextColumn get notes => text().nullable()();
 
@@ -37,6 +39,11 @@ class Accounts extends Table {
   IntColumn get creditLimit => integer().nullable()(); // paisa
   IntColumn get billingDay => integer().nullable()(); // 1–31
   IntColumn get dueDay => integer().nullable()(); // 1–31
+
+  // Phase 3 account lifecycle controls.
+  BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
+  BoolColumn get includeInNetWorth =>
+      boolean().withDefault(const Constant(true))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -69,6 +76,7 @@ class RecurringRules extends Table {
   TextColumn get type => text()(); // 'expense' | 'income'
   TextColumn get category => text()();
   TextColumn get accountFrom => text()();
+  TextColumn get accountFromId => text().nullable()();
   IntColumn get amount => integer()(); // paisa
   TextColumn get frequency => text()(); // 'weekly' | 'monthly' | 'yearly'
   IntColumn get dayOfMonth => integer().nullable()(); // 1–31
@@ -126,9 +134,29 @@ class BudgetLines extends Table {
 class Settings extends Table {
   TextColumn get key => text()();
   TextColumn get value => text()();
+  DateTimeColumn get updatedAt => dateTime().nullable()();
 
   @override
   Set<Column> get primaryKey => {key};
+}
+
+/// Informal Lending & Borrowing Ledger ("Pabo / Dibo" IOUs).
+class Ious extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get updatedAt => dateTime()();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+
+  TextColumn get direction => text()(); // 'pabo' (owed to me) | 'dibo' (I owe)
+  TextColumn get personName => text()();
+  IntColumn get amount => integer()(); // paisa, always > 0
+  DateTimeColumn get givenDate => dateTime()();
+  DateTimeColumn get dueDate => dateTime().nullable()();
+  BoolColumn get isPaid => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get paidDate => dateTime().nullable()();
+  TextColumn get notes => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
 }
 
 /// Outbox for sync (Phase 4). Each row = one local change pending push.

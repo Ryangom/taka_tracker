@@ -595,6 +595,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Main'**
   String get mainBadge;
+
+  /// No description provided for @paboDiboTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pabo / Dibo'**
+  String get paboDiboTitle;
+
+  /// No description provided for @paboDiboSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Track money given & borrowed (IOUs)'**
+  String get paboDiboSubtitle;
+
+  /// No description provided for @tabPaboDibo.
+  ///
+  /// In en, this message translates to:
+  /// **'Pabo/Dibo'**
+  String get tabPaboDibo;
+
+  /// No description provided for @paboLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pabo (Owed to Me)'**
+  String get paboLabel;
+
+  /// No description provided for @diboLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Dibo (I Owe)'**
+  String get diboLabel;
+
+  /// No description provided for @totalPabo.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Pabo'**
+  String get totalPabo;
+
+  /// No description provided for @totalDibo.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Dibo'**
+  String get totalDibo;
+
+  /// No description provided for @iouNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Net'**
+  String get iouNet;
+
+  /// No description provided for @iouMarkPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark Paid'**
+  String get iouMarkPaid;
+
+  /// No description provided for @iouMarkUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark Unpaid'**
+  String get iouMarkUnpaid;
+
+  /// No description provided for @iouPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get iouPaid;
+
+  /// No description provided for @iouUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpaid'**
+  String get iouUnpaid;
+
+  /// No description provided for @iouGivenOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Given'**
+  String get iouGivenOn;
+
+  /// No description provided for @iouTakenOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken'**
+  String get iouTakenOn;
+
+  /// No description provided for @iouPaidOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid on'**
+  String get iouPaidOn;
+
+  /// No description provided for @iouAddEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Pabo / Dibo'**
+  String get iouAddEntry;
+
+  /// No description provided for @iouEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No Pabo or Dibo entries'**
+  String get iouEmptyTitle;
+
+  /// No description provided for @iouEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Track who you gave money to or borrowed from.'**
+  String get iouEmptyMessage;
+
+  /// No description provided for @settingsBanglaDigits.
+  ///
+  /// In en, this message translates to:
+  /// **'Bangla Digits (০১২৩৪৫৬৭৮৯)'**
+  String get settingsBanglaDigits;
+
+  /// No description provided for @settingsBanglaDigitsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Display currency numbers using Bengali numerals'**
+  String get settingsBanglaDigitsSubtitle;
+
+  /// No description provided for @settingsAccountsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts'**
+  String get settingsAccountsSection;
+
+  /// No description provided for @settingsProfileSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get settingsProfileSection;
+
+  /// No description provided for @settingsDataToolsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Data Tools'**
+  String get settingsDataToolsSection;
+
+  /// No description provided for @moreFinanceSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Finance'**
+  String get moreFinanceSection;
+
+  /// No description provided for @moreSyncDataSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync & Data'**
+  String get moreSyncDataSection;
+
+  /// No description provided for @moreSecuritySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Security & Preferences'**
+  String get moreSecuritySection;
+
+  /// No description provided for @moreSetupWizard.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup Wizard'**
+  String get moreSetupWizard;
+
+  /// No description provided for @moreSetupWizardSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-run accounts & preferences setup'**
+  String get moreSetupWizardSubtitle;
+
+  /// No description provided for @localOnlyModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Local-Only Mode'**
+  String get localOnlyModeTitle;
+
+  /// No description provided for @localOnlyModeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored on this device • Sign in anytime to sync'**
+  String get localOnlyModeSubtitle;
+
+  /// No description provided for @signInToSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign In'**
+  String get signInToSync;
+
+  /// No description provided for @forgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get forgotPassword;
+
+  /// No description provided for @continueOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue Offline (Local Only)'**
+  String get continueOffline;
+
+  /// No description provided for @reportsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get reportsTitle;
+
+  /// No description provided for @reportsMonthlyStatement.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly Statement'**
+  String get reportsMonthlyStatement;
+
+  /// No description provided for @reportsCashFlowTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash Flow Trend'**
+  String get reportsCashFlowTrend;
+
+  /// No description provided for @reportsExpenseBreakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense Breakdown'**
+  String get reportsExpenseBreakdown;
+
+  /// No description provided for @reportsNetWorthTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Net Worth Trend'**
+  String get reportsNetWorthTrend;
+
+  /// No description provided for @accountsArchivedSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived Accounts'**
+  String get accountsArchivedSection;
+
+  /// No description provided for @accountsIncludeInNetWorth.
+  ///
+  /// In en, this message translates to:
+  /// **'Include in Net Worth'**
+  String get accountsIncludeInNetWorth;
+
+  /// No description provided for @accountsRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get accountsRestore;
+
+  /// No description provided for @backupImportFromDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Import .xlsx from Device'**
+  String get backupImportFromDevice;
+
+  /// No description provided for @backupImportCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Bank / bKash CSV'**
+  String get backupImportCsv;
 }
 
 class _AppLocalizationsDelegate

@@ -14,6 +14,7 @@ import '../data/supabase/sync_scheduler.dart';
 import '../domain/calculators/account_calculator.dart';
 import '../domain/calculators/budget_calculator.dart';
 import '../domain/calculators/dashboard_calculator.dart';
+import '../domain/calculators/iou_calculator.dart';
 import '../domain/calculators/loan_calculator.dart';
 import '../domain/calculators/money_format.dart';
 import '../domain/calculators/monthly_calculator.dart';
@@ -75,6 +76,25 @@ final localeCodeProvider = Provider<String>((ref) {
   return ref.watch(settingsMapProvider).asData?.value['localeCode'] ?? 'en';
 });
 
+/// Whether currency values render Bengali digits (`০–৯`).
+final banglaDigitsProvider = Provider<bool>((ref) {
+  final raw = ref.watch(settingsMapProvider).asData?.value['banglaDigits'];
+  return raw == '1' || raw == 'true';
+});
+
+/// Whether the user opted into offline/local-only mode (no Supabase login).
+final localOnlyModeProvider = Provider<bool>((ref) {
+  final raw = ref.watch(settingsMapProvider).asData?.value['localOnlyMode'];
+  return raw == '1' || raw == 'true';
+});
+
+/// Whether the first-run onboarding wizard has been completed on this device.
+final onboardingCompletedProvider = Provider<bool>((ref) {
+  final raw =
+      ref.watch(settingsMapProvider).asData?.value['onboardingCompleted'];
+  return raw == '1' || raw == 'true';
+});
+
 /// Whether background auto-sync is enabled (defaults to `true`).
 final autoSyncEnabledProvider = Provider<bool>((ref) {
   final value =
@@ -94,18 +114,24 @@ final reminderNotificationServiceProvider =
   return ReminderNotificationService();
 });
 
-/// Upcoming EMI and credit card reminders computed from local state.
+/// Upcoming EMI, credit card, recurring bill, IOU due-date, and budget alerts.
 final scheduledRemindersProvider =
     FutureProvider.autoDispose<List<ScheduledReminder>>((ref) async {
   final loans = await ref.watch(loanViewsProvider.future);
   final accounts = await ref.watch(accountViewsProvider.future);
   final txns = await ref.watch(txnViewsProvider.future);
+  final recurring = await ref.watch(recurringViewsProvider.future);
+  final ious = await ref.watch(iouViewsProvider.future);
+  final budgets = await ref.watch(budgetWatchProvider.future);
   final settings = await ref.watch(appSettingsProvider.future);
   final grouping = ref.watch(numberGroupingProvider);
   return ReminderPlan.compute(
     loans: loans,
     accounts: accounts,
     txns: txns,
+    recurringRules: recurring,
+    ious: ious,
+    budgetWatch: budgets,
     trackingStart: settings.trackingStartDate,
     leadDays: settings.emiReminderLeadDays,
     now: DateTime.now(),
@@ -313,6 +339,8 @@ final txnViewsProvider = StreamProvider<List<TxnView>>((ref) async* {
             amount: t.amount,
             description: t.description,
             accountTo: t.accountTo,
+            accountFromId: t.accountFromId,
+            accountToId: t.accountToId,
             linkedTo: t.linkedTo,
             notes: t.notes,
           ),
@@ -321,27 +349,40 @@ final txnViewsProvider = StreamProvider<List<TxnView>>((ref) async* {
   }
 });
 
+AccountView _mapAccountView(Account a, String? mainBankId) => AccountView(
+      id: a.id,
+      name: a.name,
+      type: AccountType.fromName(a.type),
+      openingBalance: a.openingBalance,
+      creditLimit: a.creditLimit,
+      billingDay: a.billingDay,
+      dueDay: a.dueDay,
+      isPrimary: !a.isArchived &&
+          a.id == mainBankId &&
+          AccountType.fromName(a.type) == AccountType.bank,
+      isArchived: a.isArchived,
+      includeInNetWorth: a.includeInNetWorth,
+      notes: a.notes,
+    );
+
+/// Active (non-archived, non-deleted) accounts for pickers & daily screens.
 final accountViewsProvider = StreamProvider<List<AccountView>>((ref) async* {
   final db = ref.watch(databaseProvider);
   final mainBankId = ref.watch(mainBankAccountIdProvider);
   await for (final list in db.accountsDao.watchActive()) {
-    final views = list
-        .map(
-          (a) => AccountView(
-            id: a.id,
-            name: a.name,
-            type: AccountType.fromName(a.type),
-            openingBalance: a.openingBalance,
-            creditLimit: a.creditLimit,
-            billingDay: a.billingDay,
-            dueDay: a.dueDay,
-            isPrimary:
-                a.id == mainBankId &&
-                AccountType.fromName(a.type) == AccountType.bank,
-            notes: a.notes,
-          ),
-        )
-        .toList();
+    final views = list.map((a) => _mapAccountView(a, mainBankId)).toList();
+    yield const AccountCalculator().sortCanonical(views);
+  }
+});
+
+/// All non-deleted accounts (including archived) for historical net worth and
+/// archive management.
+final allAccountViewsProvider =
+    StreamProvider<List<AccountView>>((ref) async* {
+  final db = ref.watch(databaseProvider);
+  final mainBankId = ref.watch(mainBankAccountIdProvider);
+  await for (final list in db.accountsDao.watchNonDeleted()) {
+    final views = list.map((a) => _mapAccountView(a, mainBankId)).toList();
     yield const AccountCalculator().sortCanonical(views);
   }
 });
@@ -425,6 +466,59 @@ final recurringViewsProvider =
   }
 });
 
+/// Streams all active (non-deleted) Pabo / Dibo (IOU) entries.
+final iouViewsProvider = StreamProvider<List<IouView>>((ref) async* {
+  final db = ref.watch(databaseProvider);
+  await for (final list in db.iousDao.watchActive()) {
+    yield list
+        .map(
+          (i) => IouView(
+            id: i.id,
+            direction: IouDirection.fromName(i.direction),
+            personName: i.personName,
+            amount: i.amount,
+            givenDate: i.givenDate,
+            dueDate: i.dueDate,
+            isPaid: i.isPaid,
+            paidDate: i.paidDate,
+            notes: i.notes,
+          ),
+        )
+        .toList();
+  }
+});
+
+/// Aggregated totals for the Pabo / Dibo ledger.
+class IouSummary {
+  const IouSummary({
+    required this.totalPabo,
+    required this.totalDibo,
+    required this.net,
+    required this.openCount,
+    required this.paidCount,
+  });
+
+  final int totalPabo;
+  final int totalDibo;
+  final int net;
+  final int openCount;
+  final int paidCount;
+}
+
+final iouSummaryProvider = Provider<AsyncValue<IouSummary>>((ref) {
+  final iousAsync = ref.watch(iouViewsProvider);
+  const calc = IouCalculator();
+  return iousAsync.whenData(
+    (list) => IouSummary(
+      totalPabo: calc.totalPabo(list),
+      totalDibo: calc.totalDibo(list),
+      net: calc.netPaboDibo(list),
+      openCount: calc.openCount(list),
+      paidCount: calc.paidCount(list),
+    ),
+  );
+});
+
 CategoryView _categoryView(Category c) => CategoryView(
       id: c.id,
       name: c.name,
@@ -441,6 +535,7 @@ RecurringRuleView _recurringView(RecurringRule r) => RecurringRuleView(
       type: TransactionType.fromName(r.type),
       category: r.category,
       accountFrom: r.accountFrom,
+      accountFromId: r.accountFromId,
       amount: r.amount,
       frequency: RecurringFrequency.fromName(r.frequency),
       dayOfMonth: r.dayOfMonth,
@@ -645,7 +740,7 @@ final dueRecurringProvider =
 /// Safe-to-spend for today (cash − card owed − 30d EMIs − 30d recurring bills).
 final safeToSpendProvider =
     FutureProvider.autoDispose<int>((ref) async {
-  final accounts = await ref.watch(accountViewsProvider.future);
+  final accounts = await ref.watch(allAccountViewsProvider.future);
   final loans = await ref.watch(loanViewsProvider.future);
   final recurring = await ref.watch(recurringViewsProvider.future);
   final txns = await ref.watch(txnViewsProvider.future);
@@ -766,7 +861,7 @@ List<TxnView> _txnsInMonth(Iterable<TxnView> txns, DateTime month) {
 final dashboardSnapshotProvider =
     FutureProvider.autoDispose<DashboardSnapshot>((ref) async {
   final txns = await ref.watch(txnViewsProvider.future);
-  final accounts = await ref.watch(accountViewsProvider.future);
+  final accounts = await ref.watch(allAccountViewsProvider.future);
   final loans = await ref.watch(loanViewsProvider.future);
   final goals = await ref.watch(savingsViewsProvider.future);
 

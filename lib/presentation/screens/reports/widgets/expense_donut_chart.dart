@@ -13,10 +13,12 @@ class ExpenseDonutChart extends StatefulWidget {
     super.key,
     required this.slices,
     this.categoryMap = const {},
+    this.onCategoryTap,
   });
 
   final List<CategorySlice> slices;
   final Map<String, CategoryView> categoryMap;
+  final ValueChanged<String>? onCategoryTap;
 
   @override
   State<ExpenseDonutChart> createState() => _ExpenseDonutChartState();
@@ -170,10 +172,15 @@ class _ExpenseDonutChartState extends State<ExpenseDonutChart> {
             slice: widget.slices[i],
             color: _colorForSlice(widget.slices[i]),
             isSelected: _selectedIndex == i,
+            showChevron: widget.onCategoryTap != null,
             onTap: () {
+              final wasSelected = _selectedIndex == i;
               setState(() {
-                _selectedIndex = _selectedIndex == i ? null : i;
+                _selectedIndex = wasSelected ? null : i;
               });
+              if (widget.onCategoryTap != null) {
+                widget.onCategoryTap!(widget.slices[i].category);
+              }
             },
           ),
       ],
@@ -200,12 +207,14 @@ class _LegendRow extends StatelessWidget {
     required this.color,
     required this.isSelected,
     required this.onTap,
+    this.showChevron = false,
   });
 
   final CategorySlice slice;
   final Color color;
   final bool isSelected;
   final VoidCallback onTap;
+  final bool showChevron;
 
   @override
   Widget build(BuildContext context) {
@@ -261,6 +270,14 @@ class _LegendRow extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
             ),
+            if (showChevron) ...[
+              const SizedBox(width: 4),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 16,
+                color: scheme.onSurfaceVariant,
+              ),
+            ],
           ],
         ),
       ),

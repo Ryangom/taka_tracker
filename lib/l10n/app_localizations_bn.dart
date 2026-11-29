@@ -259,4 +259,136 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get mainBadge => 'প্রধান';
+
+  @override
+  String get paboDiboTitle => 'পাবো / দিবো';
+
+  @override
+  String get paboDiboSubtitle => 'পাওনা ও দেনার হিসাব রাখুন';
+
+  @override
+  String get tabPaboDibo => 'পাবো/দিবো';
+
+  @override
+  String get paboLabel => 'পাবো (দিয়েছি)';
+
+  @override
+  String get diboLabel => 'দিবো (নিয়েছি)';
+
+  @override
+  String get totalPabo => 'মোট পাবো';
+
+  @override
+  String get totalDibo => 'মোট দিবো';
+
+  @override
+  String get iouNet => 'নিট';
+
+  @override
+  String get iouMarkPaid => 'পরিশোধিত করুন';
+
+  @override
+  String get iouMarkUnpaid => 'অপরিশোধিত করুন';
+
+  @override
+  String get iouPaid => 'পরিশোধিত';
+
+  @override
+  String get iouUnpaid => 'বাকি';
+
+  @override
+  String get iouGivenOn => 'দেওয়ার তারিখ';
+
+  @override
+  String get iouTakenOn => 'নেওয়ার তারিখ';
+
+  @override
+  String get iouPaidOn => 'পরিশোধের তারিখ';
+
+  @override
+  String get iouAddEntry => 'নতুন পাবো / দিবো যোগ করুন';
+
+  @override
+  String get iouEmptyTitle => 'কোনো পাবো বা দিবো নেই';
+
+  @override
+  String get iouEmptyMessage =>
+      'কাকে টাকা দিয়েছেন বা কার কাছ থেকে নিয়েছেন তা লিখে রাখুন।';
+
+  @override
+  String get settingsBanglaDigits => 'বাংলা সংখ্যা (০১২৩৪৫৬৭৮৯)';
+
+  @override
+  String get settingsBanglaDigitsSubtitle => 'টাকার অঙ্ক বাংলা সংখ্যায় দেখান';
+
+  @override
+  String get settingsAccountsSection => 'অ্যাকাউন্ট';
+
+  @override
+  String get settingsProfileSection => 'প্রোফাইল';
+
+  @override
+  String get settingsDataToolsSection => 'ডেটা টুলস';
+
+  @override
+  String get moreFinanceSection => 'অর্থ ও হিসাব';
+
+  @override
+  String get moreSyncDataSection => 'সিঙ্ক ও ডেটা';
+
+  @override
+  String get moreSecuritySection => 'নিরাপত্তা ও পছন্দ';
+
+  @override
+  String get moreSetupWizard => 'সেটআপ উইজার্ড';
+
+  @override
+  String get moreSetupWizardSubtitle =>
+      'অ্যাকাউন্ট ও পছন্দসমূহ পুনরায় সেটআপ করুন';
+
+  @override
+  String get localOnlyModeTitle => 'শুধুমাত্র লোকাল মোড';
+
+  @override
+  String get localOnlyModeSubtitle =>
+      'এই ডিভাইসে সংরক্ষিত • সিঙ্ক করতে যেকোনো সময় সাইন ইন করুন';
+
+  @override
+  String get signInToSync => 'সাইন ইন';
+
+  @override
+  String get forgotPassword => 'পাসওয়ার্ড ভুলে গেছেন?';
+
+  @override
+  String get continueOffline => 'অফলাইনে চালিয়ে যান (লোকাল মোড)';
+
+  @override
+  String get reportsTitle => 'রিপোর্ট';
+
+  @override
+  String get reportsMonthlyStatement => 'মাসিক বিবরণী';
+
+  @override
+  String get reportsCashFlowTrend => 'নগদ প্রবাহের ধারা';
+
+  @override
+  String get reportsExpenseBreakdown => 'খরচের বিভাজন';
+
+  @override
+  String get reportsNetWorthTrend => 'নিট সম্পদের ধারা';
+
+  @override
+  String get accountsArchivedSection => 'আর্কাইভ করা অ্যাকাউন্ট';
+
+  @override
+  String get accountsIncludeInNetWorth => 'নিট সম্পদে অন্তর্ভুক্ত করুন';
+
+  @override
+  String get accountsRestore => 'পুনরুদ্ধার';
+
+  @override
+  String get backupImportFromDevice => 'ডিভাইস থেকে .xlsx ইম্পোর্ট';
+
+  @override
+  String get backupImportCsv => 'ব্যাংক / বিকাশ CSV ইম্পোর্ট';
 }

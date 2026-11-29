@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:taka_tracker/data/database/database.dart';
 import 'package:taka_tracker/data/seed/seed_data_builder.dart';
 import 'package:taka_tracker/domain/entities/entities.dart';
@@ -105,6 +106,82 @@ void main() {
 
       expect(find.text('Edit Budget Line'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'tapping a budget row drills down to filtered /transactions and edit button opens form',
+    (tester) async {
+      final lines = const [
+        BudgetLineView(
+          id: 'b-food',
+          category: 'Food & Groceries',
+          monthlyBudget: 800000,
+        ),
+      ];
+      final now = DateTime.now().toUtc();
+      final txns = [
+        TxnView(
+          id: 't1',
+          date: now,
+          type: TransactionType.expense,
+          category: 'Food & Groceries',
+          accountFrom: 'Cash',
+          amount: 400000,
+          description: 'Lunch',
+        ),
+      ];
+
+      late ProviderContainer container;
+      final router = GoRouter(
+        initialLocation: '/budget',
+        routes: [
+          GoRoute(
+            path: '/budget',
+            builder: (context, state) => const BudgetScreen(),
+          ),
+          GoRoute(
+            path: '/transactions',
+            builder: (context, state) => const Scaffold(
+              body: Center(child: Text('Filtered Activity Target')),
+            ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            budgetViewsProvider.overrideWith((ref) => Stream.value(lines)),
+            txnViewsProvider.overrideWith((ref) => Stream.value(txns)),
+          ],
+          child: Builder(
+            builder: (context) {
+              container = ProviderScope.containerOf(context);
+              return MaterialApp.router(routerConfig: router);
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Edit button opens BudgetFormSheet.
+      await tester.tap(find.byTooltip('Edit budget'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit Budget Line'), findsOneWidget);
+      Navigator.of(tester.element(find.text('Edit Budget Line'))).pop();
+      await tester.pumpAndSettle();
+
+      // Tapping the card drills down to /transactions with category + month filter.
+      await tester.tap(find.text('Food & Groceries'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Filtered Activity Target'), findsOneWidget);
+      final filter = container.read(transactionFilterProvider);
+      expect(filter.category, 'Food & Groceries');
+      expect(filter.types, const {TransactionType.expense});
+      expect(filter.month, isNotNull);
     },
   );
 }

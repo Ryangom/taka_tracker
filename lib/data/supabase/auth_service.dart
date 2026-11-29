@@ -59,6 +59,11 @@ class AuthService {
     );
   }
 
+  /// Sends a password reset email via Supabase Auth.
+  Future<void> resetPasswordForEmail(String email) async {
+    await _client.auth.resetPasswordForEmail(email.trim());
+  }
+
   /// Changes the signed-in user's password after verifying [currentPassword].
   Future<void> changePassword({
     required String currentPassword,

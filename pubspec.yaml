@@ -1,5 +1,5 @@
 name: taka_tracker
-description: "Taka Tracker — a personal finance manager for Bangladesh (BDT). Local-first with optional personal OneDrive sync."
+description: "Taka Tracker — a personal finance manager for Bangladesh (BDT). Local-first with optional Supabase cloud sync."
 publish_to: "none"
 version: 0.1.0+1
 
@@ -30,7 +30,6 @@ dependencies:
   connectivity_plus: ^6.0.3
 
   # Auth (personal Microsoft accounts & device lock)
-  flutter_appauth: ^13.1.0
   flutter_secure_storage: ^11.2.0
   local_auth: ^2.3.0
   crypto: ^3.0.5
@@ -55,6 +54,7 @@ dependencies:
   # Code-gen annotations (runtime)
   freezed_annotation: ^3.1.0
   json_annotation: ^4.9.0
+  file_picker: ^13.4.1
 
 dev_dependencies:
   flutter_test:

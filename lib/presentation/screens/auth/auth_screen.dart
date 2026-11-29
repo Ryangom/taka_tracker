@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../providers.dart';
@@ -75,6 +76,71 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _errorMessage = 'Something went wrong: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _submitting = false);
+      }
+    }
+  }
+
+  Future<void> _showForgotPasswordDialog() async {
+    final email = await showDialog<String>(
+      context: context,
+      builder: (ctx) => _ForgotPasswordDialog(
+        initialEmail: _emailCtrl.text.trim(),
+      ),
+    );
+    if (email == null || email.isEmpty || !mounted) return;
+
+    setState(() {
+      _submitting = true;
+      _errorMessage = null;
+      _infoMessage = null;
+    });
+
+    try {
+      await ref.read(authServiceProvider).resetPasswordForEmail(email);
+      if (mounted) {
+        setState(() {
+          _infoMessage =
+              'Password reset link sent to $email. Check your inbox.';
+        });
+      }
+    } on AuthException catch (e) {
+      if (mounted) {
+        setState(() => _errorMessage = e.message);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _errorMessage = 'Could not send reset email: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _submitting = false);
+      }
+    }
+  }
+
+  Future<void> _continueOffline() async {
+    if (_submitting) return;
+    setState(() {
+      _submitting = true;
+      _errorMessage = null;
+      _infoMessage = null;
+    });
+
+    try {
+      final db = ref.read(databaseProvider);
+      await db.categoriesDao.seedDefaultsIfEmpty();
+      await db.settingsDao.put('localOnlyMode', '1', queueOutbox: false);
+      final onboardingDone = await db.settingsDao.get('onboardingCompleted');
+      if (!mounted) return;
+      final target = onboardingDone == '1' ? '/home' : '/onboarding';
+      GoRouter.maybeOf(context)?.go(target);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _errorMessage = 'Could not start offline mode: $e');
       }
     } finally {
       if (mounted) {
@@ -254,8 +320,19 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                   return null;
                                 },
                               ),
+                            ] else ...[
+                              const SizedBox(height: 4),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton(
+                                  onPressed: _submitting
+                                      ? null
+                                      : _showForgotPasswordDialog,
+                                  child: const Text('Forgot password?'),
+                                ),
+                              ),
                             ],
-                            const SizedBox(height: 20),
+                            SizedBox(height: isRegister ? 20 : 12),
                             FilledButton(
                               onPressed: _submitting ? null : _submit,
                               style: FilledButton.styleFrom(
@@ -281,12 +358,102 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       ),
                     ),
                   ),
+                  const SizedBox(height: 16),
+                  OutlinedButton.icon(
+                    onPressed: _submitting ? null : _continueOffline,
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                    icon: const Icon(Icons.cloud_off_rounded, size: 18),
+                    label: const Text('Continue Offline (Local Only)'),
+                  ),
                 ],
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _ForgotPasswordDialog extends StatefulWidget {
+  const _ForgotPasswordDialog({required this.initialEmail});
+
+  final String initialEmail;
+
+  @override
+  State<_ForgotPasswordDialog> createState() => _ForgotPasswordDialogState();
+}
+
+class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _emailCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _emailCtrl = TextEditingController(text: widget.initialEmail);
+  }
+
+  @override
+  void dispose() {
+    _emailCtrl.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!_formKey.currentState!.validate()) return;
+    Navigator.of(context).pop(_emailCtrl.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Reset Password'),
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Enter your account email and we will send you a password reset '
+              'link.',
+            ),
+            const SizedBox(height: 14),
+            TextFormField(
+              controller: _emailCtrl,
+              keyboardType: TextInputType.emailAddress,
+              autocorrect: false,
+              autofocus: true,
+              textInputAction: TextInputAction.done,
+              onFieldSubmitted: (_) => _submit(),
+              decoration: const InputDecoration(
+                labelText: 'Email',
+                prefixIcon: Icon(Icons.email_outlined),
+              ),
+              validator: (v) {
+                final email = v?.trim() ?? '';
+                if (email.isEmpty || !email.contains('@')) {
+                  return 'Enter a valid email address.';
+                }
+                return null;
+              },
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: const Text('Send Reset Link'),
+        ),
+      ],
     );
   }
 }

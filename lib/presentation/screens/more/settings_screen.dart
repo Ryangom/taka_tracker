@@ -413,8 +413,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final settingsMap = ref.watch(settingsMapProvider).asData?.value ??
         const <String, String>{};
     final appSettings = ref.watch(appSettingsProvider).asData?.value;
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final localeCode = ref.watch(localeCodeProvider);
     final numberGrouping = ref.watch(numberGroupingProvider);
+    final banglaDigits = ref.watch(banglaDigitsProvider);
     final privacyMode = ref.watch(privacyModeProvider);
     final appLockEnabled = ref.watch(appLockEnabledProvider);
     final pendingCount = ref.watch(pendingOutboxCountProvider).asData?.value ?? 0;
@@ -452,13 +454,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final email = user?.email ?? 'Not signed in';
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(l10n?.settingsTitle ?? 'Settings')),
       body: ResponsiveCenter(
         maxWidth: 840,
         child: ListView(
           padding: const EdgeInsets.only(top: 4, bottom: 32),
           children: [
-            const SectionHeader(title: 'Appearance'),
+            SectionHeader(title: l10n?.settingsAppearance ?? 'Appearance'),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -520,7 +522,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
             ),
-            const SectionHeader(title: 'Language'),
+            SectionHeader(title: l10n?.settingsLanguage ?? 'Language'),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -572,7 +574,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
             ),
-            const SectionHeader(title: 'Formatting'),
+            SectionHeader(title: l10n?.settingsFormatting ?? 'Formatting'),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -623,7 +625,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         await _setSetting('numberGrouping', selection.first);
                       },
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 8),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        l10n?.settingsBanglaDigits ??
+                            'Bangla Digits (০১২৩৪৫৬৭৮৯)',
+                      ),
+                      subtitle: Text(
+                        l10n?.settingsBanglaDigitsSubtitle ??
+                            'Display currency numbers using Bengali numerals',
+                      ),
+                      value: banglaDigits,
+                      onChanged: (value) async {
+                        await _setSetting('banglaDigits', value ? '1' : '0');
+                      },
+                    ),
+                    const SizedBox(height: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
@@ -661,7 +679,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
             ),
-            const SectionHeader(title: 'Privacy & Security'),
+            SectionHeader(
+              title: l10n?.settingsPrivacySecurity ?? 'Privacy & Security',
+            ),
             Card(
               child: Column(
                 children: [
@@ -860,7 +880,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                   ),
                                   Text(
                                     scheduledReminders.isEmpty
-                                        ? 'No upcoming EMI or card reminders'
+                                        ? 'No upcoming EMI, card, bill, or IOU reminders'
                                         : '${scheduledReminders.length} upcoming '
                                             '${scheduledReminders.length == 1 ? 'reminder' : 'reminders'} scheduled',
                                     style: theme.textTheme.bodySmall?.copyWith(

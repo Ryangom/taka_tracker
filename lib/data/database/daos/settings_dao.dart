@@ -20,6 +20,7 @@ class SettingsDao extends DatabaseAccessor<AppDatabase>
     'emiReminderLeadDays',
     'themeMode',
     'localeCode',
+    'banglaDigits',
     'privacyMode',
     'autoSyncEnabled',
     'mainBankAccountId',
@@ -52,13 +53,22 @@ class SettingsDao extends DatabaseAccessor<AppDatabase>
     return {for (final r in rows) r.key: r.value};
   }
 
+  /// All raw [Setting] rows including per-key [updatedAt] timestamps for LWW sync.
+  Future<List<Setting>> getAllRows() => select(settings).get();
+
   Future<void> put(
     String key,
     String value, {
     bool queueOutbox = true,
+    DateTime? updatedAt,
   }) async {
+    final now = (updatedAt ?? DateTime.now()).toUtc();
     await into(settings).insertOnConflictUpdate(
-      SettingsCompanion.insert(key: key, value: value),
+      SettingsCompanion.insert(
+        key: key,
+        value: value,
+        updatedAt: Value(now),
+      ),
     );
     if (queueOutbox && syncedSettingKeys.contains(key)) {
       await db.syncDao.enqueue(entity: 'setting', entityId: key);

@@ -3,15 +3,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../budget/budget_form_sheet.dart';
 import '../budget/budget_screen.dart';
+import '../ious/iou_form_sheet.dart';
+import '../ious/ious_screen.dart';
 import '../loans/loan_form_sheet.dart';
 import '../loans/loans_screen.dart';
 import '../savings/savings_form_sheet.dart';
 import '../savings/savings_screen.dart';
 
-/// Plan screen — host for the Loans / Savings / Budget tabs.
+/// Plan screen — host for the Loans / Savings / Budget / Pabo-Dibo tabs.
 class PlanScreen extends StatefulWidget {
   const PlanScreen({super.key});
 
@@ -26,7 +29,7 @@ class _PlanScreenState extends State<PlanScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this)
+    _tabController = TabController(length: 4, vsync: this)
       ..addListener(_onTabChanged);
   }
 
@@ -46,7 +49,8 @@ class _PlanScreenState extends State<PlanScreen>
     return switch (_tabController.index) {
       0 => 'Add Loan',
       1 => 'Add Goal',
-      _ => 'Add Budget Line',
+      2 => 'Add Budget Line',
+      _ => 'Add Pabo / Dibo',
     };
   }
 
@@ -54,7 +58,8 @@ class _PlanScreenState extends State<PlanScreen>
     final Widget sheet = switch (_tabController.index) {
       0 => const LoanFormSheet(),
       1 => const SavingsFormSheet(),
-      _ => const BudgetFormSheet(),
+      2 => const BudgetFormSheet(),
+      _ => const IouFormSheet(),
     };
     unawaited(
       showAppBottomSheet<void>(
@@ -66,13 +71,14 @@ class _PlanScreenState extends State<PlanScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Plan'),
+        title: Text(l10n?.planTitle ?? 'Plan'),
         actions: [
           IconButton(
             icon: const Icon(Icons.autorenew_rounded),
-            tooltip: 'Recurring',
+            tooltip: l10n?.moreRecurring ?? 'Recurring',
             onPressed: () => unawaited(context.push('/recurring')),
           ),
           IconButton(
@@ -83,10 +89,25 @@ class _PlanScreenState extends State<PlanScreen>
         ],
         bottom: TabBar(
           controller: _tabController,
-          tabs: const [
-            Tab(icon: Icon(Icons.credit_card_outlined), text: 'Loans'),
-            Tab(icon: Icon(Icons.savings_outlined), text: 'Savings'),
-            Tab(icon: Icon(Icons.donut_small_outlined), text: 'Budget'),
+          isScrollable: true,
+          tabAlignment: TabAlignment.center,
+          tabs: [
+            Tab(
+              icon: const Icon(Icons.credit_card_outlined),
+              text: l10n?.tabLoans ?? 'Loans',
+            ),
+            Tab(
+              icon: const Icon(Icons.savings_outlined),
+              text: l10n?.tabSavings ?? 'Savings',
+            ),
+            Tab(
+              icon: const Icon(Icons.donut_small_outlined),
+              text: l10n?.tabBudget ?? 'Budget',
+            ),
+            Tab(
+              icon: const Icon(Icons.handshake_outlined),
+              text: l10n?.tabPaboDibo ?? 'Pabo/Dibo',
+            ),
           ],
         ),
       ),
@@ -96,6 +117,7 @@ class _PlanScreenState extends State<PlanScreen>
           LoansTabBody(),
           SavingsTabBody(),
           BudgetTabBody(),
+          IousTabBody(),
         ],
       ),
     );

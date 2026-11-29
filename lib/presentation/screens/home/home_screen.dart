@@ -32,18 +32,46 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   String? _lastSyncedUserId;
+  bool _ranAutoLog = false;
 
   @override
   void initState() {
     super.initState();
-    // Move initial sync out of build().
+    // Move initial sync and recurring auto-log out of build().
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (!_ranAutoLog) {
+        _ranAutoLog = true;
+        unawaited(_runAutoLogRecurring());
+      }
       final user = ref.read(currentUserProvider);
       if (user != null && _lastSyncedUserId != user.id) {
         _lastSyncedUserId = user.id;
         ref.read(syncControllerProvider.notifier).ensureInitialSync(user.id);
       }
     });
+  }
+
+  Future<void> _runAutoLogRecurring() async {
+    try {
+      final posted =
+          await ref.read(databaseProvider).recurringDao.processAutoLogDueRules();
+      if (posted > 0) {
+        unawaited(ref.read(syncControllerProvider.notifier).syncNow());
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Auto-logged $posted recurring '
+                '${posted == 1 ? 'transaction' : 'transactions'}.',
+              ),
+            ),
+          );
+        }
+      }
+    } catch (_) {
+      // Safe no-op in tests or when DB isn't ready.
+    }
   }
 
   Future<void> _handleSync() async {
@@ -60,14 +88,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final syncState = ref.watch(syncControllerProvider);
     final privacy = ref.watch(privacyModeProvider);
 
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     return Scaffold(
       appBar: AppBar(
-        title: const Row(
+        title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AppLogo(size: 28, borderRadius: 8),
-            SizedBox(width: 10),
-            Text('Taka Tracker'),
+            const AppLogo(size: 28, borderRadius: 8),
+            const SizedBox(width: 10),
+            Text(l10n?.appTitle ?? 'Taka Tracker'),
           ],
         ),
         actions: [
@@ -135,6 +164,7 @@ class _DashboardBody extends ConsumerWidget {
     final dueRecurring = ref.watch(dueRecurringProvider);
     final accounts = ref.watch(accountBalancesProvider);
     final budgetWatch = ref.watch(budgetWatchProvider);
+    final iouSummary = ref.watch(iouSummaryProvider).asData?.value;
     final txns = ref.watch(txnViewsProvider);
 
     final watchItems = budgetWatch.asData?.value ??
@@ -159,11 +189,144 @@ class _DashboardBody extends ConsumerWidget {
           ),
           if (accounts.asData != null)
             _AccountsStrip(items: accounts.asData!.value),
+          if (iouSummary != null &&
+              (iouSummary.totalPabo > 0 ||
+                  iouSummary.totalDibo > 0 ||
+                  iouSummary.openCount > 0))
+            _PaboDiboHomeCard(summary: iouSummary),
           if (alertItems.isNotEmpty) _BudgetWatchAlert(items: alertItems),
           _RecentActivity(
             txns: txns.asData?.value ?? const [],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _PaboDiboHomeCard extends StatelessWidget {
+  const _PaboDiboHomeCard({required this.summary});
+
+  final IouSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => unawaited(context.push('/ious')),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const TintedIconBadge(
+                      icon: Icons.handshake_outlined,
+                      color: AppColors.teal,
+                      size: 32,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        l10n?.paboDiboTitle ?? 'Pabo / Dibo',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      l10n?.dashboardSeeAll ?? 'See all',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n?.totalPabo ?? 'Total Pabo',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          MoneyText(
+                            paisa: summary.totalPabo,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: AppColors.green,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n?.totalDibo ?? 'Total Dibo',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          MoneyText(
+                            paisa: summary.totalDibo,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: AppColors.red,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          l10n?.iouNet ?? 'Net',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        MoneyText(
+                          paisa: summary.net,
+                          showSign: true,
+                          colorizeBySign: true,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -178,6 +341,7 @@ class _HeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final gradient = theme.brightness == Brightness.dark
         ? AppGradients.heroDark
         : AppGradients.hero;
@@ -192,9 +356,9 @@ class _HeroCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Net Position',
-              style: TextStyle(color: Colors.white70, fontSize: 13),
+            Text(
+              l10n?.dashboardNetPosition ?? 'Net Position',
+              style: const TextStyle(color: Colors.white70, fontSize: 13),
             ),
             const SizedBox(height: 4),
             FittedBox(

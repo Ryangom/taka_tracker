@@ -16,35 +16,62 @@ import 'loan_calculator.dart';
 class AccountCalculator {
   const AccountCalculator();
 
-  int moneyIn(String account, Iterable<TxnView> txns) {
+  bool _matchesFrom(String accountName, String? accountId, TxnView t) {
+    if (accountId != null && t.accountFromId != null) {
+      return t.accountFromId == accountId;
+    }
+    return t.accountFrom == accountName;
+  }
+
+  bool _matchesTo(String accountName, String? accountId, TxnView t) {
+    if (accountId != null && t.accountToId != null) {
+      return t.accountToId == accountId;
+    }
+    return t.accountTo == accountName;
+  }
+
+  int moneyIn(
+    String account,
+    Iterable<TxnView> txns, {
+    String? accountId,
+  }) {
     return txns.fold(0, (sum, t) {
-      if (t.type == TransactionType.income && t.accountFrom == account) {
+      if (t.type == TransactionType.income &&
+          _matchesFrom(account, accountId, t)) {
         return sum + t.amount;
       }
       if (t.type == TransactionType.savingsWithdrawal &&
-          t.accountFrom == account) {
+          _matchesFrom(account, accountId, t)) {
         return sum + t.amount;
       }
-      if (t.type == TransactionType.transfer && t.accountTo == account) {
+      if (t.type == TransactionType.transfer &&
+          _matchesTo(account, accountId, t)) {
         return sum + t.amount;
       }
       return sum;
     });
   }
 
-  int moneyOut(String account, Iterable<TxnView> txns) {
+  int moneyOut(
+    String account,
+    Iterable<TxnView> txns, {
+    String? accountId,
+  }) {
     return txns.fold(0, (sum, t) {
-      if (t.type == TransactionType.expense && t.accountFrom == account) {
+      if (t.type == TransactionType.expense &&
+          _matchesFrom(account, accountId, t)) {
         return sum + t.amount;
       }
-      if (t.type == TransactionType.debtPayment && t.accountFrom == account) {
+      if (t.type == TransactionType.debtPayment &&
+          _matchesFrom(account, accountId, t)) {
         return sum + t.amount;
       }
       if (t.type == TransactionType.savingsDeposit &&
-          t.accountFrom == account) {
+          _matchesFrom(account, accountId, t)) {
         return sum + t.amount;
       }
-      if (t.type == TransactionType.transfer && t.accountFrom == account) {
+      if (t.type == TransactionType.transfer &&
+          _matchesFrom(account, accountId, t)) {
         return sum + t.amount;
       }
       return sum;
@@ -53,8 +80,8 @@ class AccountCalculator {
 
   int currentBalance(AccountView account, Iterable<TxnView> txns) {
     return account.openingBalance +
-        moneyIn(account.name, txns) -
-        moneyOut(account.name, txns);
+        moneyIn(account.name, txns, accountId: account.id) -
+        moneyOut(account.name, txns, accountId: account.id);
   }
 
   /// Credit card owed = max(0, -balance). Zero if balance is positive.
@@ -64,16 +91,16 @@ class AccountCalculator {
     return balance >= 0 ? 0 : -balance;
   }
 
-  /// Cash & Bank = sum of balances of non-CreditCard accounts.
+  /// Cash & Bank = sum of balances of non-CreditCard accounts included in net worth.
   int cashAndBank(Iterable<AccountView> accounts, Iterable<TxnView> txns) {
     return accounts
-        .where((a) => !a.type.isCreditCard)
+        .where((a) => !a.type.isCreditCard && a.includeInNetWorth)
         .fold(0, (sum, a) => sum + currentBalance(a, txns));
   }
 
   int totalCardOwed(Iterable<AccountView> accounts, Iterable<TxnView> txns) {
     return accounts
-        .where((a) => a.type.isCreditCard)
+        .where((a) => a.type.isCreditCard && a.includeInNetWorth)
         .fold(0, (sum, a) => sum + cardOwed(a, txns));
   }
 
@@ -160,27 +187,28 @@ class AccountCalculator {
     return list;
   }
 
-  /// The explicit Main Bank Account: the active bank account with
-  /// [AccountView.isPrimary] set. Null when none is marked primary.
+  /// The explicit Main Bank Account: the active (non-archived) bank account
+  /// with [AccountView.isPrimary] set. Null when none is marked primary.
   AccountView? mainBankAccount(Iterable<AccountView> accounts) {
     for (final a in accounts) {
-      if (a.isPrimary && a.type == AccountType.bank) return a;
+      if (!a.isArchived && a.isPrimary && a.type == AccountType.bank) return a;
     }
     return null;
   }
 
-  /// The Main Bank Account when set, otherwise the first active bank account
-  /// in canonical order. Null when there are no bank accounts.
+  /// The Main Bank Account when set, otherwise the first active (non-archived)
+  /// bank account in canonical order. Null when there are no active banks.
   AccountView? resolveMainBankOrFallback(Iterable<AccountView> accounts) {
     return mainBankAccount(accounts) ??
         sortCanonical(
-          accounts.where((a) => a.type == AccountType.bank),
+          accounts.where((a) => !a.isArchived && a.type == AccountType.bank),
         ).firstOrNull;
   }
 
   /// Safe default source account for a new [TransactionType].
   ///
-  /// Never defaults to a credit card. Preference order:
+  /// Ignores archived accounts and never defaults to a credit card (unless no
+  /// non-credit-card active accounts exist for expenses). Preference order:
   /// - income, debtPayment, savingsDeposit, savingsWithdrawal, transfer:
   ///   main bank → first active bank → first active non-credit-card → null.
   /// - expense: first active cash/mobileWallet → main bank → first active
@@ -189,7 +217,7 @@ class AccountCalculator {
     TransactionType type,
     Iterable<AccountView> accounts,
   ) {
-    final sorted = sortCanonical(accounts);
+    final sorted = sortCanonical(accounts.where((a) => !a.isArchived));
     final main = mainBankAccount(sorted);
     final banks = sorted.where((a) => a.type == AccountType.bank);
     final liquid = sorted.where((a) => !a.type.isCreditCard);
@@ -207,18 +235,24 @@ class AccountCalculator {
               a.type == AccountType.cash ||
               a.type == AccountType.mobileWallet,
         );
-        return cashLike.firstOrNull ?? main ?? banks.firstOrNull ?? sorted.firstOrNull;
+        return cashLike.firstOrNull ??
+            main ??
+            banks.firstOrNull ??
+            sorted.firstOrNull;
     }
   }
 
   /// Single-pass computation of every account's derived metrics in O(A + T).
-  /// Matches the individual calculator outputs exactly. Transactions
-  /// reference accounts by name, so name collisions among active accounts
-  /// would merge their flows (the DAO layer prevents duplicates).
+  /// Matches the individual calculator outputs exactly, using UUID-first
+  /// matching (`accountFromId` / `accountToId`) with fallback to account name
+  /// when the transaction does not carry an account ID.
   Map<String, AccountComputed> computeAll(
     Iterable<AccountView> accounts,
     Iterable<TxnView> txns,
   ) {
+    final byId = <String, AccountView>{
+      for (final a in accounts) a.id: a,
+    };
     final byName = <String, AccountView>{
       for (final a in accounts) a.name: a,
     };
@@ -230,8 +264,12 @@ class AccountCalculator {
     };
 
     for (final t in txns) {
-      final from = byName[t.accountFrom];
-      final to = byName[t.accountTo];
+      final from = t.accountFromId != null
+          ? byId[t.accountFromId!]
+          : byName[t.accountFrom];
+      final to = t.accountToId != null
+          ? byId[t.accountToId!]
+          : (t.accountTo != null ? byName[t.accountTo!] : null);
       switch (t.type) {
         case TransactionType.income:
         case TransactionType.savingsWithdrawal:

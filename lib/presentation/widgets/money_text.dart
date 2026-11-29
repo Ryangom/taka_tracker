@@ -37,6 +37,7 @@ class MoneyText extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final privacy = ref.watch(privacyModeProvider);
     final grouping = ref.watch(numberGroupingProvider);
+    final banglaDigits = ref.watch(banglaDigitsProvider);
 
     final theme = Theme.of(context);
     final baseStyle = (style ?? theme.textTheme.titleMedium ?? const TextStyle())
@@ -53,8 +54,16 @@ class MoneyText extends ConsumerWidget {
         : null;
 
     final text = showDecimals
-        ? MoneyFormat.taka(paisa, grouping: grouping)
-        : MoneyFormat.takaWhole(paisa, grouping: grouping);
+        ? MoneyFormat.taka(
+            paisa,
+            grouping: grouping,
+            banglaDigits: banglaDigits,
+          )
+        : MoneyFormat.takaWhole(
+            paisa,
+            grouping: grouping,
+            banglaDigits: banglaDigits,
+          );
 
     final display = showSign && paisa > 0 ? '+$text' : text;
 

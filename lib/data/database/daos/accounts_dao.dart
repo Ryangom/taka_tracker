@@ -19,6 +19,8 @@ class AccountsDao extends DatabaseAccessor<AppDatabase>
     int? creditLimit,
     int? billingDay,
     int? dueDay,
+    bool isArchived = false,
+    bool includeInNetWorth = true,
     String? id,
     DateTime? updatedAt,
   }) async {
@@ -28,6 +30,7 @@ class AccountsDao extends DatabaseAccessor<AppDatabase>
       AccountsCompanion.insert(
         id: rowId,
         updatedAt: now,
+        deleted: const Value(false),
         name: name,
         type: type,
         openingBalance: openingBalance,
@@ -35,10 +38,24 @@ class AccountsDao extends DatabaseAccessor<AppDatabase>
         creditLimit: Value(creditLimit),
         billingDay: Value(billingDay),
         dueDay: Value(dueDay),
+        isArchived: Value(isArchived),
+        includeInNetWorth: Value(includeInNetWorth),
       ),
     );
     await db.syncDao.enqueue(entity: 'account', entityId: rowId);
     return rowId;
+  }
+
+  /// Non-destructive archive: hides account from pickers while preserving
+  /// historical transactions and net worth.
+  Future<void> setArchived(String id, {required bool archived}) async {
+    await (update(accounts)..where((a) => a.id.equals(id))).write(
+      AccountsCompanion(
+        updatedAt: Value(DateTime.now().toUtc()),
+        isArchived: Value(archived),
+      ),
+    );
+    await db.syncDao.enqueue(entity: 'account', entityId: id);
   }
 
   /// Case-insensitive duplicate name check among active accounts.
@@ -52,7 +69,7 @@ class AccountsDao extends DatabaseAccessor<AppDatabase>
     bool includeDeletedWithTxns = true,
   }) async {
     final target = name.trim().toLowerCase();
-    final active = await activeAccounts();
+    final active = await nonDeletedAccounts();
     if (active.any(
       (a) => a.id != excludeId && a.name.trim().toLowerCase() == target,
     )) {
@@ -183,6 +200,8 @@ class AccountsDao extends DatabaseAccessor<AppDatabase>
     int? creditLimit,
     int? billingDay,
     int? dueDay,
+    bool isArchived = false,
+    bool includeInNetWorth = true,
     String? notes,
   }) async {
     final now = DateTime.now().toUtc();
@@ -195,6 +214,8 @@ class AccountsDao extends DatabaseAccessor<AppDatabase>
         creditLimit: creditLimit,
         billingDay: billingDay,
         dueDay: dueDay,
+        isArchived: isArchived,
+        includeInNetWorth: includeInNetWorth,
         notes: notes,
         updatedAt: now,
       );
@@ -214,14 +235,31 @@ class AccountsDao extends DatabaseAccessor<AppDatabase>
     await db.syncDao.enqueue(entity: 'account', entityId: id);
   }
 
+  /// Active (non-deleted, non-archived) accounts for pickers & daily use.
   Future<List<Account>> activeAccounts() {
+    return (select(accounts)
+          ..where((a) => a.deleted.equals(false) & a.isArchived.equals(false))
+          ..orderBy([(a) => OrderingTerm.asc(a.name)]))
+        .get();
+  }
+
+  Stream<List<Account>> watchActive() {
+    return (select(accounts)
+          ..where((a) => a.deleted.equals(false) & a.isArchived.equals(false))
+          ..orderBy([(a) => OrderingTerm.asc(a.name)]))
+        .watch();
+  }
+
+  /// All non-deleted accounts (including archived) for historical net worth
+  /// and archive management.
+  Future<List<Account>> nonDeletedAccounts() {
     return (select(accounts)
           ..where((a) => a.deleted.equals(false))
           ..orderBy([(a) => OrderingTerm.asc(a.name)]))
         .get();
   }
 
-  Stream<List<Account>> watchActive() {
+  Stream<List<Account>> watchNonDeleted() {
     return (select(accounts)
           ..where((a) => a.deleted.equals(false))
           ..orderBy([(a) => OrderingTerm.asc(a.name)]))

@@ -571,6 +571,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The original Excel file\'s \'Total Expenses\' ৳31,132 = what falls due next cycle, not historical spending.'**
   String get assumptionTotalExpenses;
+
+  /// Snack bar shown when back is pressed once on the root navigation shell.
+  ///
+  /// In en, this message translates to:
+  /// **'Press back again to exit'**
+  String get exitPrompt;
 }
 
 class _AppLocalizationsDelegate

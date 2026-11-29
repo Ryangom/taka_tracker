@@ -246,4 +246,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get assumptionTotalExpenses =>
       'The original Excel file\'s \'Total Expenses\' ৳31,132 = what falls due next cycle, not historical spending.';
+
+  @override
+  String get exitPrompt => 'Press back again to exit';
 }

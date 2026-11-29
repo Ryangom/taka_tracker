@@ -81,5 +81,9 @@
   "budgetStatusWatch": "Watch",
   "budgetStatusOver": "Over",
   "assumptionEmiMonthly": "Both ৳8,000 (Meghna) and ৳4,920 (bKash) are monthly EMIs. If bKash ৳4,920 is actually the total over 3 months, change the bKash EMI to ৳1,640.",
-  "assumptionTotalExpenses": "The original Excel file's 'Total Expenses' ৳31,132 = what falls due next cycle, not historical spending."
+  "assumptionTotalExpenses": "The original Excel file's 'Total Expenses' ৳31,132 = what falls due next cycle, not historical spending.",
+  "exitPrompt": "Press back again to exit",
+  "@exitPrompt": {
+    "description": "Snack bar shown when back is pressed once on the root navigation shell."
+  }
 }

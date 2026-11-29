@@ -247,4 +247,7 @@ class AppLocalizationsBn extends AppLocalizations {
   @override
   String get assumptionTotalExpenses =>
       'মূল এক্সেল ফাইলের \'মোট খরচ\' ৳৩১,১৩২ = পরবর্তী চক্রে যা পরিশোধ করতে হবে, অতীতের খরচ নয়।';
+
+  @override
+  String get exitPrompt => 'বেরিতে আবার ব্যাক চাপুন';
 }

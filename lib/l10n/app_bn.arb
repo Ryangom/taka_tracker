@@ -4,7 +4,7 @@
   "navHome": "হোম",
   "navActivity": "লেনদেন",
   "navPlan": "পরিকল্পনা",
-  "navMore": "আরও",
+  "navMore": "সেবাসমূহ",
   "dashboardNetPosition": "নিট অবস্থান",
   "dashboardSafeToSpend": "নিরাপদে খরচযোগ্য",
   "dashboardAssets": "সম্পদ",
@@ -36,7 +36,7 @@
   "tabLoans": "ঋণ",
   "tabSavings": "সঞ্চয়",
   "tabBudget": "বাজেট",
-  "moreTitle": "আরও",
+  "moreTitle": "সেবাসমূহ",
   "moreAccounts": "অ্যাকাউন্টসমূহ",
   "moreReports": "রিপোর্ট",
   "moreRecurring": "নিয়মিত বিল ও বেতন",
@@ -125,5 +125,11 @@
   "accountsIncludeInNetWorth": "নিট সম্পদে অন্তর্ভুক্ত করুন",
   "accountsRestore": "পুনরুদ্ধার",
   "backupImportFromDevice": "ডিভাইস থেকে .xlsx ইম্পোর্ট",
-  "backupImportCsv": "ব্যাংক / বিকাশ CSV ইম্পোর্ট"
+  "backupImportCsv": "ব্যাংক / বিকাশ CSV ইম্পোর্ট",
+  "servicesSearchHint": "সেবা ও ফিচার খুঁজুন...",
+  "servicesQuickActionsSection": "দ্রুত কাজ",
+  "servicesEmptySearch": "কোনো সেবা পাওয়া যায়নি",
+  "servicesClearSearch": "খোঁজ মুছুন",
+  "servicesTransactions": "লেনদেন তালিকা",
+  "servicesTransactionsSubtitle": "সব লেনদেন খুঁজুন ও ফিল্টার করুন"
 }

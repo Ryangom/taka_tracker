@@ -79,7 +79,7 @@ class _ScaffoldWithNavState extends State<ScaffoldWithNav> {
     final homeLabel = l10n?.navHome ?? 'Home';
     final activityLabel = l10n?.navActivity ?? 'Activity';
     final planLabel = l10n?.navPlan ?? 'Plan';
-    final moreLabel = l10n?.navMore ?? 'More';
+    final moreLabel = l10n?.navMore ?? 'Services';
     final quickAddLabel = l10n?.quickAddTitle ?? 'Quick Add';
 
     final Widget scaffold;

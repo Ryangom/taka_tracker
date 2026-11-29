@@ -88,8 +88,8 @@ void main() {
     await tester.pumpWidget(_wrap());
     await tester.pumpAndSettle();
 
-    // Navigate to the More tab.
-    await tester.tap(find.text('More').first);
+    // Navigate to the Services tab.
+    await tester.tap(find.text('Services').first);
     await tester.pumpAndSettle();
     expect(find.text('More Branch'), findsOneWidget);
 

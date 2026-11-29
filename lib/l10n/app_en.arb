@@ -7,7 +7,7 @@
   "navHome": "Home",
   "navActivity": "Activity",
   "navPlan": "Plan",
-  "navMore": "More",
+  "navMore": "Services",
   "dashboardNetPosition": "Net Position",
   "dashboardSafeToSpend": "Safe to Spend",
   "dashboardAssets": "Assets",
@@ -39,7 +39,7 @@
   "tabLoans": "Loans",
   "tabSavings": "Savings",
   "tabBudget": "Budget",
-  "moreTitle": "More",
+  "moreTitle": "Services",
   "moreAccounts": "Accounts",
   "moreReports": "Reports",
   "moreRecurring": "Recurring Bills & Salary",
@@ -134,5 +134,11 @@
   "accountsIncludeInNetWorth": "Include in Net Worth",
   "accountsRestore": "Restore",
   "backupImportFromDevice": "Import .xlsx from Device",
-  "backupImportCsv": "Import Bank / bKash CSV"
+  "backupImportCsv": "Import Bank / bKash CSV",
+  "servicesSearchHint": "Search features & services...",
+  "servicesQuickActionsSection": "Quick Actions",
+  "servicesEmptySearch": "No matching services found",
+  "servicesClearSearch": "Clear search",
+  "servicesTransactions": "Activity Ledger",
+  "servicesTransactionsSubtitle": "Search & filter all transactions"
 }

@@ -21,7 +21,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navPlan => 'Plan';
 
   @override
-  String get navMore => 'More';
+  String get navMore => 'Services';
 
   @override
   String get dashboardNetPosition => 'Net Position';
@@ -117,7 +117,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabBudget => 'Budget';
 
   @override
-  String get moreTitle => 'More';
+  String get moreTitle => 'Services';
 
   @override
   String get moreAccounts => 'Accounts';
@@ -389,4 +389,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupImportCsv => 'Import Bank / bKash CSV';
+
+  @override
+  String get servicesSearchHint => 'Search features & services...';
+
+  @override
+  String get servicesQuickActionsSection => 'Quick Actions';
+
+  @override
+  String get servicesEmptySearch => 'No matching services found';
+
+  @override
+  String get servicesClearSearch => 'Clear search';
+
+  @override
+  String get servicesTransactions => 'Activity Ledger';
+
+  @override
+  String get servicesTransactionsSubtitle => 'Search & filter all transactions';
 }

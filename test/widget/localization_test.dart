@@ -67,7 +67,7 @@ void main() {
         expect(en.navHome, 'Home');
         expect(en.navActivity, 'Activity');
         expect(en.navPlan, 'Plan');
-        expect(en.navMore, 'More');
+        expect(en.navMore, 'Services');
         expect(bn.navHome, isNot(en.navHome));
         expect(bn.navActivity, isNot(en.navActivity));
         expect(bn.navPlan, isNot(en.navPlan));
@@ -136,7 +136,7 @@ void main() {
         expect(en.tabLoans, 'Loans');
         expect(en.tabSavings, 'Savings');
         expect(en.tabBudget, 'Budget');
-        expect(en.moreTitle, 'More');
+        expect(en.moreTitle, 'Services');
         expect(en.moreAccounts, 'Accounts');
         expect(en.moreReports, 'Reports');
         expect(en.moreRecurring, 'Recurring Bills & Salary');

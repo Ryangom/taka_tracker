@@ -21,7 +21,7 @@ class AppLocalizationsBn extends AppLocalizations {
   String get navPlan => 'পরিকল্পনা';
 
   @override
-  String get navMore => 'আরও';
+  String get navMore => 'সেবাসমূহ';
 
   @override
   String get dashboardNetPosition => 'নিট অবস্থান';
@@ -117,7 +117,7 @@ class AppLocalizationsBn extends AppLocalizations {
   String get tabBudget => 'বাজেট';
 
   @override
-  String get moreTitle => 'আরও';
+  String get moreTitle => 'সেবাসমূহ';
 
   @override
   String get moreAccounts => 'অ্যাকাউন্টসমূহ';
@@ -391,4 +391,22 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get backupImportCsv => 'ব্যাংক / বিকাশ CSV ইম্পোর্ট';
+
+  @override
+  String get servicesSearchHint => 'সেবা ও ফিচার খুঁজুন...';
+
+  @override
+  String get servicesQuickActionsSection => 'দ্রুত কাজ';
+
+  @override
+  String get servicesEmptySearch => 'কোনো সেবা পাওয়া যায়নি';
+
+  @override
+  String get servicesClearSearch => 'খোঁজ মুছুন';
+
+  @override
+  String get servicesTransactions => 'লেনদেন তালিকা';
+
+  @override
+  String get servicesTransactionsSubtitle => 'সব লেনদেন খুঁজুন ও ফিল্টার করুন';
 }

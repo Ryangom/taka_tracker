@@ -125,7 +125,7 @@ abstract class AppLocalizations {
   /// No description provided for @navMore.
   ///
   /// In en, this message translates to:
-  /// **'More'**
+  /// **'Services'**
   String get navMore;
 
   /// No description provided for @dashboardNetPosition.
@@ -317,7 +317,7 @@ abstract class AppLocalizations {
   /// No description provided for @moreTitle.
   ///
   /// In en, this message translates to:
-  /// **'More'**
+  /// **'Services'**
   String get moreTitle;
 
   /// No description provided for @moreAccounts.
@@ -853,6 +853,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Import Bank / bKash CSV'**
   String get backupImportCsv;
+
+  /// No description provided for @servicesSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search features & services...'**
+  String get servicesSearchHint;
+
+  /// No description provided for @servicesQuickActionsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Actions'**
+  String get servicesQuickActionsSection;
+
+  /// No description provided for @servicesEmptySearch.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching services found'**
+  String get servicesEmptySearch;
+
+  /// No description provided for @servicesClearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get servicesClearSearch;
+
+  /// No description provided for @servicesTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity Ledger'**
+  String get servicesTransactions;
+
+  /// No description provided for @servicesTransactionsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search & filter all transactions'**
+  String get servicesTransactionsSubtitle;
 }
 
 class _AppLocalizationsDelegate

@@ -212,7 +212,7 @@ void main() {
 
         expect(find.text('Backup & Export'), findsOneWidget);
         expect(
-          find.text('Excel (.xlsx) backup & Monthly PDF'),
+          find.text('Excel (.xlsx), CSV & PDF'),
           findsOneWidget,
         );
 

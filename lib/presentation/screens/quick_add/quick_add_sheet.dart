@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../domain/calculators/account_calculator.dart';
 import '../../../domain/calculators/amount_parser.dart';
 import '../../../domain/calculators/money_format.dart';
 import '../../../domain/calculators/txn_validator.dart';
 import '../../../domain/entities/entities.dart';
 import '../../providers.dart';
+import '../../widgets/account_picker_field.dart';
 import '../../widgets/app_icons.dart';
 import '../../widgets/category_badge.dart';
 
@@ -59,6 +61,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
   bool _saving = false;
   bool _notesExpanded = false;
   bool _withdrawal = false;
+  bool _userPickedAccount = false;
 
   bool get _isEditing => widget.editing != null;
 
@@ -66,6 +69,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
   void initState() {
     super.initState();
     final editing = widget.editing;
+    _userPickedAccount = editing != null;
     final resolved = editing?.type ??
         TransactionType.fromName(widget.initial?.type ?? 'expense');
     if (resolved == TransactionType.savingsWithdrawal) {
@@ -115,11 +119,14 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
       _category = null;
       _linkedTo = null;
       _accountTo = null;
+      if (!_userPickedAccount) {
+        _accountFrom = null;
+      }
     });
   }
 
   ({List<String> errors, List<String> warnings}) _validate({
-    required List<String> accountNames,
+    required List<AccountView> accounts,
     required List<String> loanNames,
     required List<String> goalNames,
     required int amount,
@@ -127,16 +134,40 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     required String? accountTo,
     required String? linkedTo,
   }) {
-    return const TxnValidator().validate(
-      amount: amount,
-      type: _withdrawal ? TransactionType.savingsWithdrawal : _type,
+    return const TxnValidator().validateWithAccounts(
+      accounts: accounts,
+      amountPaisa: amount,
+      type: _effectiveType,
       accountFrom: accountFrom,
       accountTo: accountTo,
       linkedTo: linkedTo,
       loanNames: loanNames,
       savingsGoalNames: goalNames,
-      accountNames: accountNames,
     );
+  }
+
+  /// Safe default source account for the current type — never a credit card.
+  String? _defaultAccountName(List<AccountView> accounts) {
+    return const AccountCalculator()
+        .defaultAccountFor(_effectiveType, accounts)
+        ?.name;
+  }
+
+  TransactionType get _effectiveType =>
+      _withdrawal ? TransactionType.savingsWithdrawal : _type;
+
+  /// Contextual main-account label: where money lands vs where it leaves.
+  String get _accountFromLabel {
+    switch (_effectiveType) {
+      case TransactionType.income:
+      case TransactionType.savingsWithdrawal:
+        return 'To account';
+      case TransactionType.expense:
+      case TransactionType.transfer:
+      case TransactionType.debtPayment:
+      case TransactionType.savingsDeposit:
+        return 'From account';
+    }
   }
 
   Future<void> _save({required bool keepOpen}) async {
@@ -151,17 +182,33 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     final loanNames = loans.map((l) => l.name).toList();
     final goalNames = goals.map((g) => g.name).toList();
 
-    final resolvedFrom = _accountFrom ??
-        (accountNames.isNotEmpty ? accountNames.first : 'Cash');
+    final resolvedType = _effectiveType;
+    final resolvedFrom = _isEditing
+        ? _accountFrom
+        : (_accountFrom ?? _defaultAccountName(accounts));
+
+    String? resolvedTo = _accountTo;
+    if (resolvedType == TransactionType.transfer && resolvedTo == null) {
+      resolvedTo = accountNames.where((n) => n != resolvedFrom).firstOrNull;
+    }
+
+    String? resolvedLinked = _linkedTo;
+    if (resolvedType == TransactionType.debtPayment && resolvedLinked == null) {
+      resolvedLinked = loanNames.firstOrNull;
+    } else if ((resolvedType == TransactionType.savingsDeposit ||
+            resolvedType == TransactionType.savingsWithdrawal) &&
+        resolvedLinked == null) {
+      resolvedLinked = goalNames.firstOrNull;
+    }
 
     final result = _validate(
-      accountNames: accountNames,
+      accounts: accounts,
       loanNames: loanNames,
       goalNames: goalNames,
       amount: paisa ?? 0,
-      accountFrom: resolvedFrom,
-      accountTo: _accountTo,
-      linkedTo: _linkedTo,
+      accountFrom: resolvedFrom ?? '',
+      accountTo: resolvedTo,
+      linkedTo: resolvedLinked,
     );
 
     if (!mounted) return;
@@ -180,36 +227,28 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
 
     setState(() => _saving = true);
     try {
-      final resolvedType =
-          _withdrawal ? TransactionType.savingsWithdrawal : _type;
+      final visibleCategories = categories
+          .where(
+            (c) =>
+                c.kind.accepts(_withdrawal ? TransactionType.expense : _type) ||
+                c.kind == CategoryKind.both,
+          )
+          .toList();
+      final safeCategory =
+          visibleCategories.any((c) => c.name == _category) ? _category : null;
       final category =
-          _category ?? _fallbackCategory(resolvedType, categories);
-
-      String? accountTo = _accountTo;
-      if (resolvedType == TransactionType.transfer && accountTo == null) {
-        accountTo = accountNames
-            .firstWhere((n) => n != resolvedFrom, orElse: () => resolvedFrom);
-      }
-
-      String? linkedTo = _linkedTo;
-      if (resolvedType == TransactionType.debtPayment && linkedTo == null) {
-        linkedTo = loanNames.isNotEmpty ? loanNames.first : null;
-      } else if ((resolvedType == TransactionType.savingsDeposit ||
-              resolvedType == TransactionType.savingsWithdrawal) &&
-          linkedTo == null) {
-        linkedTo = goalNames.isNotEmpty ? goalNames.first : null;
-      }
+          safeCategory ?? _fallbackCategory(resolvedType, categories);
 
       await ref.read(databaseProvider).transactionsDao.upsert(
             id: widget.editing?.id,
             date: _date,
             type: resolvedType.name,
             category: category,
-            accountFrom: resolvedFrom,
+            accountFrom: resolvedFrom!,
             amount: paisa,
             description: _description.text.trim(),
-            accountTo: accountTo,
-            linkedTo: linkedTo,
+            accountTo: resolvedTo,
+            linkedTo: resolvedLinked,
             notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
           );
 
@@ -280,16 +319,28 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
             (c.kind == CategoryKind.both),)
         .toList();
 
-    final safeAccountFrom =
-        accounts.any((a) => a.name == _accountFrom) ? _accountFrom : null;
-    final safeAccountTo =
-        accounts.any((a) => a.name == _accountTo) ? _accountTo : null;
+    final displayedFrom = _isEditing
+        ? _accountFrom
+        : (_accountFrom ?? _defaultAccountName(accounts));
+    final displayedTo =
+        _accountTo != null && _accountTo == displayedFrom ? null : _accountTo;
     final safeCategory =
         visibleCategories.any((c) => c.name == _category) ? _category : null;
     final safeLoan =
         loans.any((l) => l.name == _linkedTo) ? _linkedTo : null;
     final safeGoal =
         goals.any((g) => g.name == _linkedTo) ? _linkedTo : null;
+
+    final liveValidation = _validate(
+      accounts: accounts,
+      loanNames: loans.map((l) => l.name).toList(),
+      goalNames: goals.map((g) => g.name).toList(),
+      amount: AmountParser.tryParsePaisa(_amount.text) ?? 1,
+      accountFrom: displayedFrom ?? '',
+      accountTo:
+          _effectiveType == TransactionType.transfer ? displayedTo : _accountTo,
+      linkedTo: _linkedTo,
+    );
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -367,73 +418,63 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                 ],
               ),
               const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                key: ValueKey('accountFrom:$safeAccountFrom'),
-                initialValue: safeAccountFrom,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'From account',
-                  prefixIcon: Icon(Icons.account_balance_wallet_outlined),
-                ),
-                items: accounts
-                    .map(
-                      (a) => DropdownMenuItem(
-                        value: a.name,
-                        child: Row(
-                          children: [
-                            Icon(
-                              AppIcons.forAccountType(a.type),
-                              size: 18,
-                              color: AppIcons.colorForAccountType(a.type),
-                            ),
-                            const SizedBox(width: 8),
-                            Flexible(
-                              child: Text(
-                                a.name,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (v) => setState(() => _accountFrom = v),
+              AccountPickerField(
+                key: ValueKey('accountFrom:$displayedFrom'),
+                accounts: accounts,
+                selectedName: displayedFrom,
+                onChanged: (v) => setState(() {
+                  _accountFrom = v;
+                  _userPickedAccount = true;
+                  if (v != null && v == _accountTo) {
+                    _accountTo = null;
+                  }
+                }),
+                label: _accountFromLabel,
+                showArchivedWarning: true,
               ),
-              if (_type == TransactionType.transfer) ...[
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  key: ValueKey('accountTo:$safeAccountTo'),
-                  initialValue: safeAccountTo,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'To account',
-                    prefixIcon: Icon(Icons.move_down_rounded),
+              if (liveValidation.warnings.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
                   ),
-                  items: accounts
-                      .map(
-                        (a) => DropdownMenuItem(
-                          value: a.name,
-                          child: Row(
-                            children: [
-                              Icon(
-                                AppIcons.forAccountType(a.type),
-                                size: 18,
-                                color: AppIcons.colorForAccountType(a.type),
-                              ),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  a.name,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.tertiaryContainer
+                        .withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.warning_amber_rounded,
+                        size: 18,
+                        color: theme.colorScheme.tertiary,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          liveValidation.warnings.join('\n'),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onTertiaryContainer,
                           ),
                         ),
-                      )
-                      .toList(),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              if (_type == TransactionType.transfer) ...[
+                const SizedBox(height: 12),
+                AccountPickerField(
+                  key: ValueKey('accountTo:$displayedTo:$displayedFrom'),
+                  accounts: accounts,
+                  selectedName: displayedTo,
                   onChanged: (v) => setState(() => _accountTo = v),
+                  label: 'To account',
+                  excludeAccountName: displayedFrom,
+                  showArchivedWarning: true,
                 ),
               ],
               if (_type == TransactionType.expense ||

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/router.dart';
 import '../../../app/theme.dart';
+import '../../../domain/calculators/account_calculator.dart';
 import '../../../domain/calculators/savings_calculator.dart';
 import '../../../domain/entities/entities.dart';
 import '../../providers.dart';
@@ -89,8 +90,10 @@ class _GoalCard extends ConsumerWidget {
     final projected = _projected(today, remaining, perMonth);
 
     final accounts = ref.watch(accountViewsProvider).asData?.value;
-    final accountFrom =
-        (accounts != null && accounts.isNotEmpty) ? accounts.first.name : 'Cash';
+    String? defaultFor(TransactionType t) {
+      if (accounts == null) return null;
+      return const AccountCalculator().defaultAccountFor(t, accounts)?.name;
+    }
 
     return Card(
       margin: EdgeInsets.zero,
@@ -198,7 +201,9 @@ class _GoalCard extends ConsumerWidget {
                         prefill: QuickAddPrefill(
                           type: 'savingsWithdrawal',
                           linkedTo: goal.name,
-                          accountFrom: accountFrom,
+                          accountFrom: defaultFor(
+                            TransactionType.savingsWithdrawal,
+                          ),
                         ),
                       ),
                       icon: const Icon(Icons.south_west_rounded, size: 18),
@@ -210,7 +215,9 @@ class _GoalCard extends ConsumerWidget {
                         prefill: QuickAddPrefill(
                           type: 'savingsDeposit',
                           linkedTo: goal.name,
-                          accountFrom: accountFrom,
+                          accountFrom: defaultFor(
+                            TransactionType.savingsDeposit,
+                          ),
                         ),
                       ),
                       icon: const Icon(Icons.north_east_rounded, size: 18),

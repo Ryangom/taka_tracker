@@ -249,5 +249,14 @@ class AppLocalizationsBn extends AppLocalizations {
       'মূল এক্সেল ফাইলের \'মোট খরচ\' ৳৩১,১৩২ = পরবর্তী চক্রে যা পরিশোধ করতে হবে, অতীতের খরচ নয়।';
 
   @override
-  String get exitPrompt => 'বেরিতে আবার ব্যাক চাপুন';
+  String get exitPrompt => 'বের হতে আবার ব্যাক চাপুন';
+
+  @override
+  String get mainBankAccount => 'প্রধান ব্যাংক অ্যাকাউন্ট';
+
+  @override
+  String get mainBankNotSet => 'নির্ধারিত নয়';
+
+  @override
+  String get mainBadge => 'প্রধান';
 }

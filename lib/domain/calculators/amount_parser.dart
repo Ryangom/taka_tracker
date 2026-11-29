@@ -12,14 +12,16 @@ class AmountParser {
 
   static final RegExp _valid = RegExp(r'^\d*\.?\d*$');
 
-  static int? tryParsePaisa(String raw) {
-    // Strip currency symbols, grouping commas and all whitespace.
-    final cleaned = raw
+  static String _clean(String raw) {
+    return raw
         .replaceAll('৳', '')
         .replaceAll(',', '')
         .replaceAll(' ', '')
         .replaceAll('\u00A0', '')
         .trim();
+  }
+
+  static int? _parseNonNegativePaisa(String cleaned) {
     if (cleaned.isEmpty) return null;
     // Reject signs and anything that is not digits with an optional dot.
     if (cleaned.contains('-') || cleaned.contains('+')) return null;
@@ -50,7 +52,27 @@ class AmountParser {
       }
     }
 
-    if (paisa <= 0) return null;
     return paisa;
+  }
+
+  static int? tryParsePaisa(String raw) {
+    final paisa = _parseNonNegativePaisa(_clean(raw));
+    if (paisa == null || paisa <= 0) return null;
+    return paisa;
+  }
+
+  /// Lenient variant used by balance reconciliation: accepts any valid zero
+  /// form (`0`, `00`, `0.`, `.0`, `-0.00`, etc.) and an optional leading `-`
+  /// (negative balances / overdrafts). Returns `null` when the text is not a
+  /// valid amount at all.
+  static int? tryParseSignedOrZeroPaisa(String raw) {
+    final cleaned = _clean(raw);
+    if (cleaned.isEmpty) return null;
+    final negative = cleaned.startsWith('-');
+    final unsigned = negative ? cleaned.substring(1) : cleaned;
+    final value = _parseNonNegativePaisa(unsigned);
+    if (value == null) return null;
+    if (value == 0) return 0;
+    return negative ? -value : value;
   }
 }

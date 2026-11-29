@@ -323,8 +323,9 @@ final txnViewsProvider = StreamProvider<List<TxnView>>((ref) async* {
 
 final accountViewsProvider = StreamProvider<List<AccountView>>((ref) async* {
   final db = ref.watch(databaseProvider);
+  final mainBankId = ref.watch(mainBankAccountIdProvider);
   await for (final list in db.accountsDao.watchActive()) {
-    yield list
+    final views = list
         .map(
           (a) => AccountView(
             id: a.id,
@@ -334,10 +335,29 @@ final accountViewsProvider = StreamProvider<List<AccountView>>((ref) async* {
             creditLimit: a.creditLimit,
             billingDay: a.billingDay,
             dueDay: a.dueDay,
+            isPrimary:
+                a.id == mainBankId &&
+                AccountType.fromName(a.type) == AccountType.bank,
+            notes: a.notes,
           ),
         )
         .toList();
+    yield const AccountCalculator().sortCanonical(views);
   }
+});
+
+/// The id of the user's Main Bank Account (synced setting), or null.
+final mainBankAccountIdProvider = Provider<String?>((ref) {
+  final raw = ref.watch(settingsMapProvider).asData?.value;
+  final id = raw?['mainBankAccountId']?.trim();
+  return (id == null || id.isEmpty) ? null : id;
+});
+
+/// The Main Bank Account (active bank marked primary), or null when unset.
+final mainBankAccountProvider = Provider<AccountView?>((ref) {
+  final accounts = ref.watch(accountViewsProvider).asData?.value;
+  if (accounts == null) return null;
+  return const AccountCalculator().mainBankAccount(accounts);
 });
 
 final loanViewsProvider = StreamProvider<List<LoanView>>((ref) async* {
@@ -489,17 +509,17 @@ final accountBalancesProvider =
     FutureProvider.autoDispose<List<AccountBalance>>((ref) async {
   final accounts = await ref.watch(accountViewsProvider.future);
   final txns = await ref.watch(txnViewsProvider.future);
-  const calc = AccountCalculator();
-  return accounts.map((a) {
-    final bal = calc.currentBalance(a, txns);
-    return AccountBalance(
-      account: a,
-      balance: bal,
-      cardOwed: calc.cardOwed(a, txns),
-      utilization: calc.creditUtilization(a, txns),
-      availableCredit: calc.availableCredit(a, txns),
-    );
-  }).toList();
+  final computed = const AccountCalculator().computeAll(accounts, txns);
+  return [
+    for (final a in accounts)
+      AccountBalance(
+        account: a,
+        balance: computed[a.id]!.balance,
+        cardOwed: computed[a.id]!.cardOwed,
+        utilization: computed[a.id]!.utilization,
+        availableCredit: computed[a.id]!.availableCredit,
+      ),
+  ];
 });
 
 /// A loan with its computed progress for the Plan/Loans tab and Home strip.

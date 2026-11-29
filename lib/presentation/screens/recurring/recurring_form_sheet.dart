@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../domain/calculators/account_calculator.dart';
 import '../../../domain/calculators/amount_parser.dart';
 import '../../../domain/calculators/money_format.dart';
 import '../../../domain/entities/entities.dart';
 import '../../providers.dart';
+import '../../widgets/account_picker_field.dart';
 
 /// Add / edit a recurring bill or salary rule.
 class RecurringFormSheet extends ConsumerStatefulWidget {
@@ -68,8 +70,32 @@ class _RecurringFormSheetState extends ConsumerState<RecurringFormSheet> {
       _toast('Enter a valid amount.');
       return;
     }
-    final category = _category ?? 'Other';
-    final accountFrom = _accountFrom ?? 'Cash';
+    final accounts = ref.read(accountViewsProvider).asData?.value ??
+        const <AccountView>[];
+    final categories = ref.read(categoryViewsProvider).asData?.value ??
+        const <CategoryView>[];
+
+    final defaultAcc =
+        const AccountCalculator().defaultAccountFor(_type, accounts)?.name;
+    final accountFrom = _accountFrom ?? defaultAcc;
+    if (accountFrom == null || accountFrom.isEmpty) {
+      _toast('Select an account.');
+      return;
+    }
+    if (!accounts.any((a) => a.name == accountFrom)) {
+      _toast('Selected account is no longer available. Pick another.');
+      return;
+    }
+
+    final visibleCategories = categories
+        .where((c) => c.kind.accepts(_type) || c.kind == CategoryKind.both)
+        .toList();
+    final safeCategory =
+        visibleCategories.any((c) => c.name == _category) ? _category : null;
+    final category = safeCategory ??
+        (visibleCategories.isNotEmpty
+            ? visibleCategories.first.name
+            : (_type == TransactionType.income ? 'Salary' : 'Other'));
     final day = int.tryParse(_day.text.trim());
 
     setState(() => _saving = true);
@@ -115,6 +141,17 @@ class _RecurringFormSheetState extends ConsumerState<RecurringFormSheet> {
         const <CategoryView>[];
     final accounts = ref.watch(accountViewsProvider).asData?.value ??
         const <AccountView>[];
+    // Only categories applicable to the selected rule type (income vs expense).
+    final visibleCategories = categories
+        .where((c) => c.kind.accepts(_type) || c.kind == CategoryKind.both)
+        .toList();
+    final safeCategory =
+        visibleCategories.any((c) => c.name == _category) ? _category : null;
+    final defaultAccount = const AccountCalculator().defaultAccountFor(
+      _type,
+      accounts,
+    );
+    final displayedAccount = _accountFrom ?? defaultAccount?.name;
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -131,7 +168,20 @@ class _RecurringFormSheetState extends ConsumerState<RecurringFormSheet> {
                 ButtonSegment(value: TransactionType.income, label: Text('Income')),
               ],
               selected: {_type},
-              onSelectionChanged: (s) => setState(() => _type = s.first),
+              onSelectionChanged: (s) => setState(() {
+                _type = s.first;
+                // Reset category when it no longer applies to the new type.
+                if (_category != null &&
+                    !categories
+                        .where(
+                          (c) =>
+                              c.kind.accepts(_type) ||
+                              c.kind == CategoryKind.both,
+                        )
+                        .any((c) => c.name == _category)) {
+                  _category = null;
+                }
+              }),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -154,13 +204,14 @@ class _RecurringFormSheetState extends ConsumerState<RecurringFormSheet> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              initialValue: _category,
+              key: ValueKey('recurringCategory:$safeCategory'),
+              initialValue: safeCategory,
               isExpanded: true,
               decoration: const InputDecoration(
                 labelText: 'Category',
                 prefixIcon: Icon(Icons.category_outlined),
               ),
-              items: categories
+              items: visibleCategories
                   .map(
                     (c) => DropdownMenuItem(
                       value: c.name,
@@ -171,22 +222,13 @@ class _RecurringFormSheetState extends ConsumerState<RecurringFormSheet> {
               onChanged: (v) => setState(() => _category = v),
             ),
             const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              initialValue: _accountFrom,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Account',
-                prefixIcon: Icon(Icons.account_balance_wallet_outlined),
-              ),
-              items: accounts
-                  .map(
-                    (a) => DropdownMenuItem(
-                      value: a.name,
-                      child: Text(a.name),
-                    ),
-                  )
-                  .toList(),
+            AccountPickerField(
+              key: ValueKey('recurringAccount:$displayedAccount'),
+              accounts: accounts,
+              selectedName: displayedAccount,
               onChanged: (v) => setState(() => _accountFrom = v),
+              label: 'Account',
+              showArchivedWarning: true,
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<RecurringFrequency>(
@@ -250,6 +292,9 @@ class _RecurringFormSheetState extends ConsumerState<RecurringFormSheet> {
                       .read(databaseProvider)
                       .recurringDao
                       .softDelete(widget.editing!.id);
+                  unawaited(
+                    ref.read(syncControllerProvider.notifier).syncNow(),
+                  );
                   if (context.mounted) Navigator.of(context).pop();
                 },
                 icon: Icon(Icons.delete_outline_rounded,

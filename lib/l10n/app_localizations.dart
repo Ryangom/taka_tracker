@@ -577,6 +577,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Press back again to exit'**
   String get exitPrompt;
+
+  /// Settings tile and picker title for the main bank account.
+  ///
+  /// In en, this message translates to:
+  /// **'Main Bank Account'**
+  String get mainBankAccount;
+
+  /// No description provided for @mainBankNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get mainBankNotSet;
+
+  /// No description provided for @mainBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Main'**
+  String get mainBadge;
 }
 
 class _AppLocalizationsDelegate

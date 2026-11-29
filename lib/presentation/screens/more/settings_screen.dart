@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,10 +8,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../app/theme.dart';
 import '../../../data/notifications/reminder_notification_service.dart';
+import '../../../domain/entities/entities.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
+import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/money_text.dart';
 import '../../widgets/responsive_layout.dart';
 import '../../widgets/state_views.dart';
+import '../accounts/account_form_sheet.dart';
 
 /// Live application settings persisted to local SQLite [SettingsDao] and synced
 /// across devices (except device-local App Lock).
@@ -177,6 +183,111 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Test reminder sent.')),
+    );
+  }
+
+  Future<void> _pickMainBankAccount() async {
+    final accounts = await ref.read(accountViewsProvider.future);
+    final banks =
+        accounts.where((a) => a.type == AccountType.bank).toList();
+    if (!mounted) return;
+
+    if (banks.isEmpty) {
+      final result = await showAppBottomSheet<Object?>(
+        context: context,
+        builder: (_) => const AccountFormSheet(initialType: AccountType.bank),
+      );
+      if (!mounted) return;
+      if (result is! String) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Add a bank account first to set a Main Bank.'),
+          ),
+        );
+        return;
+      }
+      final settingsDao = ref.read(databaseProvider).settingsDao;
+      final existingMainId = await settingsDao.getMainBankAccountId();
+      final updated = await ref.read(accountViewsProvider.future);
+      if (!mounted) return;
+      final createdAccount =
+          updated.where((a) => a.id == result).firstOrNull;
+      if (existingMainId == null &&
+          createdAccount != null &&
+          createdAccount.type == AccountType.bank) {
+        await _setMainBank(createdAccount);
+      } else if (existingMainId == result && createdAccount != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Main Bank Account set to ${createdAccount.name}'),
+          ),
+        );
+      }
+      return;
+    }
+
+    const addBankAction = '__add_bank__';
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    final currentId = ref.read(mainBankAccountIdProvider);
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n?.mainBankAccount ?? 'Main Bank Account'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final bank in banks)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    bank.id == currentId
+                        ? Icons.radio_button_checked_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    color: bank.id == currentId
+                        ? Theme.of(ctx).colorScheme.primary
+                        : Theme.of(ctx).colorScheme.onSurfaceVariant,
+                  ),
+                  title: Text(bank.name),
+                  onTap: () => Navigator.of(ctx).pop(bank.id),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(addBankAction),
+            child: const Text('Add Bank'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (selected == addBankAction) {
+      await showAppBottomSheet<Object?>(
+        context: context,
+        builder: (_) => const AccountFormSheet(initialType: AccountType.bank),
+      );
+      return;
+    }
+    if (selected == null || selected == currentId) return;
+    final bank = banks.firstWhere((b) => b.id == selected);
+    await _setMainBank(bank);
+  }
+
+  Future<void> _setMainBank(AccountView bank) async {
+    await ref
+        .read(databaseProvider)
+        .settingsDao
+        .setMainBankAccountId(bank.id);
+    unawaited(ref.read(syncControllerProvider.notifier).syncNow());
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Main Bank Account set to ${bank.name}')),
     );
   }
 
@@ -792,6 +903,32 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                   ),
                 ],
+              ),
+            ),
+            const SectionHeader(title: 'Accounts'),
+            Card(
+              child: Builder(
+                builder: (context) {
+                  final l10n = Localizations.of<AppLocalizations>(
+                    context,
+                    AppLocalizations,
+                  );
+                  final mainBank = ref.watch(mainBankAccountProvider);
+                  return ListTile(
+                    leading: Icon(
+                      Icons.account_balance_rounded,
+                      color: theme.colorScheme.primary,
+                    ),
+                    title: Text(l10n?.mainBankAccount ?? 'Main Bank Account'),
+                    subtitle: Text(
+                      mainBank?.name ?? l10n?.mainBankNotSet ?? 'Not set',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: _pickMainBankAccount,
+                  );
+                },
               ),
             ),
             const SectionHeader(title: 'Profile'),

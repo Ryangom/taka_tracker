@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:excel/excel.dart';
 
+import '../../domain/entities/entities.dart';
 import '../database/daos/settings_dao.dart';
 import '../database/database.dart';
 import '../onesync/sync_merger.dart';
@@ -597,13 +598,26 @@ class ExcelBackupService {
           transactionsSheet,
           rowNum,
         );
-        final type = _reqString(
+        final rawType = _reqString(
           row,
           headers,
           'type',
           transactionsSheet,
           rowNum,
         );
+        TransactionType? matchedType;
+        for (final t in TransactionType.values) {
+          if (t.name.toLowerCase() == rawType.toLowerCase()) {
+            matchedType = t;
+            break;
+          }
+        }
+        if (matchedType == null) {
+          throw _RowParseException(
+            '$transactionsSheet row $rowNum: unknown transaction type "$rawType"',
+          );
+        }
+        final type = matchedType.name;
         final category = _reqString(
           row,
           headers,
@@ -626,6 +640,11 @@ class ExcelBackupService {
           transactionsSheet,
           rowNum,
         );
+        if (amount <= 0) {
+          throw _RowParseException(
+            '$transactionsSheet row $rowNum: amount must be greater than zero',
+          );
+        }
         final accountTo = _optString(row, headers, 'accountTo');
         final linkedTo = _optString(row, headers, 'linkedTo');
         final notes = _optString(row, headers, 'notes');
@@ -679,7 +698,21 @@ class ExcelBackupService {
       try {
         final id = _reqString(row, headers, 'id', accountsSheet, rowNum);
         final name = _reqString(row, headers, 'name', accountsSheet, rowNum);
-        final type = _reqString(row, headers, 'type', accountsSheet, rowNum);
+        final rawType =
+            _reqString(row, headers, 'type', accountsSheet, rowNum);
+        AccountType? matchedType;
+        for (final t in AccountType.values) {
+          if (t.name.toLowerCase() == rawType.toLowerCase()) {
+            matchedType = t;
+            break;
+          }
+        }
+        if (matchedType == null) {
+          throw _RowParseException(
+            '$accountsSheet row $rowNum: unknown account type "$rawType"',
+          );
+        }
+        final type = matchedType.name;
         final openingBalance = _reqInt(
           row,
           headers,
@@ -695,6 +728,11 @@ class ExcelBackupService {
           accountsSheet,
           rowNum,
         );
+        if (creditLimit != null && creditLimit <= 0) {
+          throw _RowParseException(
+            '$accountsSheet row $rowNum: creditLimit must be greater than zero',
+          );
+        }
         final billingDay = _optIntVal(
           row,
           headers,
@@ -709,6 +747,13 @@ class ExcelBackupService {
           accountsSheet,
           rowNum,
         );
+        for (final (label, day) in [('billingDay', billingDay), ('dueDay', dueDay)]) {
+          if (day != null && (day < 1 || day > 31)) {
+            throw _RowParseException(
+              '$accountsSheet row $rowNum: $label must be between 1 and 31',
+            );
+          }
+        }
         final updatedAt = _reqDate(
           row,
           headers,
@@ -1202,7 +1247,7 @@ class ExcelBackupService {
     Map<String, int> headers,
     String column,
   ) {
-    final raw = _cellAsString(_cellAt(row, headers, column));
+    final raw = _cellAsString(_cellAt(row, headers, column))?.trim();
     if (raw == null || raw.isEmpty) return null;
     return raw;
   }

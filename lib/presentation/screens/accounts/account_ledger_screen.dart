@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../domain/calculators/account_calculator.dart';
 import '../../../domain/calculators/amount_parser.dart';
@@ -12,6 +16,7 @@ import '../../widgets/category_badge.dart';
 import '../../widgets/money_text.dart';
 import '../../widgets/responsive_layout.dart';
 import '../../widgets/state_views.dart';
+import '../transactions/transaction_detail_sheet.dart';
 import 'account_form_sheet.dart';
 
 /// Account detail: balance summary, reconciliation dialog and history.
@@ -22,27 +27,41 @@ class AccountLedgerScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final accounts = ref.watch(accountViewsProvider).asData?.value ??
-        const <AccountView>[];
+    final accountsAsync = ref.watch(accountViewsProvider);
+    final accounts = accountsAsync.asData?.value ?? const <AccountView>[];
     AccountView? account;
     for (final a in accounts) {
       if (a.id == accountId) account = a;
     }
-    if (account == null) {
-      return const Scaffold(
-        body: EmptyStateView(
+
+    // Loading: show a proper scaffold instead of flashing "not found".
+    if (account == null && !accountsAsync.hasValue && accountsAsync.isLoading) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Account')),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    final acc = account;
+    if (acc == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Account')),
+        body: const EmptyStateView(
           icon: Icons.account_balance_wallet_outlined,
           title: 'Account not found',
           message: 'It may have been archived.',
         ),
       );
     }
-    final acc = account;
-    final txns = (ref.watch(txnViewsProvider).asData?.value ?? const <TxnView>[])
+
+    final txnsAsync = ref.watch(txnViewsProvider);
+    final txns = (txnsAsync.asData?.value ?? const <TxnView>[])
         .where((t) => t.accountFrom == acc.name || t.accountTo == acc.name)
         .toList();
     const calc = AccountCalculator();
     final balance = calc.currentBalance(acc, txns);
+    final cardOwed = calc.cardOwed(acc, txns);
+    final txnsLoading = txnsAsync.isLoading;
 
     return Scaffold(
       appBar: AppBar(
@@ -51,10 +70,15 @@ class AccountLedgerScreen extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.edit_outlined),
             tooltip: 'Edit account',
-            onPressed: () => showAppBottomSheet<void>(
-              context: context,
-              builder: (_) => AccountFormSheet(editing: acc),
-            ),
+            onPressed: () async {
+              final result = await showAppBottomSheet<Object?>(
+                context: context,
+                builder: (_) => AccountFormSheet(editing: acc),
+              );
+              if (result == true && context.mounted) {
+                context.pop();
+              }
+            },
           ),
         ],
       ),
@@ -110,7 +134,15 @@ class AccountLedgerScreen extends ConsumerWidget {
                         ],
                       ),
                       OutlinedButton.icon(
-                        onPressed: () => _reconcile(context, ref, acc, balance),
+                        onPressed: txnsLoading
+                            ? null
+                            : () => _reconcile(
+                                  context,
+                                  ref,
+                                  acc,
+                                  balance,
+                                  cardOwed,
+                                ),
                         icon: const Icon(Icons.tune_rounded, size: 18),
                         label: const Text('Reconcile'),
                       ),
@@ -136,8 +168,17 @@ class AccountLedgerScreen extends ConsumerWidget {
                   ),
                   title:
                       Text(t.description.isEmpty ? t.category : t.description),
-                  subtitle: Text(t.category),
+                  subtitle: Text(
+                    '${t.category} • ${DateFormat('d MMM yyyy').format(t.date.toLocal())}'
+                    '${t.type == TransactionType.transfer ? '  ${t.accountFrom == acc.name ? '→ ${t.accountTo ?? ''}' : '← ${t.accountFrom}'}' : ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   trailing: TxnAmountText(txn: t),
+                  onTap: () => showAppBottomSheet<void>(
+                    context: context,
+                    builder: (_) => TransactionDetailSheet(txn: t),
+                  ),
                 ),
           ],
         ),
@@ -150,47 +191,127 @@ class AccountLedgerScreen extends ConsumerWidget {
     WidgetRef ref,
     AccountView account,
     int currentBalance,
+    int cardOwed,
   ) async {
-    final controller = TextEditingController();
-    final actual = await showDialog<int?>(
+    if (ref.read(txnViewsProvider).isLoading) return;
+    final parsed = await showDialog<int>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Reconcile balance'),
-        content: TextField(
-          controller: controller,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(
-            prefixText: '৳ ',
-            labelText: 'Actual balance',
-            hintText: 'Current: ${MoneyFormat.decimal(currentBalance)}',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final v = AmountParser.tryParsePaisa(controller.text);
-              Navigator.of(ctx).pop(v);
-            },
-            child: const Text('Save'),
-          ),
-        ],
+      builder: (_) => _ReconcileDialog(
+        isCard: account.type.isCreditCard,
+        currentBalance: currentBalance,
+        cardOwed: cardOwed,
       ),
     );
-    if (actual == null || !context.mounted) return;
-    final delta = actual - currentBalance;
-    if (delta == 0) return;
-    // Record an adjustment transaction so the ledger balances to actual.
-    await ref.read(databaseProvider).transactionsDao.upsert(
-          date: DateTime.now().toUtc(),
-          type: delta > 0 ? 'income' : 'expense',
-          category: 'Other',
-          accountFrom: account.name,
-          amount: delta.abs(),
-          description: 'Balance adjustment',
+    if (parsed == null || !context.mounted) return;
+    final delta = parsed - currentBalance;
+    if (delta == 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Balance already matches — no change.')),
+      );
+      return;
+    }
+    // Adjust the opening balance directly so reports never absorb a fake
+    // income/expense row.
+    await ref.read(databaseProvider).accountsDao.upsert(
+          id: account.id,
+          name: account.name,
+          type: account.type.name,
+          openingBalance: account.openingBalance + delta,
+          creditLimit: account.creditLimit,
+          billingDay: account.billingDay,
+          dueDay: account.dueDay,
+          notes: account.notes,
+          updatedAt: DateTime.now().toUtc(),
         );
+    unawaited(ref.read(syncControllerProvider.notifier).syncNow());
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Balance reconciled & syncing')),
+    );
+  }
+}
+
+class _ReconcileDialog extends StatefulWidget {
+  const _ReconcileDialog({
+    required this.isCard,
+    required this.currentBalance,
+    required this.cardOwed,
+  });
+
+  final bool isCard;
+  final int currentBalance;
+  final int cardOwed;
+
+  @override
+  State<_ReconcileDialog> createState() => _ReconcileDialogState();
+}
+
+class _ReconcileDialogState extends State<_ReconcileDialog> {
+  late final TextEditingController _controller;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final parsed = AmountParser.tryParseSignedOrZeroPaisa(_controller.text);
+    if (parsed == null) {
+      setState(() => _error = 'Enter a valid amount.');
+      return;
+    }
+    if (widget.isCard && parsed < 0) {
+      setState(() => _error = 'Enter 0 or a positive amount owed.');
+      return;
+    }
+    Navigator.of(context).pop(widget.isCard ? -parsed.abs() : parsed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isCard = widget.isCard;
+    final hintAmount = isCard ? widget.cardOwed : widget.currentBalance;
+    return AlertDialog(
+      title: const Text('Reconcile balance'),
+      content: TextField(
+        controller: _controller,
+        keyboardType: TextInputType.numberWithOptions(
+          decimal: true,
+          signed: !isCard,
+        ),
+        autofocus: true,
+        onChanged: (_) {
+          if (_error != null) setState(() => _error = null);
+        },
+        onSubmitted: (_) => _submit(),
+        decoration: InputDecoration(
+          prefixText: '৳ ',
+          labelText: isCard ? 'Current amount owed (৳)' : 'Actual balance',
+          hintText: 'Current: ${MoneyFormat.decimal(hintAmount)}',
+          helperText: isCard
+              ? 'Enter what the statement says you owe (0 or more)'
+              : 'You can also enter 0',
+          errorText: _error,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: const Text('Save'),
+        ),
+      ],
+    );
   }
 }

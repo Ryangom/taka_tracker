@@ -83,6 +83,13 @@ class RecurringDao extends DatabaseAccessor<AppDatabase>
         .getSingleOrNull();
   }
 
+  /// Whether any active recurring rule still references [accountName] as its
+  /// funding account.
+  Future<bool> anyActiveForAccount(String accountName) async {
+    final rules = await activeRules();
+    return rules.any((r) => r.accountFrom == accountName);
+  }
+
   /// Advances a rule's `nextDueDate` past [from] (defaults to now) and bumps
   /// `updatedAt`. Returns the new next due date.
   Future<DateTime> markPosted(String id, {DateTime? from}) async {

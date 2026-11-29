@@ -249,4 +249,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exitPrompt => 'Press back again to exit';
+
+  @override
+  String get mainBankAccount => 'Main Bank Account';
+
+  @override
+  String get mainBankNotSet => 'Not set';
+
+  @override
+  String get mainBadge => 'Main';
 }

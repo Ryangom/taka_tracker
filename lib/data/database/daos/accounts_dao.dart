@@ -42,48 +42,164 @@ class AccountsDao extends DatabaseAccessor<AppDatabase>
   }
 
   /// Case-insensitive duplicate name check among active accounts.
-  Future<bool> existsByName(String name, {String? excludeId}) async {
-    final rows = await activeAccounts();
+  ///
+  /// When [includeDeletedWithTxns] is true, also blocks names colliding with a
+  /// soft-deleted account that still owns non-deleted transactions — reusing
+  /// such a name would silently resurrect its old history.
+  Future<bool> existsByName(
+    String name, {
+    String? excludeId,
+    bool includeDeletedWithTxns = true,
+  }) async {
     final target = name.trim().toLowerCase();
-    return rows.any((a) =>
-        a.id != excludeId && a.name.trim().toLowerCase() == target,);
+    final active = await activeAccounts();
+    if (active.any(
+      (a) => a.id != excludeId && a.name.trim().toLowerCase() == target,
+    )) {
+      return true;
+    }
+    if (!includeDeletedWithTxns) return false;
+    final all = await allRows();
+    final deletedMatches = all.where(
+      (a) =>
+          a.deleted &&
+          a.id != excludeId &&
+          a.name.trim().toLowerCase() == target,
+    );
+    for (final account in deletedMatches) {
+      final txns = await (select(db.transactions)
+            ..where(
+              (t) =>
+                  t.deleted.equals(false) &
+                  (t.accountFrom.equals(account.name) |
+                      t.accountTo.equals(account.name)),
+            )
+            ..limit(1))
+          .get();
+      if (txns.isNotEmpty) return true;
+    }
+    return false;
   }
 
-  /// Atomically renames an account and updates every referencing row
-  /// (Transactions.accountFrom/accountTo, RecurringRules.accountFrom) plus bumps
-  /// `updatedAt`.
-  Future<void> renameWithCascade(String oldName, String newName) async {
-    final now = DateTime.now().toUtc();
-    await transaction(() async {
-      final matching = await (select(accounts)
-            ..where((a) => a.name.equals(oldName)))
-          .get();
-      final fromRows = db.update(db.transactions)
-        ..where((t) => t.accountFrom.equals(oldName));
-      await fromRows.write(TransactionsCompanion(
+  Future<void> _cascadeRenameReferences(
+    String oldName,
+    String newName,
+    DateTime now,
+  ) async {
+    final affectedTxns = await (select(db.transactions)
+          ..where(
+            (t) =>
+                t.deleted.equals(false) &
+                (t.accountFrom.equals(oldName) | t.accountTo.equals(oldName)),
+          ))
+        .get();
+    final txnIds = affectedTxns.map((t) => t.id).toList();
+
+    final affectedRules = await (select(db.recurringRules)
+          ..where(
+            (r) => r.deleted.equals(false) & r.accountFrom.equals(oldName),
+          ))
+        .get();
+    final ruleIds = affectedRules.map((r) => r.id).toList();
+
+    final fromRows = db.update(db.transactions)
+      ..where(
+        (t) => t.deleted.equals(false) & t.accountFrom.equals(oldName),
+      );
+    await fromRows.write(
+      TransactionsCompanion(
         accountFrom: Value(newName),
         updatedAt: Value(now),
-      ),);
-      final toRows = db.update(db.transactions)
-        ..where((t) => t.accountTo.equals(oldName));
-      await toRows.write(TransactionsCompanion(
+      ),
+    );
+
+    final toRows = db.update(db.transactions)
+      ..where(
+        (t) => t.deleted.equals(false) & t.accountTo.equals(oldName),
+      );
+    await toRows.write(
+      TransactionsCompanion(
         accountTo: Value(newName),
         updatedAt: Value(now),
-      ),);
-      final ruleRows = db.update(db.recurringRules)
-        ..where((r) => r.accountFrom.equals(oldName));
-      await ruleRows.write(RecurringRulesCompanion(
+      ),
+    );
+
+    final ruleRows = db.update(db.recurringRules)
+      ..where(
+        (r) => r.deleted.equals(false) & r.accountFrom.equals(oldName),
+      );
+    await ruleRows.write(
+      RecurringRulesCompanion(
         accountFrom: Value(newName),
         updatedAt: Value(now),
-      ),);
+      ),
+    );
+
+    for (final txnId in txnIds) {
+      await db.syncDao.enqueue(entity: 'transaction', entityId: txnId);
+    }
+    for (final ruleId in ruleIds) {
+      await db.syncDao.enqueue(entity: 'recurringRule', entityId: ruleId);
+    }
+  }
+
+  /// Atomically renames an active account and updates every active referencing
+  /// row (Transactions.accountFrom/accountTo, RecurringRules.accountFrom) plus
+  /// bumps `updatedAt`.
+  Future<void> renameWithCascade(String oldName, String newName) async {
+    if (oldName == newName) return;
+    final now = DateTime.now().toUtc();
+    await transaction(() async {
+      final matchingAccounts = await (select(accounts)
+            ..where((a) => a.deleted.equals(false) & a.name.equals(oldName)))
+          .get();
+      final accountIds = matchingAccounts.map((a) => a.id).toList();
+
       final accountRows = update(accounts)
-        ..where((a) => a.name.equals(oldName));
-      await accountRows.write(AccountsCompanion(
-        name: Value(newName),
-        updatedAt: Value(now),
-      ),);
-      for (final a in matching) {
-        await db.syncDao.enqueue(entity: 'account', entityId: a.id);
+        ..where((a) => a.deleted.equals(false) & a.name.equals(oldName));
+      await accountRows.write(
+        AccountsCompanion(
+          name: Value(newName),
+          updatedAt: Value(now),
+        ),
+      );
+
+      for (final accountId in accountIds) {
+        await db.syncDao.enqueue(entity: 'account', entityId: accountId);
+      }
+      await _cascadeRenameReferences(oldName, newName, now);
+    });
+  }
+
+  /// Atomically renames (when the name changed) and updates account fields in
+  /// one transaction, enqueuing every modified active `accounts`,
+  /// `transactions` and `recurringRules` row into the sync outbox.
+  Future<void> updateAccountWithOptionalRename({
+    required String id,
+    required String newName,
+    String? oldName,
+    required String type,
+    required int openingBalance,
+    int? creditLimit,
+    int? billingDay,
+    int? dueDay,
+    String? notes,
+  }) async {
+    final now = DateTime.now().toUtc();
+    await transaction(() async {
+      await upsert(
+        id: id,
+        name: newName,
+        type: type,
+        openingBalance: openingBalance,
+        creditLimit: creditLimit,
+        billingDay: billingDay,
+        dueDay: dueDay,
+        notes: notes,
+        updatedAt: now,
+      );
+      if (oldName != null && oldName != newName) {
+        await _cascadeRenameReferences(oldName, newName, now);
       }
     });
   }

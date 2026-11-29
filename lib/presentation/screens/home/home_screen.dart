@@ -7,7 +7,9 @@ import 'package:intl/intl.dart';
 
 import '../../../app/router.dart';
 import '../../../app/theme.dart';
+import '../../../domain/calculators/account_calculator.dart';
 import '../../../domain/entities/entities.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../widgets/app_icons.dart';
 import '../../widgets/app_logo.dart';
@@ -389,11 +391,22 @@ class _KpiGrid extends ConsumerWidget {
   }
 }
 
-class _QuickActionsRow extends StatelessWidget {
+class _QuickActionsRow extends ConsumerWidget {
   const _QuickActionsRow();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final accounts = ref.watch(accountViewsProvider).asData?.value;
+    const calc = AccountCalculator();
+    String? defaultFor(String typeName) {
+      if (accounts == null) return null;
+      final account = calc.defaultAccountFor(
+        TransactionType.fromName(typeName),
+        accounts,
+      );
+      return account?.name;
+    }
+
     final actions = [
       ('Expense', Icons.north_east_rounded, AppColors.red, 'expense'),
       ('Income', Icons.south_west_rounded, AppColors.green, 'income'),
@@ -412,7 +425,10 @@ class _QuickActionsRow extends StatelessWidget {
                 color: color,
                 onTap: () => showQuickAdd(
                   context,
-                  prefill: QuickAddPrefill(type: type),
+                  prefill: QuickAddPrefill(
+                    type: type,
+                    accountFrom: defaultFor(type),
+                  ),
                 ),
               ),
             ),
@@ -610,6 +626,12 @@ class _ActionStrip extends ConsumerWidget {
     if (!hasAny) return const SizedBox.shrink();
 
     final dateFmt = DateFormat('d MMM yyyy');
+    final accounts = ref.watch(accountViewsProvider).asData?.value;
+    final defaultFrom = accounts == null
+        ? null
+        : const AccountCalculator()
+            .defaultAccountFor(TransactionType.debtPayment, accounts)
+            ?.name;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -628,7 +650,9 @@ class _ActionStrip extends ConsumerWidget {
               prefill: QuickAddPrefill(
                 type: 'debtPayment',
                 linkedTo: lp.loan.name,
-                amountPaisa: lp.loan.monthlyEmi,
+                amountPaisa:
+                    lp.loan.monthlyEmi > 0 ? lp.loan.monthlyEmi : null,
+                accountFrom: defaultFrom,
               ),
             ),
           ),
@@ -753,10 +777,13 @@ class _ActionRow extends StatelessWidget {
 
 class _AccountsStrip extends StatelessWidget {
   const _AccountsStrip({required this.items});
+
   final List<AccountBalance> items;
 
   @override
   Widget build(BuildContext context) {
+    if (items.isEmpty) return const SizedBox.shrink();
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -782,73 +809,103 @@ class _AccountsStrip extends StatelessWidget {
                 width: 168,
                 child: Card(
                   margin: const EdgeInsets.symmetric(vertical: 4),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            TintedIconBadge(
-                              icon: AppIcons.forAccountType(it.account.type),
-                              color: AppIcons.colorForAccountType(
-                                it.account.type,
-                              ),
-                              size: 28,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                it.account.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: MoneyText(
-                            paisa: it.balance,
-                            style: TextStyle(
-                              color: color,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        const Spacer(),
-                        if (it.utilization != null)
+                  child: InkWell(
+                    onTap: () => context.push('/accounts/${it.account.id}'),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Row(
                             children: [
+                              TintedIconBadge(
+                                icon: AppIcons.forAccountType(it.account.type),
+                                color: AppIcons.colorForAccountType(
+                                  it.account.type,
+                                ),
+                                size: 28,
+                              ),
+                              const SizedBox(width: 8),
                               Expanded(
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(999),
-                                  child: LinearProgressIndicator(
-                                    value: it.utilization!.clamp(0.0, 1.0),
-                                    minHeight: 6,
-                                    backgroundColor:
-                                        AppColors.red.withValues(alpha: 0.15),
-                                    color: AppColors.red,
+                                child: Text(
+                                  it.account.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 6),
-                              StatusBadge.utilization(it.utilization!),
+                              if (it.account.isPrimary) ...[
+                                const SizedBox(width: 4),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 5,
+                                    vertical: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primaryContainer,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    l10n?.mainBadge ?? 'Main',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onPrimaryContainer,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                  ),
+                                ),
+                              ],
                             ],
-                          )
-                        else
-                          Text(
-                            AppIcons.labelForAccountType(it.account.type),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.labelSmall,
                           ),
-                      ],
+                          const SizedBox(height: 8),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: MoneyText(
+                              paisa: it.balance,
+                              style: TextStyle(
+                                color: color,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const Spacer(),
+                          if (it.utilization != null)
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(999),
+                                    child: LinearProgressIndicator(
+                                      value: it.utilization!.clamp(0.0, 1.0),
+                                      minHeight: 6,
+                                      backgroundColor: AppColors.red
+                                          .withValues(alpha: 0.15),
+                                      color: AppColors.red,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                StatusBadge.utilization(it.utilization!),
+                              ],
+                            )
+                          else
+                            Text(
+                              AppIcons.labelForAccountType(it.account.type),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.labelSmall,
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

@@ -96,6 +96,8 @@ class AccountView {
     this.creditLimit,
     this.billingDay,
     this.dueDay,
+    this.isPrimary = false,
+    this.notes,
   });
 
   final String id;
@@ -105,6 +107,12 @@ class AccountView {
   final int? creditLimit; // paisa; credit cards only
   final int? billingDay; // 1–31; credit cards only
   final int? dueDay; // 1–31; credit cards only
+
+  /// Whether this is the user's Main Bank Account (active bank only).
+  final bool isPrimary;
+
+  /// Free-form user notes about the account.
+  final String? notes;
 }
 
 /// Category kind: which transaction types a category applies to.

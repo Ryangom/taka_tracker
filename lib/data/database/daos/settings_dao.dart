@@ -22,6 +22,7 @@ class SettingsDao extends DatabaseAccessor<AppDatabase>
     'localeCode',
     'privacyMode',
     'autoSyncEnabled',
+    'mainBankAccountId',
   };
 
   Future<String?> get(String key) async {
@@ -29,6 +30,16 @@ class SettingsDao extends DatabaseAccessor<AppDatabase>
         .getSingleOrNull();
     return row?.value;
   }
+
+  /// The Main Bank Account id, or `null` when unset/empty.
+  Future<String?> getMainBankAccountId() async {
+    final value = (await get('mainBankAccountId'))?.trim();
+    return (value == null || value.isEmpty) ? null : value;
+  }
+
+  /// Sets (or clears with `null`) the Main Bank Account id.
+  Future<void> setMainBankAccountId(String? accountId) =>
+      put('mainBankAccountId', accountId ?? '');
 
   Stream<Map<String, String>> watchAll() {
     return select(settings).watch().map(

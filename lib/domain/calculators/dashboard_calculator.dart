@@ -43,7 +43,11 @@ class DashboardCalculator {
     return goals.fold(0, (sum, g) => sum + _savings.saved(g, txns));
   }
 
-  /// cashAndBank + totalSavings - cardOwed - totalEmiOutstanding
+  /// cashAndBank + totalSavings - cardOwed - totalEmiOutstanding.
+  ///
+  /// Credit-card overpayments (positive card balance, e.g. refunds) are
+  /// preserved: they add to net position via `totalCardPositiveCredit`
+  /// instead of vanishing when `cardOwed` clamps at zero.
   int netPosition({
     required Iterable<AccountView> accounts,
     required Iterable<SavingsGoalView> goals,
@@ -52,9 +56,22 @@ class DashboardCalculator {
     required DateTime trackingStart,
   }) {
     return cashAndBank(accounts, txns) +
+        totalCardPositiveCredit(accounts, txns) +
         totalSavings(goals, txns) -
         totalCardOwed(accounts, txns) -
         totalEmiOutstanding(loans, txns, trackingStart);
+  }
+
+  /// Sum of positive credit-card balances (overpayments/refunds held on the
+  /// card). Zero for non-credit-card accounts.
+  int totalCardPositiveCredit(
+    Iterable<AccountView> accounts,
+    Iterable<TxnView> txns,
+  ) {
+    return accounts.where((a) => a.type.isCreditCard).fold(0, (sum, a) {
+      final balance = _accounts.currentBalance(a, txns);
+      return sum + (balance > 0 ? balance : 0);
+    });
   }
 
   /// EMIs due within [windowDays] from [today] (loans not yet cleared).
@@ -91,7 +108,8 @@ class DashboardCalculator {
   }
 
   /// Safe to spend = cashAndBank − cardOwed − EMIs due within 30d − recurring
-  /// expense bills due within 30d.
+  /// expense bills due within 30d. Credit-card overpayments (positive card
+  /// balance) count towards spendable funds instead of vanishing.
   int safeToSpend({
     required Iterable<AccountView> accounts,
     required Iterable<LoanView> loans,
@@ -102,10 +120,21 @@ class DashboardCalculator {
   }) {
     final emiDue = emiDueWithin(loans, txns, trackingStart, today);
     final billsDue = recurringBillsDueWithin(recurringRules, today);
-    return cashAndBank(accounts, txns) -
+    return cashAndBank(accounts, txns) +
+        totalCardPositiveCredit(accounts, txns) -
         totalCardOwed(accounts, txns) -
         emiDue -
         billsDue;
+  }
+
+  /// Balance of the Main Bank Account, or null when none is set/marked.
+  int? mainBankBalance(
+    Iterable<AccountView> accounts,
+    Iterable<TxnView> txns,
+  ) {
+    final main = _accounts.mainBankAccount(accounts);
+    if (main == null) return null;
+    return _accounts.currentBalance(main, txns);
   }
 
   DateTime _dayStart(DateTime d) =>

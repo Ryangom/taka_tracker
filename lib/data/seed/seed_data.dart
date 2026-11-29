@@ -4,12 +4,13 @@ import '../database/database.dart';
 /// (Cash, Bank Account, bKash Wallet) and default BDT settings — no sample
 /// balances, credit card debt, loans, or goals.
 ///
-/// Idempotent: only runs if the local Accounts table is empty.
+/// Idempotent: only runs if the local Accounts table has no rows at all
+/// (including archived ones), so archiving every account never re-seeds.
 Future<void> seedIfEmpty(AppDatabase db) async {
   // ---- Default BDT categories (idempotent; also seeds upgraded v1 users) ----
   await db.categoriesDao.seedDefaultsIfEmpty();
 
-  final existingAccounts = await db.accountsDao.activeAccounts();
+  final existingAccounts = await db.accountsDao.allRows();
   if (existingAccounts.isNotEmpty) return;
 
   final now = DateTime.now().toUtc();
@@ -22,7 +23,7 @@ Future<void> seedIfEmpty(AppDatabase db) async {
     type: 'cash',
     openingBalance: 0,
   );
-  await db.accountsDao.upsert(
+  final bankId = await db.accountsDao.upsert(
     name: 'Bank Account',
     type: 'bank',
     openingBalance: 0,
@@ -48,6 +49,11 @@ Future<void> seedIfEmpty(AppDatabase db) async {
   await db.settingsDao.put('deviceId', _deviceId());
   await db.settingsDao.put('lastSyncAt', '');
   await db.settingsDao.put('remoteETag', '');
+
+  // ---- Main Bank Account default ----
+  if (await db.settingsDao.getMainBankAccountId() == null) {
+    await db.settingsDao.setMainBankAccountId(bankId);
+  }
 }
 
 String _deviceId() {

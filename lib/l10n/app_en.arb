@@ -85,5 +85,11 @@
   "exitPrompt": "Press back again to exit",
   "@exitPrompt": {
     "description": "Snack bar shown when back is pressed once on the root navigation shell."
-  }
+  },
+  "mainBankAccount": "Main Bank Account",
+  "@mainBankAccount": {
+    "description": "Settings tile and picker title for the main bank account."
+  },
+  "mainBankNotSet": "Not set",
+  "mainBadge": "Main"
 }

@@ -1,9 +1,10 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/router.dart';
 import '../../../app/theme.dart';
+import '../../../domain/calculators/account_calculator.dart';
+import '../../../domain/entities/entities.dart';
 import '../../providers.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_icons.dart';
@@ -11,6 +12,7 @@ import '../../widgets/money_text.dart';
 import '../../widgets/responsive_layout.dart';
 import '../../widgets/state_views.dart';
 import '../../widgets/status_badge.dart';
+import '../quick_add/quick_add_sheet.dart' show QuickAddPrefill;
 import 'loan_form_sheet.dart';
 
 /// Loans & EMIs: progress cards with paid x/y, next due, final debt-free date,
@@ -75,26 +77,24 @@ class _LoanCard extends ConsumerWidget {
   const _LoanCard({required this.progress});
   final LoanProgress progress;
 
+  /// Opens Quick Add prefilled with the EMI payment so the user confirms or
+  /// switches the funding account before any money is debited.
   Future<void> _markPaid(BuildContext context, WidgetRef ref) async {
-    final accounts = ref.read(accountViewsProvider).asData?.value;
-    final accountFrom =
-        (accounts != null && accounts.isNotEmpty) ? accounts.first.name : 'Cash';
-    final db = ref.read(databaseProvider);
-    await db.transactionsDao.upsert(
-      date: DateTime.now().toUtc(),
-      type: 'debtPayment',
-      category: 'EMI / Loan',
-      accountFrom: accountFrom,
-      amount: progress.loan.monthlyEmi,
-      linkedTo: progress.loan.name,
-      description: '${progress.loan.name} EMI',
+    final accounts = await ref.read(accountViewsProvider.future);
+    if (!context.mounted) return;
+    final accountFrom = const AccountCalculator()
+        .defaultAccountFor(TransactionType.debtPayment, accounts)
+        ?.name;
+    await showQuickAdd(
+      context,
+      prefill: QuickAddPrefill(
+        type: 'debtPayment',
+        linkedTo: progress.loan.name,
+        amountPaisa:
+            progress.loan.monthlyEmi > 0 ? progress.loan.monthlyEmi : null,
+        accountFrom: accountFrom,
+      ),
     );
-    unawaited(ref.read(syncControllerProvider.notifier).syncNow());
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Payment recorded')),
-      );
-    }
   }
 
   @override

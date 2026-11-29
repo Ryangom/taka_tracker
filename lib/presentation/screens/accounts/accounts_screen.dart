@@ -7,6 +7,7 @@ import '../../../app/router.dart';
 import '../../../app/theme.dart';
 import '../../../domain/calculators/account_calculator.dart';
 import '../../../domain/entities/entities.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_icons.dart';
@@ -36,7 +37,7 @@ class AccountsScreen extends ConsumerWidget {
         label: const Text('Add'),
       ),
       body: balances.when(
-        data: (items) => _build(context, items),
+        data: (items) => _build(context, ref, items),
         loading: () => ResponsiveCenter(
           maxWidth: 960,
           child: ListView(
@@ -48,7 +49,11 @@ class AccountsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _build(BuildContext context, List<AccountBalance> items) {
+  Widget _build(
+    BuildContext context,
+    WidgetRef ref,
+    List<AccountBalance> items,
+  ) {
     final assets = items
         .where((i) => !i.account.type.isCreditCard)
         .fold<int>(0, (s, i) => s + i.balance);
@@ -58,6 +63,20 @@ class AccountsScreen extends ConsumerWidget {
     for (final it in items) {
       grouped.putIfAbsent(it.account.type, () => []).add(it);
     }
+    // Fixed canonical section order regardless of DB ordering.
+    final orderedGroups = [
+      for (final t in const [
+        AccountType.bank,
+        AccountType.cash,
+        AccountType.mobileWallet,
+        AccountType.creditCard,
+      ])
+        if (grouped[t] != null) MapEntry(t, grouped[t]!),
+    ];
+    final defaultFrom = const AccountCalculator().defaultAccountFor(
+      TransactionType.transfer,
+      [for (final i in items) i.account],
+    );
 
     return ResponsiveCenter(
       maxWidth: 960,
@@ -89,32 +108,39 @@ class AccountsScreen extends ConsumerWidget {
               ),
             ),
           ),
-          for (final entry in grouped.entries) ...[
-            SectionHeader(title: _typeLabel(entry.key)),
+          if (items.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 24),
+              child: EmptyStateView(
+                icon: Icons.account_balance_wallet_outlined,
+                title: 'No accounts yet',
+                message: 'Add an account to start tracking money.',
+                action: FilledButton.icon(
+                  onPressed: () => showAppBottomSheet<void>(
+                    context: context,
+                    builder: (_) => const AccountFormSheet(),
+                  ),
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('Add Account'),
+                ),
+              ),
+            ),
+          for (final entry in orderedGroups) ...[
+            SectionHeader(title: AppIcons.labelForAccountType(entry.key)),
             ResponsiveGrid(
               phoneColumns: 1,
               tabletColumns: 2,
               desktopColumns: 2,
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              children: [for (final it in entry.value) _AccountCard(item: it)],
+              children: [
+                for (final it in entry.value)
+                  _AccountCard(item: it, defaultFrom: defaultFrom?.name),
+              ],
             ),
           ],
         ],
       ),
     );
-  }
-
-  String _typeLabel(AccountType t) {
-    switch (t) {
-      case AccountType.cash:
-        return 'Cash';
-      case AccountType.bank:
-        return 'Bank';
-      case AccountType.mobileWallet:
-        return 'Mobile Wallet';
-      case AccountType.creditCard:
-        return 'Credit Cards';
-    }
   }
 }
 
@@ -156,12 +182,14 @@ class _HeaderStat extends StatelessWidget {
 }
 
 class _AccountCard extends StatelessWidget {
-  const _AccountCard({required this.item});
+  const _AccountCard({required this.item, this.defaultFrom});
   final AccountBalance item;
+  final String? defaultFrom;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final isCard = item.account.type.isCreditCard;
     final due = const AccountCalculator().nextCardDueDate(
       item.account,
@@ -185,12 +213,38 @@ class _AccountCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(
-                      item.account.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w700),
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            item.account.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        if (item.account.isPrimary) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 1,
+                            ),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.primaryContainer,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              l10n?.mainBadge ?? 'Main',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onPrimaryContainer,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -290,6 +344,7 @@ class _AccountCard extends StatelessWidget {
                       context,
                       prefill: QuickAddPrefill(
                         type: 'transfer',
+                        accountFrom: defaultFrom,
                         accountTo: item.account.name,
                         amountPaisa: item.cardOwed > 0 ? item.cardOwed : null,
                       ),

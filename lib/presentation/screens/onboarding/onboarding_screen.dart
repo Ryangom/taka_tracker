@@ -130,8 +130,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 
   Future<void> _setLocale(String code) async {
-    setState(() => _localeCode = code);
-    await ref.read(databaseProvider).settingsDao.put('localeCode', code);
+    setState(() {
+      _localeCode = code;
+      if (code == 'en') _banglaDigits = false;
+    });
+    final settingsDao = ref.read(databaseProvider).settingsDao;
+    await settingsDao.put('localeCode', code);
+    if (code == 'en') {
+      await settingsDao.put('banglaDigits', '0');
+    }
   }
 
   Future<void> _setNumberGrouping(String grouping) async {

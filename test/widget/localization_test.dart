@@ -253,6 +253,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(await db.settingsDao.get('localeCode'), 'bn');
+        expect(await db.settingsDao.get('banglaDigits'), '1');
         expect(find.text('সেটিংস'), findsOneWidget);
         expect(find.text('থিম মোড'), findsOneWidget);
         expect(find.text('প্রদর্শনের ভাষা'), findsOneWidget);
@@ -265,6 +266,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(await db.settingsDao.get('localeCode'), 'en');
+        expect(await db.settingsDao.get('banglaDigits'), '0');
         expect(find.text('Settings'), findsOneWidget);
         expect(find.text('Theme Mode'), findsOneWidget);
         expect(find.text('Display Language'), findsOneWidget);

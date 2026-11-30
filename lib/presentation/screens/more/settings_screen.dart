@@ -579,7 +579,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       selected: <String>{selectedLocale},
                       onSelectionChanged: (selection) async {
                         if (selection.isEmpty) return;
-                        await _setSetting('localeCode', selection.first);
+                        final nextLocale = selection.first;
+                        await _setSetting('localeCode', nextLocale);
+                        await _setSetting(
+                          'banglaDigits',
+                          nextLocale == 'bn' ? '1' : '0',
+                        );
                       },
                     ),
                   ],

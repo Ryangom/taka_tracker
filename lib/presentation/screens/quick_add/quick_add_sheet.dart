@@ -63,6 +63,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
   bool _notesExpanded = false;
   bool _withdrawal = false;
   bool _userPickedAccount = false;
+  int? _autoFilledLoanEmi;
 
   bool get _isEditing => widget.editing != null;
 
@@ -211,7 +212,12 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
 
     String? resolvedLinked = _linkedTo;
     if (resolvedType == TransactionType.debtPayment && resolvedLinked == null) {
-      resolvedLinked = loanNames.firstOrNull;
+      final loanProgress = await ref.read(upcomingLoansProvider.future);
+      final activeLoan = loanProgress
+          .where((lp) => lp.left > 0)
+          .map((lp) => lp.loan.name)
+          .firstOrNull;
+      resolvedLinked = activeLoan ?? loanNames.firstOrNull;
     } else if ((resolvedType == TransactionType.savingsDeposit ||
             resolvedType == TransactionType.savingsWithdrawal) &&
         resolvedLinked == null) {
@@ -258,6 +264,14 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
       final category =
           safeCategory ?? _fallbackCategory(resolvedType, categories);
 
+      final trimmedDesc = _description.text.trim();
+      final effectiveDescription = trimmedDesc.isNotEmpty
+          ? trimmedDesc
+          : (resolvedType == TransactionType.debtPayment &&
+                  resolvedLinked != null)
+              ? '$resolvedLinked EMI'
+              : '';
+
       await ref.read(databaseProvider).transactionsDao.upsert(
             id: widget.editing?.id,
             date: _date,
@@ -265,7 +279,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
             category: category,
             accountFrom: resolvedFrom!,
             amount: paisa,
-            description: _description.text.trim(),
+            description: effectiveDescription,
             accountTo: resolvedTo,
             linkedTo: resolvedLinked,
             notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
@@ -331,13 +345,45 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final accountsAsync = ref.watch(accountViewsProvider);
     final loansAsync = ref.watch(loanViewsProvider);
+    final loanProgressAsync = ref.watch(upcomingLoansProvider);
     final goalsAsync = ref.watch(savingsViewsProvider);
     final categoriesAsync = ref.watch(categoryViewsProvider);
 
     final accounts = accountsAsync.asData?.value ?? const <AccountView>[];
     final loans = loansAsync.asData?.value ?? const <LoanView>[];
+    final loanProgress =
+        loanProgressAsync.asData?.value ?? const <LoanProgress>[];
+    final activeLoans = loanProgress.isNotEmpty
+        ? loanProgress
+            .where((lp) => lp.left > 0 || lp.loan.name == _linkedTo)
+            .map((lp) => lp.loan)
+            .toList()
+        : loans;
     final goals = goalsAsync.asData?.value ?? const <SavingsGoalView>[];
     final categories = categoriesAsync.asData?.value ?? const <CategoryView>[];
+
+    // Auto-select first active loan and prefill its EMI when paying EMI with no
+    // loan picked yet.
+    if (_type == TransactionType.debtPayment &&
+        !_isEditing &&
+        _linkedTo == null &&
+        activeLoans.isNotEmpty) {
+      final firstLoan = activeLoans.first;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted ||
+            _type != TransactionType.debtPayment ||
+            _linkedTo != null) {
+          return;
+        }
+        setState(() {
+          _linkedTo = firstLoan.name;
+          if (_amount.text.trim().isEmpty && firstLoan.monthlyEmi > 0) {
+            _amount.text = MoneyFormat.decimal(firstLoan.monthlyEmi);
+            _autoFilledLoanEmi = firstLoan.monthlyEmi;
+          }
+        });
+      });
+    }
 
     final visibleCategories = categories
         .where((c) =>
@@ -353,7 +399,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     final safeCategory =
         visibleCategories.any((c) => c.name == _category) ? _category : null;
     final safeLoan =
-        loans.any((l) => l.name == _linkedTo) ? _linkedTo : null;
+        activeLoans.any((l) => l.name == _linkedTo) ? _linkedTo : null;
     final safeGoal =
         goals.any((g) => g.name == _linkedTo) ? _linkedTo : null;
 
@@ -546,35 +592,72 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
               ],
               if (_type == TransactionType.debtPayment) ...[
                 const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  key: ValueKey('loan:$safeLoan'),
-                  initialValue: safeLoan,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: l10n?.quickAddLoan ?? 'Loan',
-                    prefixIcon: const Icon(Icons.event_repeat_rounded),
-                  ),
-                  items: loans
-                      .map(
-                        (l) => DropdownMenuItem(
-                          value: l.name,
+                if (activeLoans.isEmpty)
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surfaceContainerHighest
+                          .withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.info_outline_rounded,
+                          size: 18,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
                           child: Text(
-                            l.name,
-                            overflow: TextOverflow.ellipsis,
+                            l10n?.emptyLoans ?? 'No active loans or EMIs.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
                           ),
                         ),
-                      )
-                      .toList(),
-                  onChanged: (v) {
-                    setState(() => _linkedTo = v);
-                    if (v != null && _amount.text.trim().isEmpty) {
-                      final match = loans.where((l) => l.name == v).firstOrNull;
-                      if (match != null && match.monthlyEmi > 0) {
-                        _amount.text = MoneyFormat.decimal(match.monthlyEmi);
+                      ],
+                    ),
+                  )
+                else
+                  DropdownButtonFormField<String>(
+                    key: ValueKey('loan:$safeLoan'),
+                    initialValue: safeLoan,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: l10n?.quickAddLoan ?? 'Loan',
+                      prefixIcon: const Icon(Icons.event_repeat_rounded),
+                    ),
+                    items: activeLoans
+                        .map(
+                          (l) => DropdownMenuItem(
+                            value: l.name,
+                            child: Text(
+                              l.name,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) {
+                      setState(() => _linkedTo = v);
+                      if (v != null) {
+                        final match =
+                            activeLoans.where((l) => l.name == v).firstOrNull;
+                        final currentPaisa =
+                            AmountParser.tryParsePaisa(_amount.text);
+                        final shouldAutofill = _amount.text.trim().isEmpty ||
+                            (_autoFilledLoanEmi != null &&
+                                currentPaisa == _autoFilledLoanEmi);
+                        if (match != null &&
+                            match.monthlyEmi > 0 &&
+                            shouldAutofill) {
+                          _amount.text = MoneyFormat.decimal(match.monthlyEmi);
+                          _autoFilledLoanEmi = match.monthlyEmi;
+                        }
                       }
-                    }
-                  },
-                ),
+                    },
+                  ),
               ],
               if (_type == TransactionType.savingsDeposit) ...[
                 const SizedBox(height: 12),

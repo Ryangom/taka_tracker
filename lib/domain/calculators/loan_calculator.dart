@@ -20,15 +20,37 @@ class LoanCalculator {
     Iterable<TxnView> txns,
     DateTime trackingStartDate,
   ) {
+    final targetName = loan.name.trim();
+    final startDay = _dayStartUtc(trackingStartDate);
     final count = txns
-        .where((t) =>
-            t.type == TransactionType.debtPayment &&
-            t.linkedTo == loan.name &&
-            !t.date.isBefore(trackingStartDate),)
+        .where(
+          (t) =>
+              t.type == TransactionType.debtPayment &&
+              (t.linkedTo?.trim() ?? '') == targetName &&
+              !_dayStartUtc(t.date).isBefore(startDay),
+        )
         .length;
     return count < loan.installmentsRemainingAtStart
         ? count
         : loan.installmentsRemainingAtStart;
+  }
+
+  /// Total amount (in paisa) paid towards [loan] on or after [trackingStartDate].
+  int totalPaidAmount(
+    LoanView loan,
+    Iterable<TxnView> txns,
+    DateTime trackingStartDate,
+  ) {
+    final targetName = loan.name.trim();
+    final startDay = _dayStartUtc(trackingStartDate);
+    return txns
+        .where(
+          (t) =>
+              t.type == TransactionType.debtPayment &&
+              (t.linkedTo?.trim() ?? '') == targetName &&
+              !_dayStartUtc(t.date).isBefore(startDay),
+        )
+        .fold(0, (sum, t) => sum + t.amount);
   }
 
   int left(int paidCount, LoanView loan) {
@@ -43,6 +65,7 @@ class LoanCalculator {
   }
 
   DateTime finalDue(LoanView loan) {
+    if (loan.installmentsRemainingAtStart <= 1) return loan.firstDueDate;
     return addMonths(loan.firstDueDate, loan.installmentsRemainingAtStart - 1);
   }
 
@@ -51,10 +74,12 @@ class LoanCalculator {
 
   LoanStatus status(DateTime? nextDueDate, DateTime today) {
     if (nextDueDate == null) return LoanStatus.cleared;
-    if (nextDueDate.isBefore(_dayStart(today))) {
+    final dueDay = _dayStartUtc(nextDueDate);
+    final todayDay = _dayStartUtc(today);
+    if (dueDay.isBefore(todayDay)) {
       return LoanStatus.overdue;
     }
-    final diff = nextDueDate.difference(_dayStart(today)).inDays;
+    final diff = dueDay.difference(todayDay).inDays;
     if (diff <= 7) return LoanStatus.dueSoon;
     return LoanStatus.onTrack;
   }
@@ -83,9 +108,10 @@ class LoanCalculator {
     return (to.year - from.year) * 12 + (to.month - from.month);
   }
 
-  DateTime _dayStart(DateTime d) => d.isUtc
-      ? DateTime.utc(d.year, d.month, d.day)
-      : DateTime(d.year, d.month, d.day);
+  DateTime _dayStartUtc(DateTime d) {
+    final u = d.toUtc();
+    return DateTime.utc(u.year, u.month, u.day);
+  }
 }
 
 enum LoanStatus {

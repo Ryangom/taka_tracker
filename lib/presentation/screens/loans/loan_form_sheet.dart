@@ -1,14 +1,18 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../../domain/calculators/amount_parser.dart';
 import '../../../domain/calculators/money_format.dart';
 import '../../../domain/entities/entities.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
+import '../../widgets/money_text.dart';
 
-/// Add / edit a loan (EMI) with its monthly installment and schedule.
+/// Add / edit a loan (EMI) with its monthly installment, schedule, and notes.
 class LoanFormSheet extends ConsumerStatefulWidget {
   const LoanFormSheet({super.key, this.editing});
 
@@ -22,6 +26,7 @@ class _LoanFormSheetState extends ConsumerState<LoanFormSheet> {
   late final TextEditingController _name;
   late final TextEditingController _emi;
   late final TextEditingController _remaining;
+  late final TextEditingController _notes;
   late DateTime _firstDue;
   bool _saving = false;
 
@@ -29,20 +34,32 @@ class _LoanFormSheetState extends ConsumerState<LoanFormSheet> {
   void initState() {
     super.initState();
     final e = widget.editing;
+    final now = DateTime.now();
     _name = TextEditingController(text: e?.name ?? '');
     _emi = TextEditingController(
       text: e == null ? '' : MoneyFormat.decimal(e.monthlyEmi),
     );
-    _remaining =
-        TextEditingController(text: e?.installmentsRemainingAtStart.toString() ?? '');
-    _firstDue = e?.firstDueDate ?? DateTime.now().toUtc();
+    _remaining = TextEditingController(
+      text: e?.installmentsRemainingAtStart.toString() ?? '',
+    );
+    _notes = TextEditingController(text: e?.notes ?? '');
+    _firstDue = e?.firstDueDate ?? DateTime.utc(now.year, now.month, now.day);
+    _emi.addListener(_onPreviewChanged);
+    _remaining.addListener(_onPreviewChanged);
+  }
+
+  void _onPreviewChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _emi.removeListener(_onPreviewChanged);
+    _remaining.removeListener(_onPreviewChanged);
     _name.dispose();
     _emi.dispose();
     _remaining.dispose();
+    _notes.dispose();
     super.dispose();
   }
 
@@ -54,11 +71,19 @@ class _LoanFormSheetState extends ConsumerState<LoanFormSheet> {
       return;
     }
     final emi = AmountParser.tryParsePaisa(_emi.text);
-    if (emi == null) {
-      _toast('Enter a valid EMI amount.');
+    if (emi == null || emi <= 0) {
+      _toast('Enter a valid monthly EMI amount.');
       return;
     }
-    final remaining = int.tryParse(_remaining.text.trim()) ?? 0;
+    final remaining = int.tryParse(_remaining.text.trim());
+    if (remaining == null) {
+      _toast('Enter the number of installments.');
+      return;
+    }
+    if (widget.editing == null && remaining < 1) {
+      _toast('Installments must be at least 1.');
+      return;
+    }
     if (remaining < 0) {
       _toast('Installments cannot be negative.');
       return;
@@ -74,19 +99,55 @@ class _LoanFormSheetState extends ConsumerState<LoanFormSheet> {
       if (widget.editing != null && widget.editing!.name != name) {
         await dao.renameWithCascade(widget.editing!.name, name);
       }
+      final trimmedNotes = _notes.text.trim();
       await dao.upsert(
         id: widget.editing?.id,
         name: name,
-        type: 'EMI',
+        type: widget.editing?.type ?? 'EMI',
         monthlyEmi: emi,
         firstDueDate: _firstDue,
         installmentsRemainingAtStart: remaining,
+        notes: trimmedNotes.isEmpty ? null : trimmedNotes,
       );
       unawaited(ref.read(syncControllerProvider.notifier).syncNow());
       if (mounted) Navigator.of(context).pop();
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  Future<void> _confirmDelete() async {
+    final loan = widget.editing;
+    if (loan == null) return;
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('${l10n?.actionDelete ?? 'Delete'} ${loan.name}?'),
+        content: const Text(
+          'This removes the loan from active EMIs. Past payment transactions '
+          'will remain in your Activity Ledger.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n?.actionCancel ?? 'Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n?.actionDelete ?? 'Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await ref.read(databaseProvider).loansDao.softDelete(loan.id);
+    unawaited(ref.read(syncControllerProvider.notifier).syncNow());
+    if (mounted) Navigator.of(context).pop();
   }
 
   void _toast(String msg) =>
@@ -100,13 +161,24 @@ class _LoanFormSheetState extends ConsumerState<LoanFormSheet> {
       lastDate: DateTime(2100),
     );
     if (picked != null) {
-      setState(() => _firstDue = DateTime.utc(picked.year, picked.month, picked.day));
+      setState(
+        () => _firstDue = DateTime.utc(picked.year, picked.month, picked.day),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    final previewEmi = AmountParser.tryParsePaisa(_emi.text) ?? 0;
+    final previewInstallments = int.tryParse(_remaining.text.trim()) ?? 0;
+    final totalCommitment =
+        previewEmi > 0 && previewInstallments > 0
+            ? previewEmi * previewInstallments
+            : 0;
+    final dateLabel = DateFormat('d MMM yyyy').format(_firstDue.toLocal());
+
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -114,11 +186,16 @@ class _LoanFormSheetState extends ConsumerState<LoanFormSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(widget.editing == null ? 'Add Loan' : 'Edit Loan',
-                style: theme.textTheme.titleLarge,),
+            Text(
+              widget.editing == null
+                  ? (l10n?.planAddLoan ?? 'Add Loan')
+                  : '${l10n?.actionEdit ?? 'Edit'} ${l10n?.quickAddLoan ?? 'Loan'}',
+              style: theme.textTheme.titleLarge,
+            ),
             const SizedBox(height: 12),
             TextField(
               controller: _name,
+              textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(
                 labelText: 'Name',
                 prefixIcon: Icon(Icons.credit_card_outlined),
@@ -139,39 +216,80 @@ class _LoanFormSheetState extends ConsumerState<LoanFormSheet> {
             TextField(
               controller: _remaining,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Installments remaining',
-                prefixIcon: Icon(Icons.format_list_numbered_rounded),
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: InputDecoration(
+                labelText: widget.editing == null
+                    ? 'Installments remaining'
+                    : 'Total installments (at tracking start)',
+                prefixIcon: const Icon(Icons.format_list_numbered_rounded),
               ),
             ),
+            if (totalCommitment > 0) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerHighest
+                      .withValues(alpha: 0.5),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Total ($previewInstallments × EMI)',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    MoneyText(
+                      paisa: totalCommitment,
+                      respectPrivacy: false,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: _pickDate,
               icon: const Icon(Icons.event_rounded, size: 18),
-              label: Text(
-                'First due: ${_firstDue.toLocal().year}-${_firstDue.toLocal().month.toString().padLeft(2, '0')}-${_firstDue.toLocal().day.toString().padLeft(2, '0')}',
+              label: Text('First due: $dateLabel'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _notes,
+              maxLines: 2,
+              decoration: InputDecoration(
+                labelText: l10n?.quickAddNotes ?? 'Notes',
+                prefixIcon: const Icon(Icons.sticky_note_2_outlined),
               ),
             ),
             const SizedBox(height: 20),
             FilledButton.icon(
               onPressed: _saving ? null : _save,
               icon: const Icon(Icons.check_rounded),
-              label: const Text('Save'),
+              label: Text(l10n?.quickAddSave ?? 'Save'),
             ),
             if (widget.editing != null) ...[
               const SizedBox(height: 8),
               TextButton.icon(
-                onPressed: () async {
-                  await ref
-                      .read(databaseProvider)
-                      .loansDao
-                      .softDelete(widget.editing!.id);
-                  if (context.mounted) Navigator.of(context).pop();
-                },
-                icon: Icon(Icons.delete_outline_rounded,
-                    color: theme.colorScheme.error, size: 18,),
-                label: Text('Delete',
-                    style: TextStyle(color: theme.colorScheme.error),),
+                onPressed: _saving ? null : _confirmDelete,
+                icon: Icon(
+                  Icons.delete_outline_rounded,
+                  color: theme.colorScheme.error,
+                  size: 18,
+                ),
+                label: Text(
+                  l10n?.actionDelete ?? 'Delete',
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
               ),
             ],
           ],

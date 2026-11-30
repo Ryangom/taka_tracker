@@ -409,9 +409,11 @@ final loanViewsProvider = StreamProvider<List<LoanView>>((ref) async* {
           (l) => LoanView(
             id: l.id,
             name: l.name,
+            type: l.type,
             monthlyEmi: l.monthlyEmi,
             firstDueDate: l.firstDueDate,
             installmentsRemainingAtStart: l.installmentsRemainingAtStart,
+            notes: l.notes,
           ),
         )
         .toList();
@@ -645,7 +647,7 @@ final upcomingLoansProvider =
   final settings = await ref.watch(appSettingsProvider.future);
   const calc = LoanCalculator();
   final today = DateTime.now().toUtc();
-  return loans.map((l) {
+  final list = loans.map((l) {
     final paid = calc.paid(l, txns, settings.trackingStartDate);
     final left = calc.left(paid, l);
     final next = calc.nextDue(l, paid);
@@ -659,6 +661,30 @@ final upcomingLoansProvider =
       status: calc.status(next, today),
     );
   }).toList();
+
+  int statusRank(LoanStatus s) {
+    switch (s) {
+      case LoanStatus.overdue:
+        return 0;
+      case LoanStatus.dueSoon:
+        return 1;
+      case LoanStatus.onTrack:
+        return 2;
+      case LoanStatus.cleared:
+        return 3;
+    }
+  }
+
+  list.sort((a, b) {
+    final rankDiff = statusRank(a.status).compareTo(statusRank(b.status));
+    if (rankDiff != 0) return rankDiff;
+    if (a.nextDue != null && b.nextDue != null) {
+      final dueDiff = a.nextDue!.compareTo(b.nextDue!);
+      if (dueDiff != 0) return dueDiff;
+    }
+    return a.loan.name.toLowerCase().compareTo(b.loan.name.toLowerCase());
+  });
+  return list;
 });
 
 /// A budget line with its computed spend/status for the selected month.

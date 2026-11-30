@@ -55,6 +55,11 @@ class LoansDao extends DatabaseAccessor<AppDatabase> with _$LoansDaoMixin {
       final matching = await (select(loans)
             ..where((l) => l.name.equals(oldName)))
           .get();
+      final affectedTxns = await (db.select(db.transactions)
+            ..where(
+              (t) => t.type.equals('debtPayment') & t.linkedTo.equals(oldName),
+            ))
+          .get();
       final txnRows = db.update(db.transactions)
         ..where(
           (t) => t.type.equals('debtPayment') & t.linkedTo.equals(oldName),
@@ -74,6 +79,9 @@ class LoansDao extends DatabaseAccessor<AppDatabase> with _$LoansDaoMixin {
       );
       for (final l in matching) {
         await db.syncDao.enqueue(entity: 'loan', entityId: l.id);
+      }
+      for (final t in affectedTxns) {
+        await db.syncDao.enqueue(entity: 'transaction', entityId: t.id);
       }
     });
   }

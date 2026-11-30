@@ -98,6 +98,54 @@ void main() {
     expect(next, DateTime.utc(2027, 1, 8));
   });
 
+  test('same-day EMI payment at midnight counts even if trackingStart has non-zero time', () {
+    const calc = LoanCalculator();
+    final loan = SeedData.loans().firstWhere((l) => l.name == 'Meghna');
+    final trackingStartWithTime = DateTime.utc(2026, 11, 23, 14, 30);
+    final sameDayMidnightPayment = TxnView(
+      id: 't1',
+      date: DateTime.utc(2026, 11, 23),
+      type: TransactionType.debtPayment,
+      category: 'EMI / Loan',
+      accountFrom: 'Cash',
+      amount: loan.monthlyEmi,
+      linkedTo: 'Meghna',
+    );
+
+    expect(
+      calc.paid(loan, [sameDayMidnightPayment], trackingStartWithTime),
+      1,
+    );
+    expect(
+      calc.totalPaidAmount(loan, [sameDayMidnightPayment], trackingStartWithTime),
+      loan.monthlyEmi,
+    );
+  });
+
+  test('LoansDao.renameWithCascade enqueues both loan and affected transactions', () async {
+    final db = await _seededDb();
+    addTearDown(db.close);
+
+    final txnId = await db.transactionsDao.upsert(
+      date: DateTime.utc(2026, 12, 8),
+      type: 'debtPayment',
+      category: 'EMI / Loan',
+      accountFrom: 'Cash',
+      amount: 800000,
+      linkedTo: 'Meghna',
+      description: 'Meghna EMI',
+    );
+    await db.syncDao.clearOutbox();
+
+    await db.loansDao.renameWithCascade('Meghna', 'Meghna Bank');
+
+    // Both the loan row and its referencing debtPayment transaction are queued.
+    expect(await db.syncDao.pendingCount(), 2);
+    final updatedTxn =
+        (await db.transactionsDao.allRows()).firstWhere((t) => t.id == txnId);
+    expect(updatedTxn.linkedTo, 'Meghna Bank');
+  });
+
   testWidgets(
     'PlanScreen renders real Loans, Savings, and Budget tabs without placeholders',
     (tester) async {

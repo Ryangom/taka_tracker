@@ -278,16 +278,20 @@ class LoanView {
   const LoanView({
     required this.id,
     required this.name,
+    this.type = 'EMI',
     required this.monthlyEmi,
     required this.firstDueDate,
     required this.installmentsRemainingAtStart,
+    this.notes,
   });
 
   final String id;
   final String name;
+  final String type;
   final int monthlyEmi; // paisa
   final DateTime firstDueDate; // next due at tracking start
   final int installmentsRemainingAtStart;
+  final String? notes;
 }
 
 class SavingsGoalView {

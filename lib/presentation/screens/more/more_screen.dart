@@ -65,7 +65,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     final email = isGuestLocal
         ? (l10n?.localOnlyModeSubtitle ??
             'Stored on this device • Sign in anytime to sync')
-        : (user?.email ?? 'Signed out');
+        : (user?.email ?? (l10n?.labelSignedOut ?? 'Signed out'));
     final displayName = isGuestLocal
         ? (l10n?.localOnlyModeTitle ?? 'Local-Only Mode')
         : ((fullName != null && fullName.isNotEmpty) ? fullName : email);
@@ -78,7 +78,12 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(res.message ?? (res.ok ? 'Synced' : 'Sync failed')),
+          content: Text(
+            res.message ??
+                (res.ok
+                    ? (l10n?.statusSynced ?? 'Synced')
+                    : (l10n?.labelSyncFailed ?? 'Sync failed')),
+          ),
         ),
       );
     }
@@ -87,19 +92,20 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Sign out?'),
-          content: const Text(
-            'Local cached data on this device will be cleared. Your synced '
-            'records remain safely stored in your Supabase account.',
+          title: Text(l10n?.moreSignOutTitle ?? 'Sign out?'),
+          content: Text(
+            l10n?.moreSignOutMessage ??
+                'Local cached data on this device will be cleared. Your synced '
+                    'records remain safely stored in your Supabase account.',
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancel'),
+              child: Text(l10n?.actionCancel ?? 'Cancel'),
             ),
             FilledButton(
               onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Sign out'),
+              child: Text(l10n?.moreSignOut ?? 'Sign out'),
             ),
           ],
         ),
@@ -121,7 +127,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         icon: Icons.account_balance_wallet_outlined,
         accent: AppColors.teal,
         title: l10n?.moreAccounts ?? 'Accounts',
-        subtitle: 'Wallets, banks & cards',
+        subtitle: l10n?.moreAccountsSubtitle ?? 'Wallets, banks & cards',
         keywords: 'bank cash bkash nagad credit card balance wallet',
         onTap: () => unawaited(context.push('/accounts')),
       ),
@@ -136,16 +142,16 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
       _ServiceItem(
         icon: Icons.credit_card_outlined,
         accent: AppColors.amber,
-        title: 'Loans & EMIs',
-        subtitle: 'EMIs & payoff schedule',
+        title: l10n?.loansTitle ?? 'Loans & EMIs',
+        subtitle: l10n?.moreLoansSubtitle ?? 'EMIs & payoff schedule',
         keywords: 'debt installment interest bank loan emi',
         onTap: () => unawaited(context.push('/loans')),
       ),
       _ServiceItem(
         icon: Icons.savings_outlined,
         accent: AppColors.green,
-        title: 'Savings Goals',
-        subtitle: 'Goals & projections',
+        title: l10n?.savingsTitle ?? 'Savings Goals',
+        subtitle: l10n?.moreSavingsSubtitle ?? 'Goals & projections',
         keywords: 'dps fdr target deposit emergency fund',
         onTap: () => unawaited(context.push('/savings')),
       ),
@@ -153,7 +159,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         icon: Icons.pie_chart_outline,
         accent: navyAccent,
         title: l10n?.tabBudget ?? 'Budget',
-        subtitle: 'Monthly limits vs spend',
+        subtitle: l10n?.moreBudgetSubtitle ?? 'Monthly limits vs spend',
         keywords: 'spending limit alert plan monthly',
         onTap: () => unawaited(context.push('/budget')),
       ),
@@ -161,7 +167,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         icon: Icons.autorenew_rounded,
         accent: purpleAccent,
         title: l10n?.moreRecurring ?? 'Recurring',
-        subtitle: 'Bills & salary rules',
+        subtitle: l10n?.moreRecurringSubtitle ?? 'Bills & salary rules',
         keywords: 'rent internet utility salary auto schedule',
         onTap: () => unawaited(context.push('/recurring')),
       ),
@@ -169,7 +175,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         icon: Icons.category_outlined,
         accent: AppColors.teal,
         title: l10n?.moreCategories ?? 'Categories',
-        subtitle: 'Custom icons & tags',
+        subtitle: l10n?.moreCategoriesSubtitle ?? 'Custom icons & tags',
         keywords: 'custom label icon color group',
         onTap: () => unawaited(context.push('/categories')),
       ),
@@ -177,7 +183,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         icon: Icons.assessment_outlined,
         accent: indigoAccent,
         title: l10n?.moreReports ?? 'Reports',
-        subtitle: 'Charts & statements',
+        subtitle: l10n?.moreReportsSubtitle ?? 'Charts & statements',
         keywords: 'analytics net worth cash flow donut bar chart',
         onTap: () => unawaited(context.push('/reports')),
       ),
@@ -196,13 +202,14 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         ? 'Syncing with Supabase…'
         : pendingCount > 0
             ? '$pendingCount ${pendingCount == 1 ? 'change' : 'changes'} waiting'
-            : (syncState.lastResult?.message ?? 'Cloud status & history');
+            : (syncState.lastResult?.message ??
+                (l10n?.moreSyncStatusSubtitle ?? 'Cloud status & history'));
 
     final syncAndDataServices = <_ServiceItem>[
       _ServiceItem(
         icon: Icons.cloud_sync_outlined,
         accent: AppColors.teal,
-        title: 'Sync Status & Log',
+        title: l10n?.moreSyncStatus ?? 'Sync Status & Log',
         subtitle: syncSubtitle,
         keywords: 'supabase cloud history conflicts outbox',
         badge: pendingCount > 0 ? _PendingBadge(count: pendingCount) : null,
@@ -211,10 +218,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
       _ServiceItem(
         icon: Icons.sync_rounded,
         accent: AppColors.teal,
-        title: 'Sync Now',
+        title: l10n?.labelSyncNow ?? 'Sync Now',
         subtitle: syncState.isSyncing
             ? 'Sync in progress…'
-            : 'Push & pull latest changes',
+            : (l10n?.moreSyncNowSubtitle ?? 'Push & pull latest changes'),
         keywords: 'refresh upload download cloud backup',
         isBusy: syncState.isSyncing,
         onTap: syncState.isSyncing ? () {} : () => unawaited(triggerSync()),
@@ -222,16 +229,16 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
       _ServiceItem(
         icon: Icons.import_export_rounded,
         accent: AppColors.green,
-        title: 'Backup & Export',
-        subtitle: 'Excel (.xlsx), CSV & PDF',
+        title: l10n?.moreBackupExport ?? 'Backup & Export',
+        subtitle: l10n?.moreBackupSubtitle ?? 'Excel (.xlsx), CSV & PDF',
         keywords: 'spreadsheet statement import export share print',
         onTap: () => unawaited(context.push('/backup')),
       ),
       _ServiceItem(
         icon: Icons.info_outline_rounded,
         accent: AppColors.amber,
-        title: 'Assumptions',
-        subtitle: 'EMI & accounting rules',
+        title: l10n?.moreAssumptions ?? 'Assumptions',
+        subtitle: l10n?.moreAssumptionsSubtitle ?? 'EMI & accounting rules',
         keywords: 'formula balance net position methodology',
         onTap: () => unawaited(context.push('/assumptions')),
       ),
@@ -242,7 +249,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         icon: Icons.settings_outlined,
         accent: slateAccent,
         title: l10n?.moreSettings ?? 'Settings',
-        subtitle: 'Theme, language, lock & alerts',
+        subtitle:
+            l10n?.moreSettingsSubtitle ?? 'Theme, language, lock & alerts',
         keywords: 'dark mode bangla pin biometric reminder digits',
         onTap: () => unawaited(context.push('/settings')),
       ),
@@ -260,7 +268,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
           icon: Icons.lock_reset_rounded,
           accent: navyAccent,
           title: l10n?.moreChangePassword ?? 'Change Password',
-          subtitle: 'Password & device sessions',
+          subtitle:
+              l10n?.moreChangePasswordSubtitle ?? 'Password & device sessions',
           keywords: 'security auth account login',
           onTap: () => unawaited(context.push('/change-password')),
         ),
@@ -445,7 +454,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                   const SizedBox(width: 10),
                   Flexible(
                     child: Text(
-                      'Taka Tracker • Personal Finance (BDT)',
+                      l10n?.moreFooter ?? 'Taka Tracker • Personal Finance (BDT)',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/theme.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../widgets/responsive_layout.dart';
 
@@ -17,13 +18,14 @@ class AssumptionsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final appSettings = ref.watch(appSettingsProvider).asData?.value;
     final startLabel = appSettings != null
         ? _dateFmt.format(appSettings.trackingStartDate.toLocal())
-        : 'Not set';
+        : (l10n?.mainBankNotSet ?? 'Not set');
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Assumptions')),
+      appBar: AppBar(title: Text(l10n?.moreAssumptions ?? 'Assumptions')),
       body: ResponsiveCenter(
         maxWidth: 840,
         child: ListView(
@@ -52,7 +54,8 @@ class AssumptionsScreen extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'How Taka Tracker Calculates Your Numbers',
+                            l10n?.assumptionsHeading ??
+                                'How Taka Tracker Calculates Your Numbers',
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w700,
                             ),
@@ -91,7 +94,7 @@ class AssumptionsScreen extends ConsumerWidget {
                       'for each Debt Payment transaction linked to that loan on or '
                       'after your Tracking Start Date. If a seeded figure represents '
                       'a multi-month total instead of a monthly EMI, edit the loan.',
-                  actionLabel: 'Edit Loans',
+                  actionLabel: l10n?.assumptionsEditLoans ?? 'Edit Loans',
                   onAction: () => context.push('/loans'),
                 ),
                 const _AssumptionCard(
@@ -115,9 +118,10 @@ class AssumptionsScreen extends ConsumerWidget {
                       'balance for amount currently owed). Current balances, loan '
                       'installments paid, and dashboard snapshots reconcile from '
                       'that anchor forward.',
-                  actionLabel: 'Edit Accounts',
+                  actionLabel: l10n?.assumptionsEditAccounts ?? 'Edit Accounts',
                   onAction: () => context.push('/accounts'),
-                  secondaryActionLabel: 'Change Start Date',
+                  secondaryActionLabel:
+                      l10n?.assumptionsChangeStartDate ?? 'Change Start Date',
                   onSecondaryAction: () => context.push('/settings'),
                 ),
                 const _AssumptionCard(

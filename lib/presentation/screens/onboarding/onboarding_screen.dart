@@ -9,6 +9,7 @@ import '../../../data/seed/seed_data.dart';
 import '../../../data/seed/seed_data_builder.dart';
 import '../../../domain/calculators/amount_parser.dart';
 import '../../../domain/calculators/money_format.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../widgets/app_logo.dart';
 import '../../widgets/responsive_layout.dart';
@@ -26,11 +27,6 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   static const int _totalSteps = 3;
-  static const List<String> _stepTitles = <String>[
-    'Preferences',
-    'Accounts',
-    'Budgets',
-  ];
 
   final PageController _pageController = PageController();
   final TextEditingController _cashBalanceCtrl = TextEditingController();
@@ -385,6 +381,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    final stepTitles = <String>[
+      l10n?.onboardingPreferences ?? 'Preferences',
+      l10n?.moreAccounts ?? 'Accounts',
+      l10n?.onboardingBudgets ?? 'Budgets',
+    ];
 
     return Scaffold(
       appBar: AppBar(
@@ -393,7 +395,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         actions: [
           TextButton(
             onPressed: _saving ? null : _skipSetup,
-            child: const Text('Skip Setup'),
+            child: Text(l10n?.onboardingSkip ?? 'Skip Setup'),
           ),
           const SizedBox(width: 4),
         ],
@@ -408,7 +410,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                 child: _StepIndicatorBar(
                   currentStep: _step,
-                  titles: _stepTitles,
+                  titles: stepTitles,
                 ),
               ),
               Expanded(
@@ -416,9 +418,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   controller: _pageController,
                   physics: const NeverScrollableScrollPhysics(),
                   children: [
-                    _buildStep1(theme),
-                    _buildStep2(theme),
-                    _buildStep3(theme),
+                    _buildStep1(theme, l10n),
+                    _buildStep2(theme, l10n),
+                    _buildStep3(theme, l10n),
                   ],
                 ),
               ),
@@ -438,7 +440,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     if (_step > 0) ...[
                       OutlinedButton(
                         onPressed: _saving ? null : _goBack,
-                        child: const Text('Back'),
+                        child: Text(l10n?.actionBack ?? 'Back'),
                       ),
                       const SizedBox(width: 12),
                     ],
@@ -462,8 +464,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                               )
                             : Text(
                                 _step == _totalSteps - 1
-                                    ? 'Finish & Go to Dashboard'
-                                    : 'Next',
+                                    ? (l10n?.onboardingFinish ??
+                                        'Finish & Go to Dashboard')
+                                    : (l10n?.actionNext ?? 'Next'),
                               ),
                       ),
                     ),
@@ -477,7 +480,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 
-  Widget _buildStep1(ThemeData theme) {
+  Widget _buildStep1(ThemeData theme, AppLocalizations? l10n) {
     final previewAmount = MoneyFormat.taka(
       100000000, // ৳10,00,000
       grouping: _numberGrouping,
@@ -494,7 +497,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           ),
           const SizedBox(height: 14),
           Text(
-            'Welcome to Taka Tracker',
+            l10n?.onboardingWelcome ?? 'Welcome to Taka Tracker',
             textAlign: TextAlign.center,
             style: theme.textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.w800,
@@ -518,7 +521,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Display Language',
+                    l10n?.settingsDisplayLanguage ?? 'Display Language',
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -546,7 +549,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ),
                   const SizedBox(height: 18),
                   Text(
-                    'Number Grouping',
+                    l10n?.settingsNumberGrouping ?? 'Number Grouping',
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -581,7 +584,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   const SizedBox(height: 12),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Bangla Digits (০১২৩৪৫৬৭৮৯)'),
+                    title: Text(
+                      l10n?.settingsBanglaDigits ??
+                          'Bangla Digits (০১২৩৪৫৬৭৮৯)',
+                    ),
                     subtitle: const Text(
                       'Render currency figures with Bengali numerals',
                     ),
@@ -603,7 +609,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            'Live Preview',
+                            l10n?.onboardingLivePreview ?? 'Live Preview',
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
@@ -629,14 +635,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 
-  Widget _buildStep2(ThemeData theme) {
+  Widget _buildStep2(ThemeData theme, AppLocalizations? l10n) {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Set Up Your Accounts (BDT)',
+            l10n?.onboardingSetupAccounts ?? 'Set Up Your Accounts (BDT)',
             style: theme.textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.w800,
             ),
@@ -736,7 +742,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Main Bank Account',
+                          l10n?.mainBankAccount ?? 'Main Bank Account',
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
@@ -843,7 +849,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 
-  Widget _buildStep3(ThemeData theme) {
+  Widget _buildStep3(ThemeData theme, AppLocalizations? l10n) {
     final starterBudgets = SeedData.budgetLines();
 
     return SingleChildScrollView(
@@ -852,7 +858,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Monthly Budget Starter',
+            l10n?.onboardingBudgetStarter ?? 'Monthly Budget Starter',
             style: theme.textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.w800,
             ),

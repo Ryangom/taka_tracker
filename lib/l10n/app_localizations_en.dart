@@ -407,4 +407,659 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get servicesTransactionsSubtitle => 'Search & filter all transactions';
+
+  @override
+  String get actionAdd => 'Add';
+
+  @override
+  String get actionEdit => 'Edit';
+
+  @override
+  String get actionDelete => 'Delete';
+
+  @override
+  String get actionDuplicate => 'Duplicate';
+
+  @override
+  String get actionCancel => 'Cancel';
+
+  @override
+  String get actionClear => 'Clear';
+
+  @override
+  String get actionSearch => 'Search';
+
+  @override
+  String get actionRetry => 'Retry';
+
+  @override
+  String get actionUndo => 'Undo';
+
+  @override
+  String get actionBack => 'Back';
+
+  @override
+  String get actionNext => 'Next';
+
+  @override
+  String get actionClose => 'Close';
+
+  @override
+  String get actionConfirm => 'Confirm';
+
+  @override
+  String get labelAll => 'All';
+
+  @override
+  String get labelAllStatus => 'All Status';
+
+  @override
+  String get labelToday => 'Today';
+
+  @override
+  String get labelYesterday => 'Yesterday';
+
+  @override
+  String get labelOf => 'of';
+
+  @override
+  String get labelIn => 'In';
+
+  @override
+  String get labelOut => 'Out';
+
+  @override
+  String get labelNone => 'None';
+
+  @override
+  String get labelSyncNow => 'Sync Now';
+
+  @override
+  String get labelSyncing => 'Syncing…';
+
+  @override
+  String get labelSyncFailed => 'Sync failed';
+
+  @override
+  String get labelSignedOut => 'Signed out';
+
+  @override
+  String get labelNotSignedIn => 'Not signed in';
+
+  @override
+  String get homeShowBalances => 'Show balances';
+
+  @override
+  String get homeHideBalances => 'Hide balances';
+
+  @override
+  String get homeSyncTooltip => 'Sync with Supabase';
+
+  @override
+  String get homePayEmi => 'Pay EMI';
+
+  @override
+  String get homeExpenses => 'Expenses';
+
+  @override
+  String get homeDebtPaid => 'Debt Paid';
+
+  @override
+  String get homeNetCashFlow => 'Net cash flow:';
+
+  @override
+  String homeSavedPct(int pct) {
+    return 'Saved $pct%';
+  }
+
+  @override
+  String get homeBudgetWatchSubtitle => 'Budget watch — 80% or more used';
+
+  @override
+  String get txnSearchHint => 'Search description, category, notes…';
+
+  @override
+  String get txnNoTransactions => 'No transactions';
+
+  @override
+  String get txnNoTransactionsHint =>
+      'Tap + to add one, or adjust your filters.';
+
+  @override
+  String get txnAccountFilter => 'Account';
+
+  @override
+  String get txnCategoryFilter => 'Category';
+
+  @override
+  String get txnAllAccounts => 'All accounts';
+
+  @override
+  String get txnAllCategories => 'All categories';
+
+  @override
+  String get txnSavingsPlus => 'Savings +';
+
+  @override
+  String get txnSavingsMinus => 'Savings -';
+
+  @override
+  String get txnDeleted => 'Transaction deleted';
+
+  @override
+  String get quickAddFromAccount => 'From account';
+
+  @override
+  String get quickAddToAccount => 'To account';
+
+  @override
+  String get quickAddAmount => 'Amount';
+
+  @override
+  String get quickAddCategory => 'Category';
+
+  @override
+  String get quickAddLoan => 'Loan';
+
+  @override
+  String get quickAddSavingsGoal => 'Savings goal';
+
+  @override
+  String get quickAddDescriptionOptional => 'Description (optional)';
+
+  @override
+  String get quickAddDescriptionHint => 'Lunch, rickshaw, salary…';
+
+  @override
+  String get quickAddNotes => 'Notes';
+
+  @override
+  String get quickAddAmountError => 'Enter an amount greater than zero.';
+
+  @override
+  String get quickAddSavedSyncing => 'Saved & syncing to Supabase';
+
+  @override
+  String get planAddLoan => 'Add Loan';
+
+  @override
+  String get planAddGoal => 'Add Goal';
+
+  @override
+  String get planAddBudgetLine => 'Add Budget Line';
+
+  @override
+  String get loansTitle => 'Loans & EMIs';
+
+  @override
+  String get loansEmptyTitle => 'No loans';
+
+  @override
+  String get loansEmptyMessage => 'Add a loan to track EMIs and payoff.';
+
+  @override
+  String loansPaidProgress(int paid, int total) {
+    return 'Paid $paid/$total';
+  }
+
+  @override
+  String get savingsTitle => 'Savings Goals';
+
+  @override
+  String get savingsEmptyTitle => 'No goals';
+
+  @override
+  String get savingsEmptyMessage => 'Add a savings goal to start tracking.';
+
+  @override
+  String get savingsGoalReached => 'Goal reached 🎉';
+
+  @override
+  String get budgetEmptyTitle => 'No budget lines';
+
+  @override
+  String get budgetEmptyMessage => 'Add a category budget to start tracking.';
+
+  @override
+  String get budgetLoadStandard => 'Load Standard BDT Categories';
+
+  @override
+  String get budgetLoadedStandard => 'Loaded standard BDT budget categories';
+
+  @override
+  String get budgetSpent => 'Spent';
+
+  @override
+  String get budgetRemaining => 'Remaining';
+
+  @override
+  String get budgetOverBy => 'Over by ';
+
+  @override
+  String get budgetLeft => 'Left: ';
+
+  @override
+  String get budgetTransactions => 'Transactions';
+
+  @override
+  String get budgetEditTooltip => 'Edit budget';
+
+  @override
+  String get iouSearchHint => 'Search person or notes…';
+
+  @override
+  String get iouCloseSearch => 'Close search';
+
+  @override
+  String get iouNoMatchTitle => 'No matching entries';
+
+  @override
+  String get iouNoMatchMessage =>
+      'Try switching your Pabo / Dibo or status filter.';
+
+  @override
+  String get iouResetFilters => 'Reset Filters';
+
+  @override
+  String get iouSummaryTitle => 'Pabo / Dibo Summary';
+
+  @override
+  String get iouOwedToMe => 'Owed to Me';
+
+  @override
+  String get iouIOwe => 'I Owe';
+
+  @override
+  String get iouNetFormula => 'Net (Pabo − Dibo)';
+
+  @override
+  String get iouPaboShort => 'Pabo';
+
+  @override
+  String get iouDiboShort => 'Dibo';
+
+  @override
+  String get iouMarkAsPaidTitle => 'Mark as Paid';
+
+  @override
+  String get iouConfirmPaid => 'Confirm Paid';
+
+  @override
+  String get appLockTitle => 'Unlock Taka Tracker';
+
+  @override
+  String get appLockPrompt => 'Enter your 4-digit PIN';
+
+  @override
+  String get appLockWrongPin => 'Incorrect PIN. Try again.';
+
+  @override
+  String get appLockBiometricTooltip => 'Unlock with biometrics';
+
+  @override
+  String get appLockDeleteDigit => 'Delete digit';
+
+  @override
+  String get settingsThemeMode => 'Theme Mode';
+
+  @override
+  String get settingsThemeSystem => 'System';
+
+  @override
+  String get settingsThemeLight => 'Light';
+
+  @override
+  String get settingsThemeDark => 'Dark';
+
+  @override
+  String get settingsDisplayLanguage => 'Display Language';
+
+  @override
+  String get settingsNumberGrouping => 'Number Grouping';
+
+  @override
+  String get settingsGroupingSouthAsian => 'South-Asian';
+
+  @override
+  String get settingsGroupingWestern => 'Western';
+
+  @override
+  String get settingsPreview => 'Preview';
+
+  @override
+  String get settingsDefaultPrivacyMode => 'Default Privacy Mode';
+
+  @override
+  String get settingsDefaultPrivacySubtitle =>
+      'Mask currency figures as ৳ ••••••';
+
+  @override
+  String get settingsAppLockTitle => 'App Lock (Biometric / PIN)';
+
+  @override
+  String get settingsAppLockSubtitle =>
+      'Require a 4-digit PIN or biometrics to open the app';
+
+  @override
+  String get settingsTrackingReminders => 'Tracking & Reminders';
+
+  @override
+  String get settingsTrackingStartDate => 'Tracking Start Date';
+
+  @override
+  String get settingsEmiLeadDays => 'EMI Reminder Lead Days';
+
+  @override
+  String get settingsSameDay => 'Same day (0 days)';
+
+  @override
+  String get settingsUpcomingReminders => 'Upcoming Scheduled Reminders';
+
+  @override
+  String get settingsNoReminders =>
+      'No upcoming EMI, card, bill, or IOU reminders';
+
+  @override
+  String get settingsEnableNotifications => 'Enable Notifications';
+
+  @override
+  String get settingsSendTestReminder => 'Send Test Reminder';
+
+  @override
+  String get settingsSetFullName => 'Set Full Name';
+
+  @override
+  String get settingsEditFullName => 'Edit Full Name';
+
+  @override
+  String get settingsFullName => 'Full Name';
+
+  @override
+  String get settingsClearCacheTitle => 'Clear Local Cache & Re-sync';
+
+  @override
+  String get settingsClearCacheSubtitle =>
+      'Reset local SQLite rows and pull a fresh copy from Supabase';
+
+  @override
+  String get settingsClearAndResync => 'Clear & Re-sync';
+
+  @override
+  String get settingsAddBank => 'Add Bank';
+
+  @override
+  String get moreAccountsSubtitle => 'Wallets, banks & cards';
+
+  @override
+  String get moreLoansSubtitle => 'EMIs & payoff schedule';
+
+  @override
+  String get moreSavingsSubtitle => 'Goals & projections';
+
+  @override
+  String get moreBudgetSubtitle => 'Monthly limits vs spend';
+
+  @override
+  String get moreRecurringSubtitle => 'Bills & salary rules';
+
+  @override
+  String get moreCategoriesSubtitle => 'Custom icons & tags';
+
+  @override
+  String get moreReportsSubtitle => 'Charts & statements';
+
+  @override
+  String get moreSyncStatusSubtitle => 'Cloud status & history';
+
+  @override
+  String get moreSyncNowSubtitle => 'Push & pull latest changes';
+
+  @override
+  String get moreBackupSubtitle => 'Excel (.xlsx), CSV & PDF';
+
+  @override
+  String get moreAssumptionsSubtitle => 'EMI & accounting rules';
+
+  @override
+  String get moreSettingsSubtitle => 'Theme, language, lock & alerts';
+
+  @override
+  String get moreChangePasswordSubtitle => 'Password & device sessions';
+
+  @override
+  String get moreSignOutTitle => 'Sign out?';
+
+  @override
+  String get moreSignOutMessage =>
+      'Local cached data on this device will be cleared. Your synced records remain safely stored in your Supabase account.';
+
+  @override
+  String get moreFooter => 'Taka Tracker • Personal Finance (BDT)';
+
+  @override
+  String get syncHistory => 'Sync History';
+
+  @override
+  String get syncAutoSync => 'Auto-sync';
+
+  @override
+  String get syncAutoSyncSubtitle =>
+      'Automatically sync local changes when back online';
+
+  @override
+  String get syncStatusUpToDate => 'Synced & up to date';
+
+  @override
+  String get syncStatusReady => 'Ready to sync';
+
+  @override
+  String get syncStatusFailed => 'Last sync failed';
+
+  @override
+  String get syncStatusConflicts => 'Synced with conflicts';
+
+  @override
+  String get syncNoHistoryTitle => 'No sync history yet';
+
+  @override
+  String get syncNoHistoryMessage =>
+      'Tap Sync Now to run your first cloud sync.';
+
+  @override
+  String get backupExcelTitle => 'Excel Workbook Backup (.xlsx)';
+
+  @override
+  String get backupExcelSubtitle =>
+      '9-sheet portable backup with lossless paisa precision';
+
+  @override
+  String get backupExportShare => 'Export & Share .xlsx';
+
+  @override
+  String get backupSaveLocal => 'Save Local Backup';
+
+  @override
+  String get backupPickCsv => 'Pick CSV File';
+
+  @override
+  String get backupRestoreTitle => 'Restore / Merge from .xlsx Backup';
+
+  @override
+  String get backupRestoreSubtitle =>
+      'Preview row counts and safely merge newer records';
+
+  @override
+  String get backupPdfTitle => 'Monthly Financial Statement (PDF)';
+
+  @override
+  String get backupPreviewPrintPdf => 'Preview / Print PDF';
+
+  @override
+  String get backupSharePdf => 'Share PDF';
+
+  @override
+  String get accountsTotalAssets => 'Total Assets';
+
+  @override
+  String get accountsCardOwed => 'Card Owed';
+
+  @override
+  String get accountsExcludedNetWorth => 'Excluded from Net Worth';
+
+  @override
+  String get accountsPayBill => 'Pay Bill';
+
+  @override
+  String get accountsEmptyTitle => 'No accounts yet';
+
+  @override
+  String get accountsEmptyMessage => 'Add an account to start tracking money.';
+
+  @override
+  String get accountsAddAccount => 'Add Account';
+
+  @override
+  String get accountCurrentBalance => 'Current Balance';
+
+  @override
+  String get accountArchived => 'Archived';
+
+  @override
+  String get accountReconcile => 'Reconcile';
+
+  @override
+  String get accountNoActivity => 'This account has no activity yet.';
+
+  @override
+  String get accountEditTooltip => 'Edit account';
+
+  @override
+  String get categoriesEmptyTitle => 'No categories';
+
+  @override
+  String get categoriesEmptyMessage =>
+      'Add a category to organize transactions.';
+
+  @override
+  String get categoriesSystem => 'System';
+
+  @override
+  String get categoriesCustom => 'Custom';
+
+  @override
+  String get categoriesBoth => 'Both';
+
+  @override
+  String get recurringEmptyTitle => 'No recurring rules';
+
+  @override
+  String get recurringEmptyMessage =>
+      'Add a bill or salary to automate tracking.';
+
+  @override
+  String get recurringDueNow => 'Due now';
+
+  @override
+  String get recurringUpcoming => 'Upcoming';
+
+  @override
+  String get reportsExportPdf => 'Export Monthly PDF';
+
+  @override
+  String get reportsTrendRange => 'Trend range';
+
+  @override
+  String get reportsDebtPaid => 'Debt Paid';
+
+  @override
+  String get reportsNetCashFlow => 'Net Cash Flow';
+
+  @override
+  String get reportsSavedNet => 'Saved Net';
+
+  @override
+  String get reportsLeftAfterSavings => 'Left After Savings';
+
+  @override
+  String get reportsSavingsRate => 'Savings Rate';
+
+  @override
+  String get authTagline =>
+      'Offline-first BDT finance synced to your Supabase account';
+
+  @override
+  String get authCreateAccount => 'Create Account';
+
+  @override
+  String get authEmail => 'Email';
+
+  @override
+  String get authPassword => 'Password';
+
+  @override
+  String get authConfirmPassword => 'Confirm Password';
+
+  @override
+  String get authResetPassword => 'Reset Password';
+
+  @override
+  String get authSendResetLink => 'Send Reset Link';
+
+  @override
+  String get changePasswordAccountSecurity => 'Account Security';
+
+  @override
+  String get changePasswordCurrent => 'Current Password';
+
+  @override
+  String get changePasswordNew => 'New Password';
+
+  @override
+  String get changePasswordConfirm => 'Confirm New Password';
+
+  @override
+  String get changePasswordSignOutOthers => 'Sign out other devices';
+
+  @override
+  String get changePasswordSignOutOthersSubtitle =>
+      'Revoke active sessions on your other phones';
+
+  @override
+  String get changePasswordUpdate => 'Update Password';
+
+  @override
+  String get onboardingSkip => 'Skip Setup';
+
+  @override
+  String get onboardingPreferences => 'Preferences';
+
+  @override
+  String get onboardingBudgets => 'Budgets';
+
+  @override
+  String get onboardingFinish => 'Finish & Go to Dashboard';
+
+  @override
+  String get onboardingWelcome => 'Welcome to Taka Tracker';
+
+  @override
+  String get onboardingLivePreview => 'Live Preview';
+
+  @override
+  String get onboardingSetupAccounts => 'Set Up Your Accounts (BDT)';
+
+  @override
+  String get onboardingBudgetStarter => 'Monthly Budget Starter';
+
+  @override
+  String get assumptionsHeading => 'How Taka Tracker Calculates Your Numbers';
+
+  @override
+  String get assumptionsEditLoans => 'Edit Loans';
+
+  @override
+  String get assumptionsEditAccounts => 'Edit Accounts';
+
+  @override
+  String get assumptionsChangeStartDate => 'Change Start Date';
 }

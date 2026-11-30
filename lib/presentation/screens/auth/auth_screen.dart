@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../widgets/app_logo.dart';
 
@@ -152,6 +153,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final isRegister = _mode == _AuthMode.register;
 
     return Scaffold(
@@ -169,7 +171,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Taka Tracker',
+                    l10n?.appTitle ?? 'Taka Tracker',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w800,
@@ -177,7 +179,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Offline-first BDT finance synced to your Supabase account',
+                    l10n?.authTagline ??
+                        'Offline-first BDT finance synced to your Supabase account',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
@@ -185,16 +188,16 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   ),
                   const SizedBox(height: 24),
                   SegmentedButton<_AuthMode>(
-                    segments: const [
+                    segments: [
                       ButtonSegment(
                         value: _AuthMode.signIn,
-                        label: Text('Sign In'),
-                        icon: Icon(Icons.login_rounded),
+                        label: Text(l10n?.signInToSync ?? 'Sign In'),
+                        icon: const Icon(Icons.login_rounded),
                       ),
                       ButtonSegment(
                         value: _AuthMode.register,
-                        label: Text('Create Account'),
-                        icon: Icon(Icons.person_add_alt_1_rounded),
+                        label: Text(l10n?.authCreateAccount ?? 'Create Account'),
+                        icon: const Icon(Icons.person_add_alt_1_rounded),
                       ),
                     ],
                     selected: {_mode},
@@ -241,9 +244,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 controller: _nameCtrl,
                                 textCapitalization: TextCapitalization.words,
                                 textInputAction: TextInputAction.next,
-                                decoration: const InputDecoration(
-                                  labelText: 'Full Name',
-                                  prefixIcon: Icon(Icons.person_outline),
+                                decoration: InputDecoration(
+                                  labelText:
+                                      l10n?.settingsFullName ?? 'Full Name',
+                                  prefixIcon: const Icon(Icons.person_outline),
                                 ),
                                 validator: (v) {
                                   if (v == null || v.trim().isEmpty) {
@@ -259,9 +263,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               keyboardType: TextInputType.emailAddress,
                               autocorrect: false,
                               textInputAction: TextInputAction.next,
-                              decoration: const InputDecoration(
-                                labelText: 'Email',
-                                prefixIcon: Icon(Icons.email_outlined),
+                              decoration: InputDecoration(
+                                labelText: l10n?.authEmail ?? 'Email',
+                                prefixIcon: const Icon(Icons.email_outlined),
                               ),
                               validator: (v) {
                                 final email = v?.trim() ?? '';
@@ -281,7 +285,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               onFieldSubmitted:
                                   isRegister ? null : (_) => _submit(),
                               decoration: InputDecoration(
-                                labelText: 'Password',
+                                labelText: l10n?.authPassword ?? 'Password',
                                 prefixIcon: const Icon(Icons.lock_outline),
                                 suffixIcon: IconButton(
                                   icon: Icon(
@@ -308,10 +312,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 obscureText: _obscurePassword,
                                 textInputAction: TextInputAction.done,
                                 onFieldSubmitted: (_) => _submit(),
-                                decoration: const InputDecoration(
-                                  labelText: 'Confirm Password',
+                                decoration: InputDecoration(
+                                  labelText: l10n?.authConfirmPassword ??
+                                      'Confirm Password',
                                   prefixIcon:
-                                      Icon(Icons.verified_user_outlined),
+                                      const Icon(Icons.verified_user_outlined),
                                 ),
                                 validator: (v) {
                                   if (v != _passwordCtrl.text) {
@@ -328,7 +333,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                   onPressed: _submitting
                                       ? null
                                       : _showForgotPasswordDialog,
-                                  child: const Text('Forgot password?'),
+                                  child: Text(
+                                    l10n?.forgotPassword ?? 'Forgot password?',
+                                  ),
                                 ),
                               ),
                             ],
@@ -349,8 +356,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                     )
                                   : Text(
                                       isRegister
-                                          ? 'Create Account'
-                                          : 'Sign In',
+                                          ? (l10n?.authCreateAccount ??
+                                              'Create Account')
+                                          : (l10n?.signInToSync ?? 'Sign In'),
                                     ),
                             ),
                           ],
@@ -365,7 +373,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                     icon: const Icon(Icons.cloud_off_rounded, size: 18),
-                    label: const Text('Continue Offline (Local Only)'),
+                    label: Text(
+                      l10n?.continueOffline ?? 'Continue Offline (Local Only)',
+                    ),
                   ),
                 ],
               ),
@@ -409,8 +419,9 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     return AlertDialog(
-      title: const Text('Reset Password'),
+      title: Text(l10n?.authResetPassword ?? 'Reset Password'),
       content: Form(
         key: _formKey,
         child: Column(
@@ -429,9 +440,9 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
               autofocus: true,
               textInputAction: TextInputAction.done,
               onFieldSubmitted: (_) => _submit(),
-              decoration: const InputDecoration(
-                labelText: 'Email',
-                prefixIcon: Icon(Icons.email_outlined),
+              decoration: InputDecoration(
+                labelText: l10n?.authEmail ?? 'Email',
+                prefixIcon: const Icon(Icons.email_outlined),
               ),
               validator: (v) {
                 final email = v?.trim() ?? '';
@@ -447,11 +458,11 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n?.actionCancel ?? 'Cancel'),
         ),
         FilledButton(
           onPressed: _submit,
-          child: const Text('Send Reset Link'),
+          child: Text(l10n?.authSendResetLink ?? 'Send Reset Link'),
         ),
       ],
     );

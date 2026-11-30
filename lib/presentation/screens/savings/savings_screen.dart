@@ -6,6 +6,7 @@ import '../../../app/theme.dart';
 import '../../../domain/calculators/account_calculator.dart';
 import '../../../domain/calculators/savings_calculator.dart';
 import '../../../domain/entities/entities.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_icons.dart';
@@ -22,15 +23,16 @@ class SavingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     return Scaffold(
-      appBar: AppBar(title: const Text('Savings Goals')),
+      appBar: AppBar(title: Text(l10n?.savingsTitle ?? 'Savings Goals')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showAppBottomSheet<void>(
           context: context,
           builder: (_) => const SavingsFormSheet(),
         ),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Add'),
+        label: Text(l10n?.actionAdd ?? 'Add'),
       ),
       body: const SavingsTabBody(),
     );
@@ -43,15 +45,17 @@ class SavingsTabBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final goals = ref.watch(savingsViewsProvider);
     return ResponsiveCenter(
       maxWidth: 960,
       child: goals.when(
         data: (items) => items.isEmpty
-            ? const EmptyStateView(
+            ? EmptyStateView(
                 icon: Icons.savings_outlined,
-                title: 'No goals',
-                message: 'Add a savings goal to start tracking.',
+                title: l10n?.savingsEmptyTitle ?? 'No goals',
+                message: l10n?.savingsEmptyMessage ??
+                    'Add a savings goal to start tracking.',
               )
             : ListView(
                 children: [
@@ -79,6 +83,7 @@ class _GoalCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final theme = Theme.of(context);
     final txns = ref.watch(txnViewsProvider).asData?.value ?? const <TxnView>[];
     const calc = SavingsCalculator();
@@ -161,7 +166,7 @@ class _GoalCard extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     child: Text(
-                      'of',
+                      l10n?.labelOf ?? 'of',
                       style: theme.textTheme.labelMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -182,7 +187,7 @@ class _GoalCard extends ConsumerWidget {
               const SizedBox(height: 6),
               Text(
                 remaining == 0
-                    ? 'Goal reached 🎉'
+                    ? (l10n?.savingsGoalReached ?? 'Goal reached 🎉')
                     : '৳${(perMonth / 100).ceil()}/mo needed'
                         '${projected != null ? '  •  ETA ${projected.year}-${projected.month.toString().padLeft(2, '0')}' : ''}',
                 style: theme.textTheme.bodySmall,
@@ -207,7 +212,7 @@ class _GoalCard extends ConsumerWidget {
                         ),
                       ),
                       icon: const Icon(Icons.south_west_rounded, size: 18),
-                      label: const Text('Withdraw'),
+                      label: Text(l10n?.actionWithdraw ?? 'Withdraw'),
                     ),
                     FilledButton.icon(
                       onPressed: () => showQuickAdd(
@@ -221,7 +226,7 @@ class _GoalCard extends ConsumerWidget {
                         ),
                       ),
                       icon: const Icon(Icons.north_east_rounded, size: 18),
-                      label: const Text('Deposit'),
+                      label: Text(l10n?.actionDeposit ?? 'Deposit'),
                     ),
                   ],
                 ),

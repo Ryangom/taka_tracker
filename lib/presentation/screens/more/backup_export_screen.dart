@@ -19,6 +19,7 @@ import '../../../domain/calculators/account_calculator.dart';
 import '../../../domain/calculators/money_format.dart';
 import '../../../domain/calculators/report_calculator.dart';
 import '../../../domain/entities/entities.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../widgets/month_selector_bar.dart';
 import '../../widgets/responsive_layout.dart';
@@ -403,10 +404,11 @@ class _BackupExportScreenState extends ConsumerState<BackupExportScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final selectedMonth = ref.watch(selectedMonthProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Backup & Export')),
+      appBar: AppBar(title: Text(l10n?.backupExportTitle ?? 'Backup & Export')),
       body: ResponsiveCenter(
         maxWidth: 840,
         child: ListView(
@@ -439,14 +441,16 @@ class _BackupExportScreenState extends ConsumerState<BackupExportScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Excel Workbook Backup (.xlsx)',
+                                l10n?.backupExcelTitle ??
+                                    'Excel Workbook Backup (.xlsx)',
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '9-sheet portable backup with lossless paisa precision',
+                                l10n?.backupExcelSubtitle ??
+                                    '9-sheet portable backup with lossless paisa precision',
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: theme.colorScheme.onSurfaceVariant,
                                 ),
@@ -500,19 +504,26 @@ class _BackupExportScreenState extends ConsumerState<BackupExportScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.share_outlined, size: 18),
-                      label: const Text('Export & Share .xlsx'),
+                      label: Text(
+                        l10n?.backupExportShare ?? 'Export & Share .xlsx',
+                      ),
                     ),
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
                       onPressed: _busyExcel ? null : _saveLocalBackup,
                       icon: const Icon(Icons.save_alt_rounded, size: 18),
-                      label: const Text('Save Local Backup'),
+                      label: Text(
+                        l10n?.backupSaveLocal ?? 'Save Local Backup',
+                      ),
                     ),
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
                       onPressed: _busyImport ? null : _importExcelFromDevice,
                       icon: const Icon(Icons.folder_open_outlined, size: 18),
-                      label: const Text('Import .xlsx from Device'),
+                      label: Text(
+                        l10n?.backupImportFromDevice ??
+                            'Import .xlsx from Device',
+                      ),
                     ),
                   ],
                 ),
@@ -546,7 +557,8 @@ class _BackupExportScreenState extends ConsumerState<BackupExportScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Import Bank / bKash CSV',
+                                l10n?.backupImportCsv ??
+                                    'Import Bank / bKash CSV',
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -582,7 +594,7 @@ class _BackupExportScreenState extends ConsumerState<BackupExportScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.file_upload_outlined, size: 18),
-                      label: const Text('Pick CSV File'),
+                      label: Text(l10n?.backupPickCsv ?? 'Pick CSV File'),
                     ),
                   ],
                 ),
@@ -616,14 +628,16 @@ class _BackupExportScreenState extends ConsumerState<BackupExportScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Restore / Merge from .xlsx Backup',
+                                l10n?.backupRestoreTitle ??
+                                    'Restore / Merge from .xlsx Backup',
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Preview row counts and safely merge newer records',
+                                l10n?.backupRestoreSubtitle ??
+                                    'Preview row counts and safely merge newer records',
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: theme.colorScheme.onSurfaceVariant,
                                 ),
@@ -725,7 +739,8 @@ class _BackupExportScreenState extends ConsumerState<BackupExportScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Monthly Financial Statement (PDF)',
+                                l10n?.backupPdfTitle ??
+                                    'Monthly Financial Statement (PDF)',
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -760,7 +775,9 @@ class _BackupExportScreenState extends ConsumerState<BackupExportScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.print_outlined, size: 18),
-                      label: const Text('Preview / Print PDF'),
+                      label: Text(
+                        l10n?.backupPreviewPrintPdf ?? 'Preview / Print PDF',
+                      ),
                     ),
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
@@ -768,7 +785,7 @@ class _BackupExportScreenState extends ConsumerState<BackupExportScreen> {
                           ? null
                           : () => _exportMonthlyPdf(share: true),
                       icon: const Icon(Icons.ios_share_rounded, size: 18),
-                      label: const Text('Share PDF'),
+                      label: Text(l10n?.backupSharePdf ?? 'Share PDF'),
                     ),
                   ],
                 ),
@@ -894,6 +911,7 @@ class _ImportPreviewDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final rows = <(String, int)>[
       ('Transactions', preview.transactionsCount),
       ('Accounts', preview.accountsCount),
@@ -975,7 +993,7 @@ class _ImportPreviewDialog extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text(l10n?.actionCancel ?? 'Cancel'),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(true),
@@ -1088,6 +1106,7 @@ class _CsvImportDialogState extends State<_CsvImportDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final colCount = _columnCount;
     final parsed = widget.csvService.buildRows(
       widget.content,
@@ -1108,9 +1127,9 @@ class _CsvImportDialogState extends State<_CsvImportDialog> {
     ];
 
     final optionalColItems = <DropdownMenuItem<int?>>[
-      const DropdownMenuItem<int?>(
+      DropdownMenuItem<int?>(
         value: null,
-        child: Text('None'),
+        child: Text(l10n?.labelNone ?? 'None'),
       ),
       for (var i = 0; i < colCount; i++)
         DropdownMenuItem<int?>(
@@ -1123,7 +1142,7 @@ class _CsvImportDialogState extends State<_CsvImportDialog> {
     ];
 
     return AlertDialog(
-      title: const Text('Import Bank / bKash CSV'),
+      title: Text(l10n?.backupImportCsv ?? 'Import Bank / bKash CSV'),
       content: SizedBox(
         width: 460,
         child: SingleChildScrollView(
@@ -1362,7 +1381,7 @@ class _CsvImportDialogState extends State<_CsvImportDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n?.actionCancel ?? 'Cancel'),
         ),
         FilledButton(
           onPressed: validCount == 0

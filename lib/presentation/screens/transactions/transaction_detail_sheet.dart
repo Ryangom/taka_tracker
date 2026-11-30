@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/router.dart';
 import '../../../domain/entities/entities.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../widgets/category_badge.dart';
 import '../../widgets/money_text.dart';
@@ -17,6 +18,7 @@ class TransactionDetailSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -77,7 +79,7 @@ class TransactionDetailSheet extends ConsumerWidget {
                       showQuickAdd(context, editing: txn);
                     },
                     icon: const Icon(Icons.edit_rounded, size: 18),
-                    label: const Text('Edit'),
+                    label: Text(l10n?.actionEdit ?? 'Edit'),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -99,7 +101,7 @@ class TransactionDetailSheet extends ConsumerWidget {
                       );
                     },
                     icon: const Icon(Icons.copy_rounded, size: 18),
-                    label: const Text('Duplicate'),
+                    label: Text(l10n?.actionDuplicate ?? 'Duplicate'),
                   ),
                 ),
               ],
@@ -113,8 +115,10 @@ class TransactionDetailSheet extends ConsumerWidget {
               },
               icon: Icon(Icons.delete_outline_rounded,
                   color: theme.colorScheme.error, size: 18,),
-              label: Text('Delete',
-                  style: TextStyle(color: theme.colorScheme.error),),
+              label: Text(
+                l10n?.actionDelete ?? 'Delete',
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
             ),
           ],
         ),

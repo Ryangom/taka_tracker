@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/theme.dart';
 import '../../../domain/entities/entities.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/category_badge.dart';
@@ -22,15 +23,16 @@ class BudgetScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     return Scaffold(
-      appBar: AppBar(title: const Text('Budget')),
+      appBar: AppBar(title: Text(l10n?.tabBudget ?? 'Budget')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showAppBottomSheet<void>(
           context: context,
           builder: (_) => const BudgetFormSheet(),
         ),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Add'),
+        label: Text(l10n?.actionAdd ?? 'Add'),
       ),
       body: const BudgetTabBody(),
     );
@@ -43,6 +45,7 @@ class BudgetTabBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final month = ref.watch(selectedMonthProvider);
     final watch = ref.watch(budgetWatchProvider);
     final categories = ref.watch(categoryViewsProvider).asData?.value ??
@@ -62,8 +65,9 @@ class BudgetTabBody extends ConsumerWidget {
                 if (items.isEmpty) {
                   return EmptyStateView(
                     icon: Icons.pie_chart_outline,
-                    title: 'No budget lines',
-                    message: 'Add a category budget to start tracking.',
+                    title: l10n?.budgetEmptyTitle ?? 'No budget lines',
+                    message: l10n?.budgetEmptyMessage ??
+                        'Add a category budget to start tracking.',
                     action: FilledButton.icon(
                       onPressed: () async {
                         await ref
@@ -75,16 +79,20 @@ class BudgetTabBody extends ConsumerWidget {
                         );
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
+                            SnackBar(
                               content: Text(
-                                'Loaded standard BDT budget categories',
+                                l10n?.budgetLoadedStandard ??
+                                    'Loaded standard BDT budget categories',
                               ),
                             ),
                           );
                         }
                       },
                       icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-                      label: const Text('Load Standard BDT Categories'),
+                      label: Text(
+                        l10n?.budgetLoadStandard ??
+                            'Load Standard BDT Categories',
+                      ),
                     ),
                   );
                 }
@@ -135,6 +143,7 @@ class _Summary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final remaining = totalBudget - totalSpent;
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -144,7 +153,7 @@ class _Summary extends StatelessWidget {
           children: [
             Expanded(
               child: _Stat(
-                label: 'Budget',
+                label: l10n?.tabBudget ?? 'Budget',
                 paisa: totalBudget,
                 color: AppColors.teal,
               ),
@@ -152,7 +161,7 @@ class _Summary extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: _Stat(
-                label: 'Spent',
+                label: l10n?.budgetSpent ?? 'Spent',
                 paisa: totalSpent,
                 color: AppColors.red,
               ),
@@ -160,7 +169,7 @@ class _Summary extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: _Stat(
-                label: 'Remaining',
+                label: l10n?.budgetRemaining ?? 'Remaining',
                 paisa: remaining,
                 color: AppColors.green,
               ),
@@ -243,6 +252,7 @@ class _BudgetRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final theme = Theme.of(context);
     final iconKey =
         category?.iconKey ?? CategoryIconCatalog.keyForName(item.line.category);
@@ -282,7 +292,7 @@ class _BudgetRow extends ConsumerWidget {
                   StatusBadge.budget(item.status),
                   IconButton(
                     icon: const Icon(Icons.edit_outlined, size: 18),
-                    tooltip: 'Edit budget',
+                    tooltip: l10n?.budgetEditTooltip ?? 'Edit budget',
                     visualDensity: VisualDensity.compact,
                     constraints: const BoxConstraints(
                       minWidth: 34,
@@ -324,7 +334,7 @@ class _BudgetRow extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     child: Text(
-                      'of',
+                      l10n?.labelOf ?? 'of',
                       style: theme.textTheme.labelMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -350,7 +360,9 @@ class _BudgetRow extends ConsumerWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          isOver ? 'Over by ' : 'Left: ',
+                          isOver
+                              ? (l10n?.budgetOverBy ?? 'Over by ')
+                              : (l10n?.budgetLeft ?? 'Left: '),
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: isOver
                                 ? AppColors.red
@@ -378,7 +390,7 @@ class _BudgetRow extends ConsumerWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'Transactions',
+                        l10n?.budgetTransactions ?? 'Transactions',
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: theme.colorScheme.primary,
                           fontWeight: FontWeight.w600,

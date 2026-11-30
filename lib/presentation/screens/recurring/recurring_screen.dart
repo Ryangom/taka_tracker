@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme.dart';
 import '../../../domain/calculators/recurring_calculator.dart';
 import '../../../domain/entities/entities.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_icons.dart';
@@ -20,6 +21,7 @@ class RecurringScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final rules = ref.watch(recurringViewsProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Recurring')),
@@ -29,17 +31,18 @@ class RecurringScreen extends ConsumerWidget {
           builder: (_) => const RecurringFormSheet(),
         ),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Add'),
+        label: Text(l10n?.actionAdd ?? 'Add'),
       ),
       body: ResponsiveCenter(
         maxWidth: 960,
         child: rules.when(
           data: (items) {
             if (items.isEmpty) {
-              return const EmptyStateView(
+              return EmptyStateView(
                 icon: Icons.autorenew_rounded,
-                title: 'No recurring rules',
-                message: 'Add a bill or salary to automate tracking.',
+                title: l10n?.recurringEmptyTitle ?? 'No recurring rules',
+                message: l10n?.recurringEmptyMessage ??
+                    'Add a bill or salary to automate tracking.',
               );
             }
             final today = DateTime.now().toUtc();
@@ -52,7 +55,7 @@ class RecurringScreen extends ConsumerWidget {
               padding: const EdgeInsets.only(bottom: 88),
               children: [
                 if (due.isNotEmpty) ...[
-                  const SectionHeader(title: 'Due now'),
+                  SectionHeader(title: l10n?.recurringDueNow ?? 'Due now'),
                   ResponsiveGrid(
                     phoneColumns: 1,
                     tabletColumns: 2,
@@ -64,7 +67,7 @@ class RecurringScreen extends ConsumerWidget {
                   ),
                 ],
                 if (upcoming.isNotEmpty) ...[
-                  const SectionHeader(title: 'Upcoming'),
+                  SectionHeader(title: l10n?.recurringUpcoming ?? 'Upcoming'),
                   ResponsiveGrid(
                     phoneColumns: 1,
                     tabletColumns: 2,
@@ -115,6 +118,7 @@ class _RuleRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final color = rule.isIncome ? AppColors.green : AppColors.red;
     return Card(
       margin: EdgeInsets.zero,
@@ -184,7 +188,7 @@ class _RuleRow extends ConsumerWidget {
                     if (due)
                       FilledButton(
                         onPressed: () => _log(context, ref),
-                        child: const Text('Log'),
+                        child: Text(l10n?.actionLog ?? 'Log'),
                       )
                     else
                       TextButton(
@@ -194,7 +198,7 @@ class _RuleRow extends ConsumerWidget {
                               .recurringDao
                               .markPosted(rule.id);
                         },
-                        child: const Text('Skip'),
+                        child: Text(l10n?.actionSkip ?? 'Skip'),
                       ),
                   ],
                 ),

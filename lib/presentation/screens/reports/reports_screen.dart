@@ -108,6 +108,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final month = ref.watch(selectedMonthProvider);
     final txnsAsync = ref.watch(txnViewsProvider);
     final accountsAsync = ref.watch(accountViewsProvider);
@@ -219,14 +220,14 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                 savingsRatePerMille: savingsRatePerMille,
               ),
               _ReportChartCard(
-                title: 'Cash Flow Trend',
+                title: l10n?.reportsCashFlowTrend ?? 'Cash Flow Trend',
                 subtitle: 'Last $_monthsRange months',
                 icon: Icons.bar_chart_rounded,
                 accent: AppColors.teal,
                 child: CashFlowBarChart(points: trendPoints),
               ),
               _ReportChartCard(
-                title: 'Expense Breakdown',
+                title: l10n?.reportsExpenseBreakdown ?? 'Expense Breakdown',
                 subtitle: monthLabel(month),
                 icon: Icons.donut_large_rounded,
                 accent: AppColors.amber,
@@ -237,7 +238,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                 ),
               ),
               _ReportChartCard(
-                title: 'Net Worth Trend',
+                title: l10n?.reportsNetWorthTrend ?? 'Net Worth Trend',
                 subtitle: 'Last $_monthsRange months',
                 icon: Icons.show_chart_rounded,
                 accent: AppColors.green,
@@ -249,7 +250,6 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       );
     }
 
-    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n?.reportsTitle ?? 'Reports'),
@@ -262,7 +262,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.picture_as_pdf_outlined),
-            tooltip: 'Export Monthly PDF',
+            tooltip: l10n?.reportsExportPdf ?? 'Export Monthly PDF',
             onPressed: _exportingPdf ? null : _exportMonthlyPdf,
           ),
         ],
@@ -283,7 +283,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Trend range',
+                      l10n?.reportsTrendRange ?? 'Trend range',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.labelLarge?.copyWith(
@@ -342,6 +342,7 @@ class _MonthlyStatementCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final rateText = '${(savingsRatePerMille / 10).toStringAsFixed(1)}%';
 
     return Card(
@@ -361,7 +362,7 @@ class _MonthlyStatementCard extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Monthly Statement',
+                    l10n?.reportsMonthlyStatement ?? 'Monthly Statement',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleMedium?.copyWith(
@@ -383,14 +384,14 @@ class _MonthlyStatementCard extends StatelessWidget {
             _StatementMoneyRow(
               icon: Icons.south_west_rounded,
               iconColor: AppColors.income,
-              label: 'Income',
+              label: l10n?.typeIncome ?? 'Income',
               paisa: income,
               valueColor: AppColors.income,
             ),
             _StatementMoneyRow(
               icon: Icons.north_east_rounded,
               iconColor: AppColors.expense,
-              label: 'Expenses',
+              label: l10n?.homeExpenses ?? 'Expenses',
               paisa: expenses,
               valueColor: AppColors.expense,
             ),
@@ -423,7 +424,7 @@ class _MonthlyStatementCard extends StatelessWidget {
             _StatementMoneyRow(
               icon: Icons.event_repeat_rounded,
               iconColor: AppColors.debt,
-              label: 'Debt Paid',
+              label: l10n?.reportsDebtPaid ?? 'Debt Paid',
               paisa: debtPaid,
               valueColor: AppColors.debt,
             ),
@@ -432,7 +433,7 @@ class _MonthlyStatementCard extends StatelessWidget {
               icon: Icons.account_balance_wallet_outlined,
               iconColor:
                   netCashFlow >= 0 ? AppColors.income : AppColors.expense,
-              label: 'Net Cash Flow',
+              label: l10n?.reportsNetCashFlow ?? 'Net Cash Flow',
               paisa: netCashFlow,
               showSign: true,
               colorizeBySign: true,
@@ -441,7 +442,7 @@ class _MonthlyStatementCard extends StatelessWidget {
             _StatementMoneyRow(
               icon: Icons.savings_outlined,
               iconColor: AppColors.savings,
-              label: 'Saved Net',
+              label: l10n?.reportsSavedNet ?? 'Saved Net',
               paisa: savedNet,
               valueColor: AppColors.savings,
             ),
@@ -449,7 +450,7 @@ class _MonthlyStatementCard extends StatelessWidget {
               icon: Icons.bolt_rounded,
               iconColor:
                   leftAfterSavings >= 0 ? AppColors.income : AppColors.expense,
-              label: 'Left After Savings',
+              label: l10n?.reportsLeftAfterSavings ?? 'Left After Savings',
               paisa: leftAfterSavings,
               showSign: true,
               colorizeBySign: true,
@@ -466,7 +467,7 @@ class _MonthlyStatementCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Savings Rate',
+                    l10n?.reportsSavingsRate ?? 'Savings Rate',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(

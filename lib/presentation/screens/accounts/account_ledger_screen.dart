@@ -9,6 +9,7 @@ import '../../../domain/calculators/account_calculator.dart';
 import '../../../domain/calculators/amount_parser.dart';
 import '../../../domain/calculators/money_format.dart';
 import '../../../domain/entities/entities.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_icons.dart';
@@ -27,6 +28,7 @@ class AccountLedgerScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final accountsAsync = ref.watch(allAccountViewsProvider);
     final accounts = accountsAsync.asData?.value ?? const <AccountView>[];
     AccountView? account;
@@ -37,7 +39,7 @@ class AccountLedgerScreen extends ConsumerWidget {
     // Loading: show a proper scaffold instead of flashing "not found".
     if (account == null && !accountsAsync.hasValue && accountsAsync.isLoading) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Account')),
+        appBar: AppBar(title: Text(l10n?.txnAccountFilter ?? 'Account')),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
@@ -45,7 +47,7 @@ class AccountLedgerScreen extends ConsumerWidget {
     final acc = account;
     if (acc == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Account')),
+        appBar: AppBar(title: Text(l10n?.txnAccountFilter ?? 'Account')),
         body: const EmptyStateView(
           icon: Icons.account_balance_wallet_outlined,
           title: 'Account not found',
@@ -72,11 +74,11 @@ class AccountLedgerScreen extends ConsumerWidget {
             TextButton.icon(
               onPressed: () => _restore(context, ref, acc),
               icon: const Icon(Icons.unarchive_outlined, size: 18),
-              label: const Text('Restore'),
+              label: Text(l10n?.accountsRestore ?? 'Restore'),
             ),
           IconButton(
             icon: const Icon(Icons.edit_outlined),
-            tooltip: 'Edit account',
+            tooltip: l10n?.accountEditTooltip ?? 'Edit account',
             onPressed: () async {
               final result = await showAppBottomSheet<Object?>(
                 context: context,
@@ -126,9 +128,10 @@ class AccountLedgerScreen extends ConsumerWidget {
                                   runSpacing: 4,
                                   crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
-                                    const Text(
-                                      'Current Balance',
-                                      style: TextStyle(fontSize: 12),
+                                    Text(
+                                      l10n?.accountCurrentBalance ??
+                                          'Current Balance',
+                                      style: const TextStyle(fontSize: 12),
                                     ),
                                     if (acc.isArchived)
                                       Container(
@@ -143,7 +146,7 @@ class AccountLedgerScreen extends ConsumerWidget {
                                               BorderRadius.circular(999),
                                         ),
                                         child: Text(
-                                          'Archived',
+                                          l10n?.accountArchived ?? 'Archived',
                                           style: theme.textTheme.labelSmall
                                               ?.copyWith(
                                             color: theme
@@ -175,7 +178,7 @@ class AccountLedgerScreen extends ConsumerWidget {
                         FilledButton.tonalIcon(
                           onPressed: () => _restore(context, ref, acc),
                           icon: const Icon(Icons.unarchive_outlined, size: 18),
-                          label: const Text('Restore'),
+                          label: Text(l10n?.accountsRestore ?? 'Restore'),
                         )
                       else
                         OutlinedButton.icon(
@@ -189,7 +192,7 @@ class AccountLedgerScreen extends ConsumerWidget {
                                     cardOwed,
                                   ),
                           icon: const Icon(Icons.tune_rounded, size: 18),
-                          label: const Text('Reconcile'),
+                          label: Text(l10n?.accountReconcile ?? 'Reconcile'),
                         ),
                     ],
                   ),
@@ -198,10 +201,11 @@ class AccountLedgerScreen extends ConsumerWidget {
             ),
             SectionHeader(title: 'History (${txns.length})'),
             if (txns.isEmpty)
-              const EmptyStateView(
+              EmptyStateView(
                 icon: Icons.receipt_long_outlined,
-                title: 'No transactions',
-                message: 'This account has no activity yet.',
+                title: l10n?.txnNoTransactions ?? 'No transactions',
+                message: l10n?.accountNoActivity ??
+                    'This account has no activity yet.',
               )
             else
               for (final t in txns)
@@ -340,6 +344,7 @@ class _ReconcileDialogState extends State<_ReconcileDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final isCard = widget.isCard;
     final hintAmount = isCard ? widget.cardOwed : widget.currentBalance;
     return AlertDialog(
@@ -368,11 +373,11 @@ class _ReconcileDialogState extends State<_ReconcileDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n?.actionCancel ?? 'Cancel'),
         ),
         FilledButton(
           onPressed: _submit,
-          child: const Text('Save'),
+          child: Text(l10n?.quickAddSave ?? 'Save'),
         ),
       ],
     );

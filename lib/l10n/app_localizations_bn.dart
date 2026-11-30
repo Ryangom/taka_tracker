@@ -409,4 +409,665 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get servicesTransactionsSubtitle => 'সব লেনদেন খুঁজুন ও ফিল্টার করুন';
+
+  @override
+  String get actionAdd => 'যোগ করুন';
+
+  @override
+  String get actionEdit => 'সম্পাদনা';
+
+  @override
+  String get actionDelete => 'মুছুন';
+
+  @override
+  String get actionDuplicate => 'অনুলিপি';
+
+  @override
+  String get actionCancel => 'বাতিল';
+
+  @override
+  String get actionClear => 'মুছে ফেলুন';
+
+  @override
+  String get actionSearch => 'খুঁজুন';
+
+  @override
+  String get actionRetry => 'পুনরায় চেষ্টা';
+
+  @override
+  String get actionUndo => 'পূর্বাবস্থায় ফিরুন';
+
+  @override
+  String get actionBack => 'পেছনে';
+
+  @override
+  String get actionNext => 'পরবর্তী';
+
+  @override
+  String get actionClose => 'বন্ধ';
+
+  @override
+  String get actionConfirm => 'নিশ্চিত করুন';
+
+  @override
+  String get labelAll => 'সব';
+
+  @override
+  String get labelAllStatus => 'সব অবস্থা';
+
+  @override
+  String get labelToday => 'আজ';
+
+  @override
+  String get labelYesterday => 'গতকাল';
+
+  @override
+  String get labelOf => 'এর মধ্যে';
+
+  @override
+  String get labelIn => 'আয়';
+
+  @override
+  String get labelOut => 'ব্যয়';
+
+  @override
+  String get labelNone => 'কোনোটিই নয়';
+
+  @override
+  String get labelSyncNow => 'এখনই সিঙ্ক করুন';
+
+  @override
+  String get labelSyncing => 'সিঙ্ক হচ্ছে…';
+
+  @override
+  String get labelSyncFailed => 'সিঙ্ক ব্যর্থ হয়েছে';
+
+  @override
+  String get labelSignedOut => 'সাইন আউট করা হয়েছে';
+
+  @override
+  String get labelNotSignedIn => 'সাইন ইন করা নেই';
+
+  @override
+  String get homeShowBalances => 'ব্যালেন্স দেখান';
+
+  @override
+  String get homeHideBalances => 'ব্যালেন্স লুকান';
+
+  @override
+  String get homeSyncTooltip => 'সুপাবেসের সাথে সিঙ্ক করুন';
+
+  @override
+  String get homePayEmi => 'ইএমআই পরিশোধ';
+
+  @override
+  String get homeExpenses => 'খরচ';
+
+  @override
+  String get homeDebtPaid => 'ঋণ পরিশোধ';
+
+  @override
+  String get homeNetCashFlow => 'নিট নগদ প্রবাহ:';
+
+  @override
+  String homeSavedPct(int pct) {
+    return 'সঞ্চয় $pct%';
+  }
+
+  @override
+  String get homeBudgetWatchSubtitle =>
+      'বাজেট সতর্কতা — ৮০% বা তার বেশি ব্যবহৃত';
+
+  @override
+  String get txnSearchHint => 'বিবরণ, ক্যাটাগরি বা নোট খুঁজুন…';
+
+  @override
+  String get txnNoTransactions => 'কোনো লেনদেন নেই';
+
+  @override
+  String get txnNoTransactionsHint =>
+      'নতুন যোগ করতে + চাপুন, অথবা ফিল্টার পরিবর্তন করুন।';
+
+  @override
+  String get txnAccountFilter => 'অ্যাকাউন্ট';
+
+  @override
+  String get txnCategoryFilter => 'ক্যাটাগরি';
+
+  @override
+  String get txnAllAccounts => 'সব অ্যাকাউন্ট';
+
+  @override
+  String get txnAllCategories => 'সব ক্যাটাগরি';
+
+  @override
+  String get txnSavingsPlus => 'সঞ্চয় +';
+
+  @override
+  String get txnSavingsMinus => 'সঞ্চয় -';
+
+  @override
+  String get txnDeleted => 'লেনদেন মুছে ফেলা হয়েছে';
+
+  @override
+  String get quickAddFromAccount => 'উৎস অ্যাকাউন্ট';
+
+  @override
+  String get quickAddToAccount => 'গন্তব্য অ্যাকাউন্ট';
+
+  @override
+  String get quickAddAmount => 'পরিমাণ';
+
+  @override
+  String get quickAddCategory => 'ক্যাটাগরি';
+
+  @override
+  String get quickAddLoan => 'ঋণ';
+
+  @override
+  String get quickAddSavingsGoal => 'সঞ্চয় লক্ষ্য';
+
+  @override
+  String get quickAddDescriptionOptional => 'বিবরণ (ঐচ্ছিক)';
+
+  @override
+  String get quickAddDescriptionHint => 'দুপুরের খাবার, রিকশা, বেতন…';
+
+  @override
+  String get quickAddNotes => 'নোট';
+
+  @override
+  String get quickAddAmountError => 'শূন্যের চেয়ে বড় পরিমাণ লিখুন।';
+
+  @override
+  String get quickAddSavedSyncing => 'সংরক্ষিত হয়েছে এবং সিঙ্ক হচ্ছে';
+
+  @override
+  String get planAddLoan => 'ঋণ যোগ করুন';
+
+  @override
+  String get planAddGoal => 'সঞ্চয় লক্ষ্য যোগ করুন';
+
+  @override
+  String get planAddBudgetLine => 'বাজেট যোগ করুন';
+
+  @override
+  String get loansTitle => 'ঋণ ও ইএমআই';
+
+  @override
+  String get loansEmptyTitle => 'কোনো ঋণ নেই';
+
+  @override
+  String get loansEmptyMessage =>
+      'ইএমআই ও পরিশোধের হিসাব রাখতে একটি ঋণ যোগ করুন।';
+
+  @override
+  String loansPaidProgress(int paid, int total) {
+    return 'পরিশোধিত $paid/$total';
+  }
+
+  @override
+  String get savingsTitle => 'সঞ্চয় লক্ষ্য';
+
+  @override
+  String get savingsEmptyTitle => 'কোনো লক্ষ্য নেই';
+
+  @override
+  String get savingsEmptyMessage =>
+      'হিসাব শুরু করতে একটি সঞ্চয় লক্ষ্য যোগ করুন।';
+
+  @override
+  String get savingsGoalReached => 'লক্ষ্য অর্জিত 🎉';
+
+  @override
+  String get budgetEmptyTitle => 'কোনো বাজেট নেই';
+
+  @override
+  String get budgetEmptyMessage =>
+      'হিসাব শুরু করতে একটি ক্যাটাগরি বাজেট যোগ করুন।';
+
+  @override
+  String get budgetLoadStandard => 'স্ট্যান্ডার্ড বিডিটি ক্যাটাগরি লোড করুন';
+
+  @override
+  String get budgetLoadedStandard =>
+      'স্ট্যান্ডার্ড বিডিটি বাজেট ক্যাটাগরি লোড হয়েছে';
+
+  @override
+  String get budgetSpent => 'খরচ হয়েছে';
+
+  @override
+  String get budgetRemaining => 'বাকি আছে';
+
+  @override
+  String get budgetOverBy => 'অতিরিক্ত ';
+
+  @override
+  String get budgetLeft => 'বাকি: ';
+
+  @override
+  String get budgetTransactions => 'লেনদেন';
+
+  @override
+  String get budgetEditTooltip => 'বাজেট সম্পাদনা';
+
+  @override
+  String get iouSearchHint => 'ব্যক্তি বা নোট খুঁজুন…';
+
+  @override
+  String get iouCloseSearch => 'খোঁজ বন্ধ করুন';
+
+  @override
+  String get iouNoMatchTitle => 'কোনো মিল পাওয়া যায়নি';
+
+  @override
+  String get iouNoMatchMessage =>
+      'পাবো / দিবো বা অবস্থার ফিল্টার পরিবর্তন করে দেখুন।';
+
+  @override
+  String get iouResetFilters => 'ফিল্টার রিসেট';
+
+  @override
+  String get iouSummaryTitle => 'পাবো / দিবো সারসংক্ষেপ';
+
+  @override
+  String get iouOwedToMe => 'আমার পাওনা';
+
+  @override
+  String get iouIOwe => 'আমার দেনা';
+
+  @override
+  String get iouNetFormula => 'নিট (পাবো − দিবো)';
+
+  @override
+  String get iouPaboShort => 'পাবো';
+
+  @override
+  String get iouDiboShort => 'দিবো';
+
+  @override
+  String get iouMarkAsPaidTitle => 'পরিশোধিত হিসেবে চিহ্নিত করুন';
+
+  @override
+  String get iouConfirmPaid => 'পরিশোধ নিশ্চিত করুন';
+
+  @override
+  String get appLockTitle => 'টাকা ট্র্যাকার আনলক করুন';
+
+  @override
+  String get appLockPrompt => 'আপনার ৪-সংখ্যার পিন লিখুন';
+
+  @override
+  String get appLockWrongPin => 'ভুল পিন। আবার চেষ্টা করুন।';
+
+  @override
+  String get appLockBiometricTooltip => 'বায়োমেট্রিক দিয়ে আনলক করুন';
+
+  @override
+  String get appLockDeleteDigit => 'সংখ্যা মুছুন';
+
+  @override
+  String get settingsThemeMode => 'থিম মোড';
+
+  @override
+  String get settingsThemeSystem => 'সিস্টেম';
+
+  @override
+  String get settingsThemeLight => 'হালকা';
+
+  @override
+  String get settingsThemeDark => 'গাঢ়';
+
+  @override
+  String get settingsDisplayLanguage => 'প্রদর্শনের ভাষা';
+
+  @override
+  String get settingsNumberGrouping => 'সংখ্যা বিন্যাস';
+
+  @override
+  String get settingsGroupingSouthAsian => 'দক্ষিণ-এশীয়';
+
+  @override
+  String get settingsGroupingWestern => 'পশ্চিমা';
+
+  @override
+  String get settingsPreview => 'প্রিভিউ';
+
+  @override
+  String get settingsDefaultPrivacyMode => 'ডিফল্ট গোপনীয়তা মোড';
+
+  @override
+  String get settingsDefaultPrivacySubtitle =>
+      'টাকার অঙ্ক ৳ •••••• হিসেবে লুকান';
+
+  @override
+  String get settingsAppLockTitle => 'অ্যাপ লক (বায়োমেট্রিক / পিন)';
+
+  @override
+  String get settingsAppLockSubtitle =>
+      'অ্যাপ খুলতে ৪-সংখ্যার পিন বা বায়োমেট্রিক প্রয়োজন হবে';
+
+  @override
+  String get settingsTrackingReminders => 'ট্র্যাকিং ও রিমাইন্ডার';
+
+  @override
+  String get settingsTrackingStartDate => 'হিসাব শুরুর তারিখ';
+
+  @override
+  String get settingsEmiLeadDays => 'ইএমআই রিমাইন্ডারের আগের দিন';
+
+  @override
+  String get settingsSameDay => 'একই দিন (০ দিন)';
+
+  @override
+  String get settingsUpcomingReminders => 'আসন্ন নির্ধারিত রিমাইন্ডার';
+
+  @override
+  String get settingsNoReminders =>
+      'কোনো আসন্ন ইএমআই, কার্ড, বিল বা পাবো/দিবো রিমাইন্ডার নেই';
+
+  @override
+  String get settingsEnableNotifications => 'নোটিফিকেশন চালু করুন';
+
+  @override
+  String get settingsSendTestReminder => 'টেস্ট রিমাইন্ডার পাঠান';
+
+  @override
+  String get settingsSetFullName => 'পুরো নাম নির্ধারণ করুন';
+
+  @override
+  String get settingsEditFullName => 'পুরো নাম সম্পাদনা করুন';
+
+  @override
+  String get settingsFullName => 'পুরো নাম';
+
+  @override
+  String get settingsClearCacheTitle =>
+      'লোকাল ক্যাশ মুছুন ও পুনরায় সিঙ্ক করুন';
+
+  @override
+  String get settingsClearCacheSubtitle =>
+      'লোকাল ডেটা রিসেট করে সুপাবেস থেকে নতুন কপি আনুন';
+
+  @override
+  String get settingsClearAndResync => 'মুছুন ও সিঙ্ক করুন';
+
+  @override
+  String get settingsAddBank => 'ব্যাংক যোগ করুন';
+
+  @override
+  String get moreAccountsSubtitle => 'ওয়ালেট, ব্যাংক ও কার্ড';
+
+  @override
+  String get moreLoansSubtitle => 'ইএমআই ও পরিশোধের সূচি';
+
+  @override
+  String get moreSavingsSubtitle => 'লক্ষ্য ও অগ্রগতি';
+
+  @override
+  String get moreBudgetSubtitle => 'মাসিক সীমা বনাম খরচ';
+
+  @override
+  String get moreRecurringSubtitle => 'বিল ও বেতনের নিয়ম';
+
+  @override
+  String get moreCategoriesSubtitle => 'কাস্টম আইকন ও ট্যাগ';
+
+  @override
+  String get moreReportsSubtitle => 'চার্ট ও বিবরণী';
+
+  @override
+  String get moreSyncStatusSubtitle => 'ক্লাউড অবস্থা ও ইতিহাস';
+
+  @override
+  String get moreSyncNowSubtitle => 'সর্বশেষ পরিবর্তন সিঙ্ক করুন';
+
+  @override
+  String get moreBackupSubtitle => 'এক্সেল (.xlsx), CSV ও পিডিএফ';
+
+  @override
+  String get moreAssumptionsSubtitle => 'ইএমআই ও হিসাবের নিয়ম';
+
+  @override
+  String get moreSettingsSubtitle => 'থিম, ভাষা, লক ও রিমাইন্ডার';
+
+  @override
+  String get moreChangePasswordSubtitle => 'পাসওয়ার্ড ও ডিভাইস সেশন';
+
+  @override
+  String get moreSignOutTitle => 'সাইন আউট করবেন?';
+
+  @override
+  String get moreSignOutMessage =>
+      'এই ডিভাইসের লোকাল ক্যাশ মুছে ফেলা হবে। আপনার সিঙ্ক করা ডেটা সুপাবেস অ্যাকাউন্টে নিরাপদ থাকবে।';
+
+  @override
+  String get moreFooter => 'টাকা ট্র্যাকার • ব্যক্তিগত অর্থব্যবস্থাপনা (BDT)';
+
+  @override
+  String get syncHistory => 'সিঙ্ক ইতিহাস';
+
+  @override
+  String get syncAutoSync => 'অটো-সিঙ্ক';
+
+  @override
+  String get syncAutoSyncSubtitle =>
+      'অনলাইনে ফিরলে স্বয়ংক্রিয়ভাবে লোকাল পরিবর্তন সিঙ্ক করুন';
+
+  @override
+  String get syncStatusUpToDate => 'সিঙ্ক সম্পন্ন ও হালনাগাদ';
+
+  @override
+  String get syncStatusReady => 'সিঙ্কের জন্য প্রস্তুত';
+
+  @override
+  String get syncStatusFailed => 'সর্বশেষ সিঙ্ক ব্যর্থ হয়েছে';
+
+  @override
+  String get syncStatusConflicts => 'দ্বন্দ্বসহ সিঙ্ক সম্পন্ন';
+
+  @override
+  String get syncNoHistoryTitle => 'এখনো কোনো সিঙ্ক ইতিহাস নেই';
+
+  @override
+  String get syncNoHistoryMessage =>
+      'প্রথম ক্লাউড সিঙ্ক চালাতে এখনই সিঙ্ক করুন চাপুন।';
+
+  @override
+  String get backupExcelTitle => 'এক্সেল ওয়ার্কবুক ব্যাকআপ (.xlsx)';
+
+  @override
+  String get backupExcelSubtitle =>
+      'নিখুঁত পয়সার হিসাবসহ ৯-শিটের পোর্টেবল ব্যাকআপ';
+
+  @override
+  String get backupExportShare => '.xlsx এক্সপোর্ট ও শেয়ার';
+
+  @override
+  String get backupSaveLocal => 'লোকাল ব্যাকআপ সংরক্ষণ';
+
+  @override
+  String get backupPickCsv => 'CSV ফাইল নির্বাচন করুন';
+
+  @override
+  String get backupRestoreTitle => '.xlsx ব্যাকআপ থেকে পুনরুদ্ধার / মার্জ';
+
+  @override
+  String get backupRestoreSubtitle =>
+      'সারির সংখ্যা দেখে নিরাপদে নতুন রেকর্ড মার্জ করুন';
+
+  @override
+  String get backupPdfTitle => 'মাসিক আর্থিক বিবরণী (PDF)';
+
+  @override
+  String get backupPreviewPrintPdf => 'পিডিএফ প্রিভিউ / প্রিন্ট';
+
+  @override
+  String get backupSharePdf => 'পিডিএফ শেয়ার করুন';
+
+  @override
+  String get accountsTotalAssets => 'মোট সম্পদ';
+
+  @override
+  String get accountsCardOwed => 'কার্ড বকেয়া';
+
+  @override
+  String get accountsExcludedNetWorth => 'নিট সম্পদ থেকে বাদ দেওয়া হয়েছে';
+
+  @override
+  String get accountsPayBill => 'বিল পরিশোধ';
+
+  @override
+  String get accountsEmptyTitle => 'এখনো কোনো অ্যাকাউন্ট নেই';
+
+  @override
+  String get accountsEmptyMessage =>
+      'টাকার হিসাব রাখতে একটি অ্যাকাউন্ট যোগ করুন।';
+
+  @override
+  String get accountsAddAccount => 'অ্যাকাউন্ট যোগ করুন';
+
+  @override
+  String get accountCurrentBalance => 'বর্তমান ব্যালেন্স';
+
+  @override
+  String get accountArchived => 'আর্কাইভ করা';
+
+  @override
+  String get accountReconcile => 'সমন্বয় করুন';
+
+  @override
+  String get accountNoActivity => 'এই অ্যাকাউন্টে এখনো কোনো লেনদেন নেই।';
+
+  @override
+  String get accountEditTooltip => 'অ্যাকাউন্ট সম্পাদনা';
+
+  @override
+  String get categoriesEmptyTitle => 'কোনো ক্যাটাগরি নেই';
+
+  @override
+  String get categoriesEmptyMessage => 'লেনদেন সাজাতে একটি ক্যাটাগরি যোগ করুন।';
+
+  @override
+  String get categoriesSystem => 'সিস্টেম';
+
+  @override
+  String get categoriesCustom => 'কাস্টম';
+
+  @override
+  String get categoriesBoth => 'উভয়';
+
+  @override
+  String get recurringEmptyTitle => 'কোনো নিয়মিত নিয়ম নেই';
+
+  @override
+  String get recurringEmptyMessage =>
+      'স্বয়ংক্রিয় হিসাবের জন্য বিল বা বেতন যোগ করুন।';
+
+  @override
+  String get recurringDueNow => 'এখন প্রদেয়';
+
+  @override
+  String get recurringUpcoming => 'আসন্ন';
+
+  @override
+  String get reportsExportPdf => 'মাসিক পিডিএফ এক্সপোর্ট';
+
+  @override
+  String get reportsTrendRange => 'সময়সীমা';
+
+  @override
+  String get reportsDebtPaid => 'ঋণ পরিশোধ';
+
+  @override
+  String get reportsNetCashFlow => 'নিট নগদ প্রবাহ';
+
+  @override
+  String get reportsSavedNet => 'নিট সঞ্চয়';
+
+  @override
+  String get reportsLeftAfterSavings => 'সঞ্চয়ের পর অবশিষ্ট';
+
+  @override
+  String get reportsSavingsRate => 'সঞ্চয়ের হার';
+
+  @override
+  String get authTagline =>
+      'আপনার সুপাবেস অ্যাকাউন্টে সিঙ্ক হওয়া অফলাইন-ফার্স্ট বিডিটি হিসাবরক্ষক';
+
+  @override
+  String get authCreateAccount => 'অ্যাকাউন্ট তৈরি করুন';
+
+  @override
+  String get authEmail => 'ইমেইল';
+
+  @override
+  String get authPassword => 'পাসওয়ার্ড';
+
+  @override
+  String get authConfirmPassword => 'পাসওয়ার্ড নিশ্চিত করুন';
+
+  @override
+  String get authResetPassword => 'পাসওয়ার্ড রিসেট';
+
+  @override
+  String get authSendResetLink => 'রিসেট লিংক পাঠান';
+
+  @override
+  String get changePasswordAccountSecurity => 'অ্যাকাউন্ট নিরাপত্তা';
+
+  @override
+  String get changePasswordCurrent => 'বর্তমান পাসওয়ার্ড';
+
+  @override
+  String get changePasswordNew => 'নতুন পাসওয়ার্ড';
+
+  @override
+  String get changePasswordConfirm => 'নতুন পাসওয়ার্ড নিশ্চিত করুন';
+
+  @override
+  String get changePasswordSignOutOthers => 'অন্য ডিভাইস থেকে সাইন আউট';
+
+  @override
+  String get changePasswordSignOutOthersSubtitle =>
+      'আপনার অন্য ফোনগুলোর সক্রিয় সেশন বাতিল করুন';
+
+  @override
+  String get changePasswordUpdate => 'পাসওয়ার্ড হালনাগাদ করুন';
+
+  @override
+  String get onboardingSkip => 'সেটআপ এড়িয়ে যান';
+
+  @override
+  String get onboardingPreferences => 'পছন্দসমূহ';
+
+  @override
+  String get onboardingBudgets => 'বাজেট';
+
+  @override
+  String get onboardingFinish => 'শেষ করুন ও ড্যাশবোর্ডে যান';
+
+  @override
+  String get onboardingWelcome => 'টাকা ট্র্যাকারে স্বাগতম';
+
+  @override
+  String get onboardingLivePreview => 'লাইভ প্রিভিউ';
+
+  @override
+  String get onboardingSetupAccounts => 'আপনার অ্যাকাউন্ট সেটআপ করুন (BDT)';
+
+  @override
+  String get onboardingBudgetStarter => 'মাসিক বাজেট শুরু করুন';
+
+  @override
+  String get assumptionsHeading => 'টাকা ট্র্যাকার যেভাবে আপনার হিসাব করে';
+
+  @override
+  String get assumptionsEditLoans => 'ঋণ সম্পাদনা';
+
+  @override
+  String get assumptionsEditAccounts => 'অ্যাকাউন্ট সম্পাদনা';
+
+  @override
+  String get assumptionsChangeStartDate => 'শুরুর তারিখ পরিবর্তন';
 }

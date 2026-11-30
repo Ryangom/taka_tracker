@@ -5,6 +5,7 @@ import '../../../app/router.dart';
 import '../../../app/theme.dart';
 import '../../../domain/calculators/account_calculator.dart';
 import '../../../domain/entities/entities.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_icons.dart';
@@ -22,15 +23,16 @@ class LoansScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     return Scaffold(
-      appBar: AppBar(title: const Text('Loans & EMIs')),
+      appBar: AppBar(title: Text(l10n?.loansTitle ?? 'Loans & EMIs')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showAppBottomSheet<void>(
           context: context,
           builder: (_) => const LoanFormSheet(),
         ),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Add'),
+        label: Text(l10n?.actionAdd ?? 'Add'),
       ),
       body: const LoansTabBody(),
     );
@@ -43,15 +45,17 @@ class LoansTabBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final loans = ref.watch(upcomingLoansProvider);
     return ResponsiveCenter(
       maxWidth: 960,
       child: loans.when(
         data: (items) => items.isEmpty
-            ? const EmptyStateView(
+            ? EmptyStateView(
                 icon: Icons.credit_card_off_outlined,
-                title: 'No loans',
-                message: 'Add a loan to track EMIs and payoff.',
+                title: l10n?.loansEmptyTitle ?? 'No loans',
+                message: l10n?.loansEmptyMessage ??
+                    'Add a loan to track EMIs and payoff.',
               )
             : ListView(
                 children: [
@@ -99,6 +103,7 @@ class _LoanCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final theme = Theme.of(context);
     final total = progress.paid + progress.left;
     final paidFraction = total == 0 ? 0.0 : progress.paid / total;
@@ -151,7 +156,8 @@ class _LoanCard extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Paid ${progress.paid}/$total',
+                    l10n?.loansPaidProgress(progress.paid, total) ??
+                        'Paid ${progress.paid}/$total',
                     style: theme.textTheme.labelMedium,
                   ),
                   MoneyText(
@@ -167,7 +173,7 @@ class _LoanCard extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       nextDue == null
-                          ? 'Cleared 🎉'
+                          ? '${l10n?.statusCleared ?? 'Cleared'} 🎉'
                           : 'Next: ${nextDue.toLocal().year}-${nextDue.toLocal().month.toString().padLeft(2, '0')}-${nextDue.toLocal().day.toString().padLeft(2, '0')}'
                               '  •  Debt-free: ${progress.finalDue.toLocal().year}-${progress.finalDue.toLocal().month.toString().padLeft(2, '0')}',
                       style: theme.textTheme.bodySmall,
@@ -177,7 +183,7 @@ class _LoanCard extends ConsumerWidget {
                     const SizedBox(width: 8),
                     FilledButton(
                       onPressed: () => _markPaid(context, ref),
-                      child: const Text('Mark Paid'),
+                      child: Text(l10n?.iouMarkPaid ?? 'Mark Paid'),
                     ),
                   ],
                 ],

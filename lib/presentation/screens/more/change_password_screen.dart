@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../app/theme.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
 
 /// In-app Change Password screen with current-password verification,
@@ -97,6 +98,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     String? email;
     try {
       email = ref.watch(currentUserProvider)?.email;
@@ -107,7 +109,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     final strength = _evaluateStrength(_newCtrl.text);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Change Password')),
+      appBar: AppBar(
+        title: Text(l10n?.moreChangePassword ?? 'Change Password'),
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
@@ -128,7 +132,10 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                             color: theme.colorScheme.onPrimaryContainer,
                           ),
                         ),
-                        title: const Text('Account Security'),
+                        title: Text(
+                          l10n?.changePasswordAccountSecurity ??
+                              'Account Security',
+                        ),
                         subtitle: Text(email),
                       ),
                     ),
@@ -176,7 +183,8 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                               obscureText: _obscureCurrent,
                               textInputAction: TextInputAction.next,
                               decoration: InputDecoration(
-                                labelText: 'Current Password',
+                                labelText: l10n?.changePasswordCurrent ??
+                                    'Current Password',
                                 prefixIcon: const Icon(Icons.lock_outline),
                                 suffixIcon: IconButton(
                                   icon: Icon(
@@ -203,7 +211,8 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                               textInputAction: TextInputAction.next,
                               onChanged: (_) => setState(() {}),
                               decoration: InputDecoration(
-                                labelText: 'New Password',
+                                labelText:
+                                    l10n?.changePasswordNew ?? 'New Password',
                                 prefixIcon: const Icon(Icons.vpn_key_outlined),
                                 suffixIcon: IconButton(
                                   icon: Icon(
@@ -237,7 +246,8 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                               textInputAction: TextInputAction.done,
                               onFieldSubmitted: (_) => _submit(),
                               decoration: InputDecoration(
-                                labelText: 'Confirm New Password',
+                                labelText: l10n?.changePasswordConfirm ??
+                                    'Confirm New Password',
                                 prefixIcon:
                                     const Icon(Icons.verified_user_outlined),
                                 suffixIcon: IconButton(
@@ -261,9 +271,13 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                             const SizedBox(height: 12),
                             SwitchListTile(
                               contentPadding: EdgeInsets.zero,
-                              title: const Text('Sign out other devices'),
-                              subtitle: const Text(
-                                'Revoke active sessions on your other phones',
+                              title: Text(
+                                l10n?.changePasswordSignOutOthers ??
+                                    'Sign out other devices',
+                              ),
+                              subtitle: Text(
+                                l10n?.changePasswordSignOutOthersSubtitle ??
+                                    'Revoke active sessions on your other phones',
                               ),
                               value: _signOutOtherDevices,
                               onChanged: _submitting
@@ -287,7 +301,10 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                                         strokeWidth: 2,
                                       ),
                                     )
-                                  : const Text('Update Password'),
+                                  : Text(
+                                      l10n?.changePasswordUpdate ??
+                                          'Update Password',
+                                    ),
                             ),
                           ],
                         ),

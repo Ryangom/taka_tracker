@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../../app/theme.dart';
 import '../../../domain/calculators/iou_calculator.dart';
 import '../../../domain/entities/entities.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_icons.dart';
@@ -52,25 +53,28 @@ class _IousScreenState extends State<IousScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     return Scaffold(
       appBar: AppBar(
         title: _searching
             ? TextField(
                 controller: _searchController,
                 autofocus: true,
-                decoration: const InputDecoration(
-                  hintText: 'Search person or notes…',
+                decoration: InputDecoration(
+                  hintText: l10n?.iouSearchHint ?? 'Search person or notes…',
                   border: InputBorder.none,
                   filled: false,
                   contentPadding: EdgeInsets.zero,
                 ),
                 onChanged: (value) => setState(() => _searchQuery = value),
               )
-            : const Text('Pabo / Dibo'),
+            : Text(l10n?.paboDiboTitle ?? 'Pabo / Dibo'),
         actions: [
           IconButton(
             onPressed: _toggleSearch,
-            tooltip: _searching ? 'Close search' : 'Search',
+            tooltip: _searching
+                ? (l10n?.iouCloseSearch ?? 'Close search')
+                : (l10n?.actionSearch ?? 'Search'),
             icon: Icon(
               _searching ? Icons.close_rounded : Icons.search_rounded,
             ),
@@ -83,7 +87,7 @@ class _IousScreenState extends State<IousScreen> {
           builder: (_) => const IouFormSheet(),
         ),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Add'),
+        label: Text(l10n?.actionAdd ?? 'Add'),
       ),
       body: IousTabBody(searchQuery: _searchQuery),
     );
@@ -146,6 +150,7 @@ class _IousTabBodyState extends ConsumerState<IousTabBody> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final iousAsync = ref.watch(iouViewsProvider);
     final summaryAsync = ref.watch(iouSummaryProvider);
 
@@ -183,8 +188,8 @@ class _IousTabBodyState extends ConsumerState<IousTabBody> {
                   ),
                   child: EmptyStateView(
                     icon: Icons.handshake_outlined,
-                    title: 'No Pabo / Dibo entries yet',
-                    message:
+                    title: l10n?.iouEmptyTitle ?? 'No Pabo / Dibo entries yet',
+                    message: l10n?.iouEmptyMessage ??
                         'Track money you gave (Pabo) or borrowed (Dibo) with dates and paid status.',
                     action: FilledButton.icon(
                       onPressed: () => showAppBottomSheet<void>(
@@ -192,7 +197,7 @@ class _IousTabBodyState extends ConsumerState<IousTabBody> {
                         builder: (_) => const IouFormSheet(),
                       ),
                       icon: const Icon(Icons.add_rounded),
-                      label: const Text('Add Pabo / Dibo'),
+                      label: Text(l10n?.iouAddEntry ?? 'Add Pabo / Dibo'),
                     ),
                   ),
                 ),
@@ -223,14 +228,16 @@ class _IousTabBodyState extends ConsumerState<IousTabBody> {
                   ),
                   child: EmptyStateView(
                     icon: Icons.filter_list_off_rounded,
-                    title: 'No matching entries',
-                    message:
+                    title: l10n?.iouNoMatchTitle ?? 'No matching entries',
+                    message: l10n?.iouNoMatchMessage ??
                         'Try switching your Pabo / Dibo or status filter.',
                     action: _hasActiveFilters
                         ? OutlinedButton.icon(
                             onPressed: _resetFilters,
                             icon: const Icon(Icons.refresh_rounded, size: 18),
-                            label: const Text('Reset Filters'),
+                            label: Text(
+                              l10n?.iouResetFilters ?? 'Reset Filters',
+                            ),
                           )
                         : null,
                   ),
@@ -261,6 +268,7 @@ class _SummaryHeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
@@ -284,7 +292,7 @@ class _SummaryHeaderCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Pabo / Dibo Summary',
+                    l10n?.iouSummaryTitle ?? 'Pabo / Dibo Summary',
                     style: theme.textTheme.titleSmall?.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.w700,
@@ -320,8 +328,8 @@ class _SummaryHeaderCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: _SummaryStatBox(
-                        title: 'Total Pabo',
-                        subtitle: 'Owed to Me',
+                        title: l10n?.totalPabo ?? 'Total Pabo',
+                        subtitle: l10n?.iouOwedToMe ?? 'Owed to Me',
                         paisa: summary.totalPabo,
                         color: AppColors.green,
                       ),
@@ -329,8 +337,8 @@ class _SummaryHeaderCard extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: _SummaryStatBox(
-                        title: 'Total Dibo',
-                        subtitle: 'I Owe',
+                        title: l10n?.totalDibo ?? 'Total Dibo',
+                        subtitle: l10n?.iouIOwe ?? 'I Owe',
                         paisa: summary.totalDibo,
                         color: AppColors.red,
                       ),
@@ -347,7 +355,7 @@ class _SummaryHeaderCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        'Net (Pabo − Dibo)',
+                        l10n?.iouNetFormula ?? 'Net (Pabo − Dibo)',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                           fontWeight: FontWeight.w600,
@@ -452,6 +460,7 @@ class _FilterStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
       child: Column(
@@ -462,19 +471,19 @@ class _FilterStrip extends StatelessWidget {
             child: Row(
               children: [
                 ChoiceChip(
-                  label: const Text('All'),
+                  label: Text(l10n?.labelAll ?? 'All'),
                   selected: directionFilter == _DirectionFilter.all,
                   onSelected: (_) => onDirectionChanged(_DirectionFilter.all),
                 ),
                 const SizedBox(width: 8),
                 ChoiceChip(
-                  label: const Text('Pabo (Owed to Me)'),
+                  label: Text(l10n?.paboLabel ?? 'Pabo (Owed to Me)'),
                   selected: directionFilter == _DirectionFilter.pabo,
                   onSelected: (_) => onDirectionChanged(_DirectionFilter.pabo),
                 ),
                 const SizedBox(width: 8),
                 ChoiceChip(
-                  label: const Text('Dibo (I Owe)'),
+                  label: Text(l10n?.diboLabel ?? 'Dibo (I Owe)'),
                   selected: directionFilter == _DirectionFilter.dibo,
                   onSelected: (_) => onDirectionChanged(_DirectionFilter.dibo),
                 ),
@@ -487,19 +496,19 @@ class _FilterStrip extends StatelessWidget {
             child: Row(
               children: [
                 ChoiceChip(
-                  label: const Text('All Status'),
+                  label: Text(l10n?.labelAllStatus ?? 'All Status'),
                   selected: statusFilter == _StatusFilter.all,
                   onSelected: (_) => onStatusChanged(_StatusFilter.all),
                 ),
                 const SizedBox(width: 8),
                 ChoiceChip(
-                  label: const Text('Unpaid'),
+                  label: Text(l10n?.iouUnpaid ?? 'Unpaid'),
                   selected: statusFilter == _StatusFilter.unpaid,
                   onSelected: (_) => onStatusChanged(_StatusFilter.unpaid),
                 ),
                 const SizedBox(width: 8),
                 ChoiceChip(
-                  label: const Text('Paid'),
+                  label: Text(l10n?.iouPaid ?? 'Paid'),
                   selected: statusFilter == _StatusFilter.paid,
                   onSelected: (_) => onStatusChanged(_StatusFilter.paid),
                 ),
@@ -568,10 +577,13 @@ class _IouCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final theme = Theme.of(context);
     final isPabo = iou.isPabo;
     final accent = isPabo ? AppColors.green : AppColors.red;
-    final givenLabel = isPabo ? 'Given' : 'Taken';
+    final givenLabel = isPabo
+        ? (l10n?.iouGivenOn ?? 'Given')
+        : (l10n?.iouTakenOn ?? 'Taken');
     final givenText = _formatDate(iou.givenDate);
     final dueText = iou.dueDate == null ? null : _formatDate(iou.dueDate!);
     final paidText = _formatDate(iou.paidDate ?? iou.givenDate);
@@ -620,18 +632,20 @@ class _IouCard extends ConsumerWidget {
                           runSpacing: 4,
                           children: [
                             _PillBadge(
-                              label: isPabo ? 'Pabo' : 'Dibo',
+                              label: isPabo
+                                  ? (l10n?.iouPaboShort ?? 'Pabo')
+                                  : (l10n?.iouDiboShort ?? 'Dibo'),
                               color: accent,
                             ),
                             if (iou.isPaid)
-                              const _PillBadge(
-                                label: 'Paid',
+                              _PillBadge(
+                                label: l10n?.iouPaid ?? 'Paid',
                                 color: AppColors.green,
                                 icon: Icons.check_circle_outline_rounded,
                               )
                             else if (overdue)
-                              const _PillBadge(
-                                label: 'Overdue',
+                              _PillBadge(
+                                label: l10n?.statusOverdue ?? 'Overdue',
                                 color: AppColors.red,
                                 icon: Icons.error_outline_rounded,
                               ),
@@ -728,7 +742,7 @@ class _IouCard extends ConsumerWidget {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        'Paid on $paidText',
+                        '${l10n?.iouPaidOn ?? 'Paid on'} $paidText',
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: AppColors.green,
                           fontWeight: FontWeight.w700,
@@ -737,7 +751,7 @@ class _IouCard extends ConsumerWidget {
                     ),
                     TextButton(
                       onPressed: () => _markUnpaid(context, ref),
-                      child: const Text('Mark Unpaid'),
+                      child: Text(l10n?.iouMarkUnpaid ?? 'Mark Unpaid'),
                     ),
                   ],
                 )
@@ -747,7 +761,7 @@ class _IouCard extends ConsumerWidget {
                   child: FilledButton.tonalIcon(
                     onPressed: () => _confirmMarkPaid(context, ref),
                     icon: const Icon(Icons.check_rounded, size: 18),
-                    label: const Text('Mark Paid'),
+                    label: Text(l10n?.iouMarkPaid ?? 'Mark Paid'),
                   ),
                 ),
             ],
@@ -840,15 +854,19 @@ class _MarkPaidDialogState extends State<_MarkPaidDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final theme = Theme.of(context);
+    final dirLabel = widget.iou.isPabo
+        ? (l10n?.iouPaboShort ?? 'Pabo')
+        : (l10n?.iouDiboShort ?? 'Dibo');
     return AlertDialog(
-      title: const Text('Mark as Paid'),
+      title: Text(l10n?.iouMarkAsPaidTitle ?? 'Mark as Paid'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            '${widget.iou.personName} (${widget.iou.isPabo ? 'Pabo' : 'Dibo'})',
+            '${widget.iou.personName} ($dirLabel)',
             style: theme.textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w700,
             ),
@@ -874,11 +892,11 @@ class _MarkPaidDialogState extends State<_MarkPaidDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n?.actionCancel ?? 'Cancel'),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(_paidDate),
-          child: const Text('Confirm Paid'),
+          child: Text(l10n?.iouConfirmPaid ?? 'Confirm Paid'),
         ),
       ],
     );

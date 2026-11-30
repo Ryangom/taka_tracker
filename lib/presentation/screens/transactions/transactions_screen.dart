@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../../app/router.dart';
 import '../../../app/theme.dart';
@@ -79,9 +80,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 child: TextField(
                   controller: _search,
                   autofocus: true,
-                  decoration: const InputDecoration(
-                    hintText: 'Search description, category, notes…',
-                    prefixIcon: Icon(Icons.search_rounded),
+                  decoration: InputDecoration(
+                    hintText: l10n?.txnSearchHint ??
+                        'Search description, category, notes…',
+                    prefixIcon: const Icon(Icons.search_rounded),
                   ),
                   onChanged: (v) =>
                       ref.read(transactionFilterProvider.notifier).set(
@@ -104,11 +106,13 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   }
 
   Widget _buildList(BuildContext context, List<TxnView> list) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     if (list.isEmpty) {
-      return const EmptyStateView(
+      return EmptyStateView(
         icon: Icons.receipt_long_outlined,
-        title: 'No transactions',
-        message: 'Tap + to add one, or adjust your filters.',
+        title: l10n?.txnNoTransactions ?? 'No transactions',
+        message: l10n?.txnNoTransactionsHint ??
+            'Tap + to add one, or adjust your filters.',
       );
     }
     final grouped = _groupByDay(list);
@@ -143,11 +147,14 @@ class _FilterChips extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final notifier = ref.read(transactionFilterProvider.notifier);
     final accountsAsync = ref.watch(accountViewsProvider);
     final categoriesAsync = ref.watch(categoryViewsProvider);
     final accounts = accountsAsync.asData?.value ?? const <AccountView>[];
     final categories = categoriesAsync.asData?.value ?? const <CategoryView>[];
+    final accountLabel = l10n?.txnAccountFilter ?? 'Account';
+    final categoryLabel = l10n?.txnCategoryFilter ?? 'Category';
     final children = <Widget>[
       for (final t in TransactionType.values)
         Padding(
@@ -161,7 +168,7 @@ class _FilterChips extends ConsumerWidget {
                   : AppIcons.colorForTransactionType(t),
             ),
             showCheckmark: false,
-            label: Text(_typeLabel(t)),
+            label: Text(_typeLabel(t, l10n)),
             selected: filter.types.contains(t),
             onSelected: (sel) {
               final next = Set<TransactionType>.from(filter.types);
@@ -178,8 +185,8 @@ class _FilterChips extends ConsumerWidget {
             showCheckmark: false,
             label: Text(
               filter.accountName != null
-                  ? 'Account: ${filter.accountName!}'
-                  : 'Account',
+                  ? '$accountLabel: ${filter.accountName!}'
+                  : accountLabel,
             ),
             selected: filter.accountName != null,
             onSelected: (_) => _showAccountPicker(
@@ -198,8 +205,8 @@ class _FilterChips extends ConsumerWidget {
             showCheckmark: false,
             label: Text(
               filter.category != null
-                  ? 'Category: ${filter.category!}'
-                  : 'Category',
+                  ? '$categoryLabel: ${filter.category!}'
+                  : categoryLabel,
             ),
             selected: filter.category != null,
             onSelected: (_) => _showCategoryPicker(
@@ -215,7 +222,7 @@ class _FilterChips extends ConsumerWidget {
           padding: const EdgeInsets.only(right: 8),
           child: ActionChip(
             avatar: const Icon(Icons.clear_all_rounded, size: 16),
-            label: const Text('Clear'),
+            label: Text(l10n?.actionClear ?? 'Clear'),
             onPressed: () => notifier.set(const TransactionFilter()),
           ),
         ),
@@ -230,20 +237,20 @@ class _FilterChips extends ConsumerWidget {
     );
   }
 
-  static String _typeLabel(TransactionType t) {
+  static String _typeLabel(TransactionType t, AppLocalizations? l10n) {
     switch (t) {
       case TransactionType.income:
-        return 'Income';
+        return l10n?.typeIncome ?? 'Income';
       case TransactionType.expense:
-        return 'Expense';
+        return l10n?.typeExpense ?? 'Expense';
       case TransactionType.transfer:
-        return 'Transfer';
+        return l10n?.typeTransfer ?? 'Transfer';
       case TransactionType.debtPayment:
-        return 'EMI';
+        return l10n?.typeEmi ?? 'EMI';
       case TransactionType.savingsDeposit:
-        return 'Savings +';
+        return l10n?.txnSavingsPlus ?? 'Savings +';
       case TransactionType.savingsWithdrawal:
-        return 'Savings -';
+        return l10n?.txnSavingsMinus ?? 'Savings -';
     }
   }
 
@@ -256,42 +263,46 @@ class _FilterChips extends ConsumerWidget {
     unawaited(
       showModalBottomSheet<void>(
         context: context,
-        builder: (ctx) => SafeArea(
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ListTile(
-                  leading: const Icon(
-                    Icons.account_balance_wallet_outlined,
-                    size: 20,
-                  ),
-                  title: const Text('All accounts'),
-                  selected: filter.accountName == null,
-                  onTap: () {
-                    notifier.set(filter.copyWith(clearAccount: true));
-                    Navigator.pop(ctx);
-                  },
-                ),
-                const Divider(height: 1),
-                for (final a in accounts)
+        builder: (ctx) {
+          final l10n =
+              Localizations.of<AppLocalizations>(ctx, AppLocalizations);
+          return SafeArea(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   ListTile(
-                    leading: Icon(
-                      AppIcons.forAccountType(a.type),
-                      color: AppIcons.colorForAccountType(a.type),
+                    leading: const Icon(
+                      Icons.account_balance_wallet_outlined,
                       size: 20,
                     ),
-                    title: Text(a.name),
-                    selected: filter.accountName == a.name,
+                    title: Text(l10n?.txnAllAccounts ?? 'All accounts'),
+                    selected: filter.accountName == null,
                     onTap: () {
-                      notifier.set(filter.copyWith(accountName: a.name));
+                      notifier.set(filter.copyWith(clearAccount: true));
                       Navigator.pop(ctx);
                     },
                   ),
-              ],
+                  const Divider(height: 1),
+                  for (final a in accounts)
+                    ListTile(
+                      leading: Icon(
+                        AppIcons.forAccountType(a.type),
+                        color: AppIcons.colorForAccountType(a.type),
+                        size: 20,
+                      ),
+                      title: Text(a.name),
+                      selected: filter.accountName == a.name,
+                      onTap: () {
+                        notifier.set(filter.copyWith(accountName: a.name));
+                        Navigator.pop(ctx);
+                      },
+                    ),
+                ],
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -305,39 +316,43 @@ class _FilterChips extends ConsumerWidget {
     unawaited(
       showModalBottomSheet<void>(
         context: context,
-        builder: (ctx) => SafeArea(
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.category_outlined, size: 20),
-                  title: const Text('All categories'),
-                  selected: filter.category == null,
-                  onTap: () {
-                    notifier.set(filter.copyWith(clearCategory: true));
-                    Navigator.pop(ctx);
-                  },
-                ),
-                const Divider(height: 1),
-                for (final c in categories)
+        builder: (ctx) {
+          final l10n =
+              Localizations.of<AppLocalizations>(ctx, AppLocalizations);
+          return SafeArea(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   ListTile(
-                    leading: CategoryBadge(
-                      iconKey: c.iconKey,
-                      colorValue: c.colorValue,
-                      size: 28,
-                    ),
-                    title: Text(c.name),
-                    selected: filter.category == c.name,
+                    leading: const Icon(Icons.category_outlined, size: 20),
+                    title: Text(l10n?.txnAllCategories ?? 'All categories'),
+                    selected: filter.category == null,
                     onTap: () {
-                      notifier.set(filter.copyWith(category: c.name));
+                      notifier.set(filter.copyWith(clearCategory: true));
                       Navigator.pop(ctx);
                     },
                   ),
-              ],
+                  const Divider(height: 1),
+                  for (final c in categories)
+                    ListTile(
+                      leading: CategoryBadge(
+                        iconKey: c.iconKey,
+                        colorValue: c.colorValue,
+                        size: 28,
+                      ),
+                      title: Text(c.name),
+                      selected: filter.category == c.name,
+                      onTap: () {
+                        notifier.set(filter.copyWith(category: c.name));
+                        Navigator.pop(ctx);
+                      },
+                    ),
+                ],
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -349,6 +364,7 @@ class _SummaryStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final income = txns
         .where((t) => t.type == TransactionType.income)
         .fold<int>(0, (s, t) => s + t.amount);
@@ -365,7 +381,7 @@ class _SummaryStrip extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: _Item(
-                  label: 'In',
+                  label: l10n?.labelIn ?? 'In',
                   paisa: income,
                   color: AppColors.income,
                 ),
@@ -376,7 +392,7 @@ class _SummaryStrip extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: _Item(
-                  label: 'Out',
+                  label: l10n?.labelOut ?? 'Out',
                   paisa: expense,
                   color: AppColors.expense,
                 ),
@@ -387,7 +403,7 @@ class _SummaryStrip extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: _Item(
-                  label: 'Net',
+                  label: l10n?.iouNet ?? 'Net',
                   paisa: income - expense,
                   color: AppColors.teal,
                 ),
@@ -433,12 +449,20 @@ class _DayHeader extends StatelessWidget {
   final DateTime date;
   final List<TxnView> txns;
 
-  String _label() {
+  String _label(BuildContext context, AppLocalizations? l10n) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final yesterday = today.subtract(const Duration(days: 1));
-    if (date == today) return 'Today';
-    if (date == yesterday) return 'Yesterday';
+    if (date == today) return l10n?.labelToday ?? 'Today';
+    if (date == yesterday) return l10n?.labelYesterday ?? 'Yesterday';
+    final localeCode = Localizations.maybeLocaleOf(context)?.languageCode;
+    if (localeCode != null) {
+      try {
+        return DateFormat('d MMM yyyy', localeCode).format(date);
+      } catch (_) {
+        // Fall through to default English format if locale data is not loaded.
+      }
+    }
     const months = [
       'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
@@ -448,6 +472,7 @@ class _DayHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final net = txns.fold<int>(0, (s, t) {
       switch (t.type) {
         case TransactionType.income:
@@ -467,8 +492,11 @@ class _DayHeader extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: Row(
         children: [
-          Text(_label(),
-              style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),),
+          Text(
+            _label(context, l10n),
+            style: theme.textTheme.labelLarge
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
           const Spacer(),
           MoneyText(
             paisa: net,
@@ -509,11 +537,13 @@ class _TxnRow extends ConsumerWidget {
         if (direction == DismissDirection.endToStart) {
           await db.transactionsDao.softDelete(txn.id);
           if (context.mounted) {
+            final l10n =
+                Localizations.of<AppLocalizations>(context, AppLocalizations);
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: const Text('Transaction deleted'),
+                content: Text(l10n?.txnDeleted ?? 'Transaction deleted'),
                 action: SnackBarAction(
-                  label: 'Undo',
+                  label: l10n?.actionUndo ?? 'Undo',
                   onPressed: () => unawaited(
                     db.transactionsDao.upsert(
                       id: txn.id,

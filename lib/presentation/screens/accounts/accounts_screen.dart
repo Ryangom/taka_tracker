@@ -53,15 +53,16 @@ class AccountsScreen extends ConsumerWidget {
       }
     }
 
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     return Scaffold(
-      appBar: AppBar(title: const Text('Accounts')),
+      appBar: AppBar(title: Text(l10n?.moreAccounts ?? 'Accounts')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showAppBottomSheet<void>(
           context: context,
           builder: (_) => const AccountFormSheet(),
         ),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Add'),
+        label: Text(l10n?.actionAdd ?? 'Add'),
       ),
       body: balances.when(
         data: (items) => _build(context, ref, items, archivedBalances),
@@ -82,6 +83,7 @@ class AccountsScreen extends ConsumerWidget {
     List<AccountBalance> items,
     List<AccountBalance> archivedBalances,
   ) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final assets = items
         .where((i) => !i.account.type.isCreditCard)
         .fold<int>(0, (s, i) => s + i.balance);
@@ -119,7 +121,7 @@ class AccountsScreen extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: _HeaderStat(
-                      label: 'Total Assets',
+                      label: l10n?.accountsTotalAssets ?? 'Total Assets',
                       paisa: assets,
                       color: AppColors.green,
                     ),
@@ -127,7 +129,7 @@ class AccountsScreen extends ConsumerWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: _HeaderStat(
-                      label: 'Card Owed',
+                      label: l10n?.accountsCardOwed ?? 'Card Owed',
                       paisa: owed,
                       color: AppColors.red,
                     ),
@@ -141,15 +143,16 @@ class AccountsScreen extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 24),
               child: EmptyStateView(
                 icon: Icons.account_balance_wallet_outlined,
-                title: 'No accounts yet',
-                message: 'Add an account to start tracking money.',
+                title: l10n?.accountsEmptyTitle ?? 'No accounts yet',
+                message: l10n?.accountsEmptyMessage ??
+                    'Add an account to start tracking money.',
                 action: FilledButton.icon(
                   onPressed: () => showAppBottomSheet<void>(
                     context: context,
                     builder: (_) => const AccountFormSheet(),
                   ),
                   icon: const Icon(Icons.add_rounded),
-                  label: const Text('Add Account'),
+                  label: Text(l10n?.accountsAddAccount ?? 'Add Account'),
                 ),
               ),
             ),
@@ -303,7 +306,8 @@ class _AccountCard extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
-                                  'Excluded from Net Worth',
+                                  l10n?.accountsExcludedNetWorth ??
+                                      'Excluded from Net Worth',
                                   style: theme.textTheme.labelSmall?.copyWith(
                                     color: theme.colorScheme.onSurfaceVariant,
                                     fontWeight: FontWeight.w600,
@@ -419,7 +423,7 @@ class _AccountCard extends StatelessWidget {
                       ),
                     ),
                     icon: const Icon(Icons.payments_outlined, size: 18),
-                    label: const Text('Pay Bill'),
+                    label: Text(l10n?.accountsPayBill ?? 'Pay Bill'),
                   ),
                 ),
               ],
@@ -455,6 +459,7 @@ class _ArchivedAccountsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: ExpansionTile(
@@ -465,7 +470,7 @@ class _ArchivedAccountsSection extends ConsumerWidget {
           color: theme.colorScheme.onSurfaceVariant,
         ),
         title: Text(
-          'Archived Accounts (${items.length})',
+          '${l10n?.accountsArchivedSection ?? 'Archived Accounts'} (${items.length})',
           style: theme.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w700,
           ),
@@ -521,7 +526,7 @@ class _ArchivedAccountsSection extends ConsumerWidget {
               ),
               trailing: OutlinedButton(
                 onPressed: () => _restore(context, ref, item.account),
-                child: const Text('Restore'),
+                child: Text(l10n?.accountsRestore ?? 'Restore'),
               ),
             ),
           ],

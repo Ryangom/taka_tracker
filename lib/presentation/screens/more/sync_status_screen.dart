@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../app/theme.dart';
 import '../../../data/database/database.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../widgets/responsive_layout.dart';
 import '../../widgets/state_views.dart';
@@ -18,6 +19,7 @@ class SyncStatusScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final syncState = ref.watch(syncControllerProvider);
     final pendingAsync = ref.watch(pendingOutboxCountProvider);
     final logsAsync = ref.watch(syncLogsProvider);
@@ -35,6 +37,7 @@ class SyncStatusScreen extends ConsumerWidget {
     final statusInfo = _resolveStatus(
       syncState: syncState,
       latestLog: logs.isNotEmpty ? logs.first : null,
+      l10n: l10n,
     );
 
     Future<void> triggerSync() async {
@@ -64,7 +67,7 @@ class SyncStatusScreen extends ConsumerWidget {
         : '$pendingCount ${pendingCount == 1 ? 'change' : 'changes'} waiting to sync';
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Sync Status & Log')),
+      appBar: AppBar(title: Text(l10n?.moreSyncStatus ?? 'Sync Status & Log')),
       body: ResponsiveCenter(
         maxWidth: 840,
         child: ListView(
@@ -189,7 +192,9 @@ class SyncStatusScreen extends ConsumerWidget {
                             )
                           : const Icon(Icons.sync_rounded, size: 18),
                       label: Text(
-                        syncState.isSyncing ? 'Syncing…' : 'Sync Now',
+                        syncState.isSyncing
+                            ? (l10n?.labelSyncing ?? 'Syncing…')
+                            : (l10n?.labelSyncNow ?? 'Sync Now'),
                       ),
                     ),
                   ],
@@ -202,15 +207,16 @@ class SyncStatusScreen extends ConsumerWidget {
                   Icons.autorenew_rounded,
                   color: theme.colorScheme.primary,
                 ),
-                title: const Text('Auto-sync'),
-                subtitle: const Text(
-                  'Automatically sync local changes when back online',
+                title: Text(l10n?.syncAutoSync ?? 'Auto-sync'),
+                subtitle: Text(
+                  l10n?.syncAutoSyncSubtitle ??
+                      'Automatically sync local changes when back online',
                 ),
                 value: autoSyncEnabled,
                 onChanged: toggleAutoSync,
               ),
             ),
-            const SectionHeader(title: 'Sync History'),
+            SectionHeader(title: l10n?.syncHistory ?? 'Sync History'),
             logsAsync.when(
               loading: () => const Column(
                 children: [
@@ -223,10 +229,11 @@ class SyncStatusScreen extends ConsumerWidget {
               ),
               data: (entries) {
                 if (entries.isEmpty) {
-                  return const EmptyStateView(
+                  return EmptyStateView(
                     icon: Icons.cloud_done_outlined,
-                    title: 'No sync history yet',
-                    message: 'Tap Sync Now to run your first cloud sync.',
+                    title: l10n?.syncNoHistoryTitle ?? 'No sync history yet',
+                    message: l10n?.syncNoHistoryMessage ??
+                        'Tap Sync Now to run your first cloud sync.',
                   );
                 }
                 return Column(
@@ -245,6 +252,7 @@ class SyncStatusScreen extends ConsumerWidget {
   _SyncStatusDisplay _resolveStatus({
     required SyncUiState syncState,
     required SyncLog? latestLog,
+    AppLocalizations? l10n,
   }) {
     if (syncState.isSyncing) {
       return const _SyncStatusDisplay(
@@ -256,21 +264,21 @@ class SyncStatusScreen extends ConsumerWidget {
     final lastResult = syncState.lastResult;
     if (lastResult != null) {
       if (!lastResult.ok) {
-        return const _SyncStatusDisplay(
-          title: 'Last sync failed',
+        return _SyncStatusDisplay(
+          title: l10n?.syncStatusFailed ?? 'Last sync failed',
           icon: Icons.cloud_off_rounded,
           color: AppColors.red,
         );
       }
       if (lastResult.conflicts > 0) {
-        return const _SyncStatusDisplay(
-          title: 'Synced with conflicts',
+        return _SyncStatusDisplay(
+          title: l10n?.syncStatusConflicts ?? 'Synced with conflicts',
           icon: Icons.warning_amber_rounded,
           color: AppColors.amber,
         );
       }
-      return const _SyncStatusDisplay(
-        title: 'Synced & up to date',
+      return _SyncStatusDisplay(
+        title: l10n?.syncStatusUpToDate ?? 'Synced & up to date',
         icon: Icons.cloud_done_rounded,
         color: AppColors.green,
       );
@@ -278,27 +286,27 @@ class SyncStatusScreen extends ConsumerWidget {
     if (latestLog != null) {
       switch (latestLog.result) {
         case 'ok':
-          return const _SyncStatusDisplay(
-            title: 'Synced & up to date',
+          return _SyncStatusDisplay(
+            title: l10n?.syncStatusUpToDate ?? 'Synced & up to date',
             icon: Icons.cloud_done_rounded,
             color: AppColors.green,
           );
         case 'conflict':
-          return const _SyncStatusDisplay(
-            title: 'Synced with conflicts',
+          return _SyncStatusDisplay(
+            title: l10n?.syncStatusConflicts ?? 'Synced with conflicts',
             icon: Icons.warning_amber_rounded,
             color: AppColors.amber,
           );
         default:
-          return const _SyncStatusDisplay(
-            title: 'Last sync failed',
+          return _SyncStatusDisplay(
+            title: l10n?.syncStatusFailed ?? 'Last sync failed',
             icon: Icons.cloud_off_rounded,
             color: AppColors.red,
           );
       }
     }
-    return const _SyncStatusDisplay(
-      title: 'Ready to sync',
+    return _SyncStatusDisplay(
+      title: l10n?.syncStatusReady ?? 'Ready to sync',
       icon: Icons.cloud_outlined,
       color: AppColors.teal,
     );

@@ -77,8 +77,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Future<void> _handleSync() async {
     final res = await ref.read(syncControllerProvider.notifier).syncNow();
     if (!mounted) return;
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(res.message ?? (res.ok ? 'Synced' : 'Sync failed'))),
+      SnackBar(
+        content: Text(
+          res.message ??
+              (res.ok
+                  ? (l10n?.statusSynced ?? 'Synced')
+                  : (l10n?.labelSyncFailed ?? 'Sync failed')),
+        ),
+      ),
     );
   }
 
@@ -104,7 +112,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             icon: Icon(privacy
                 ? Icons.visibility_off_outlined
                 : Icons.visibility_outlined,),
-            tooltip: privacy ? 'Show balances' : 'Hide balances',
+            tooltip: privacy
+                ? (l10n?.homeShowBalances ?? 'Show balances')
+                : (l10n?.homeHideBalances ?? 'Hide balances'),
             onPressed: () =>
                 ref.read(privacyModeNotifierProvider.notifier).toggle(),
           ),
@@ -122,7 +132,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           else
             IconButton(
               icon: const Icon(Icons.sync_rounded),
-              tooltip: 'Sync with Supabase',
+              tooltip: l10n?.homeSyncTooltip ?? 'Sync with Supabase',
               onPressed: _handleSync,
             ),
         ],
@@ -386,9 +396,9 @@ class _HeroCard extends StatelessWidget {
                 children: [
                   const Icon(Icons.bolt_rounded, color: Colors.white, size: 16),
                   const SizedBox(width: 6),
-                  const Text(
-                    'Safe to spend',
-                    style: TextStyle(color: Colors.white70, fontSize: 12),
+                  Text(
+                    l10n?.dashboardSafeToSpend ?? 'Safe to spend',
+                    style: const TextStyle(color: Colors.white70, fontSize: 12),
                   ),
                   const SizedBox(width: 6),
                   Flexible(
@@ -418,14 +428,14 @@ class _HeroCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: _SubStat(
-                    label: 'Assets',
+                    label: l10n?.dashboardAssets ?? 'Assets',
                     paisa: data.cashAndBank + data.totalSavings,
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: _SubStat(
-                    label: 'Liabilities',
+                    label: l10n?.dashboardLiabilities ?? 'Liabilities',
                     paisa: data.cardOwed + data.emiOutstanding,
                   ),
                 ),
@@ -477,26 +487,32 @@ class _KpiGrid extends ConsumerWidget {
     final snapshot = ref.watch(dashboardSnapshotProvider);
     final data = snapshot.asData?.value;
     if (data == null) return const SizedBox.shrink();
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final items = [
       (
-        'Cash & Bank',
+        l10n?.dashboardCashAndBank ?? 'Cash & Bank',
         data.cashAndBank,
         AppColors.green,
         Icons.account_balance_wallet_outlined,
       ),
       (
-        'Credit Card Owed',
+        l10n?.dashboardCardOwed ?? 'Credit Card Owed',
         data.cardOwed,
         AppColors.red,
         Icons.credit_card_rounded,
       ),
       (
-        'EMI Outstanding',
+        l10n?.dashboardEmiOutstanding ?? 'EMI Outstanding',
         data.emiOutstanding,
         AppColors.amber,
         Icons.event_repeat_rounded,
       ),
-      ('Savings', data.totalSavings, AppColors.teal, Icons.savings_outlined),
+      (
+        l10n?.dashboardSavings ?? 'Savings',
+        data.totalSavings,
+        AppColors.teal,
+        Icons.savings_outlined,
+      ),
     ];
     return ResponsiveGrid(
       phoneColumns: 2,
@@ -571,11 +587,32 @@ class _QuickActionsRow extends ConsumerWidget {
       return account?.name;
     }
 
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final actions = [
-      ('Expense', Icons.north_east_rounded, AppColors.red, 'expense'),
-      ('Income', Icons.south_west_rounded, AppColors.green, 'income'),
-      ('Transfer', Icons.swap_horiz_rounded, AppColors.teal, 'transfer'),
-      ('Pay EMI', Icons.event_repeat_rounded, AppColors.amber, 'debtPayment'),
+      (
+        l10n?.typeExpense ?? 'Expense',
+        Icons.north_east_rounded,
+        AppColors.red,
+        'expense',
+      ),
+      (
+        l10n?.typeIncome ?? 'Income',
+        Icons.south_west_rounded,
+        AppColors.green,
+        'income',
+      ),
+      (
+        l10n?.typeTransfer ?? 'Transfer',
+        Icons.swap_horiz_rounded,
+        AppColors.teal,
+        'transfer',
+      ),
+      (
+        l10n?.homePayEmi ?? 'Pay EMI',
+        Icons.event_repeat_rounded,
+        AppColors.amber,
+        'debtPayment',
+      ),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
@@ -653,7 +690,9 @@ class _CashFlowCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final rate = summary.savingsRatePerMille;
+    final savedPct = (rate / 10).round();
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -661,7 +700,7 @@ class _CashFlowCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'This Month',
+              l10n?.dashboardThisMonth ?? 'This Month',
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
@@ -671,7 +710,7 @@ class _CashFlowCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: _FlowItem(
-                    label: 'Income',
+                    label: l10n?.typeIncome ?? 'Income',
                     paisa: summary.income,
                     color: AppColors.green,
                   ),
@@ -679,7 +718,7 @@ class _CashFlowCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: _FlowItem(
-                    label: 'Expenses',
+                    label: l10n?.homeExpenses ?? 'Expenses',
                     paisa: summary.expenses,
                     color: AppColors.red,
                   ),
@@ -687,7 +726,7 @@ class _CashFlowCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: _FlowItem(
-                    label: 'Debt Paid',
+                    label: l10n?.homeDebtPaid ?? 'Debt Paid',
                     paisa: summary.debtPaid,
                     color: AppColors.amber,
                   ),
@@ -704,7 +743,7 @@ class _CashFlowCard extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('Net cash flow:'),
+                    Text(l10n?.homeNetCashFlow ?? 'Net cash flow:'),
                     const SizedBox(width: 6),
                     MoneyText(
                       paisa: summary.netCashFlow,
@@ -724,7 +763,7 @@ class _CashFlowCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    'Saved ${(rate / 10).toStringAsFixed(0)}%',
+                    l10n?.homeSavedPct(savedPct) ?? 'Saved $savedPct%',
                     style: const TextStyle(
                       color: AppColors.teal,
                       fontWeight: FontWeight.w700,
@@ -797,10 +836,13 @@ class _ActionStrip extends ConsumerWidget {
             .defaultAccountFor(TransactionType.debtPayment, accounts)
             ?.name;
 
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionHeader(title: 'Action Required'),
+        SectionHeader(
+          title: l10n?.dashboardActionRequired ?? 'Action Required',
+        ),
         for (final lp in dueLoans.take(3))
           _ActionRow(
             icon: Icons.event_repeat_rounded,
@@ -808,7 +850,7 @@ class _ActionStrip extends ConsumerWidget {
             title: '${lp.loan.name} EMI',
             subtitle: 'Next ${dateFmt.format(lp.nextDue!)}',
             amount: lp.loan.monthlyEmi,
-            actionLabel: 'Pay',
+            actionLabel: l10n?.actionPay ?? 'Pay',
             onAction: () => showQuickAdd(
               context,
               prefill: QuickAddPrefill(
@@ -829,7 +871,7 @@ class _ActionStrip extends ConsumerWidget {
             title: r.title,
             subtitle: 'Due ${dateFmt.format(r.nextDueDate)}',
             amount: r.amount,
-            actionLabel: 'Log',
+            actionLabel: l10n?.actionLog ?? 'Log',
             onAction: () async {
               final db = ref.read(databaseProvider);
               await db.transactionsDao.upsert(
@@ -952,10 +994,10 @@ class _AccountsStrip extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionHeader(
-          title: 'Accounts',
+          title: l10n?.moreAccounts ?? 'Accounts',
           trailing: TextButton(
             onPressed: () => context.push('/accounts'),
-            child: const Text('See all'),
+            child: Text(l10n?.dashboardSeeAll ?? 'See all'),
           ),
         ),
         SizedBox(
@@ -1088,6 +1130,7 @@ class _BudgetWatchAlert extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final worst = items.reduce((a, b) => a.pctUsed >= b.pctUsed ? a : b);
     return Card(
       color: AppColors.amber.withValues(alpha: 0.12),
@@ -1095,7 +1138,9 @@ class _BudgetWatchAlert extends StatelessWidget {
       child: ListTile(
         leading: const Icon(Icons.warning_amber_rounded, color: AppColors.amber),
         title: Text('${worst.line.category} at ${(worst.pctUsed * 100).round()}%'),
-        subtitle: const Text('Budget watch — 80% or more used'),
+        subtitle: Text(
+          l10n?.homeBudgetWatchSubtitle ?? 'Budget watch — 80% or more used',
+        ),
         trailing: StatusBadge.budget(worst.status),
       ),
     );
@@ -1108,21 +1153,24 @@ class _RecentActivity extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final recent = txns.take(5).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionHeader(
-          title: 'Recent Activity',
+          title: l10n?.dashboardRecentActivity ?? 'Recent Activity',
           trailing: TextButton(
             onPressed: () => context.go('/transactions'),
-            child: const Text('See all'),
+            child: Text(l10n?.dashboardSeeAll ?? 'See all'),
           ),
         ),
         if (recent.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Text('No transactions yet. Tap + to add one.'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Text(
+              l10n?.transactionsEmpty ?? 'No transactions yet. Tap + to add one.',
+            ),
           )
         else
           for (final t in recent)

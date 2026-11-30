@@ -45,12 +45,12 @@ class _PlanScreenState extends State<PlanScreen>
     super.dispose();
   }
 
-  String get _addTooltip {
+  String _addTooltip(AppLocalizations? l10n) {
     return switch (_tabController.index) {
-      0 => 'Add Loan',
-      1 => 'Add Goal',
-      2 => 'Add Budget Line',
-      _ => 'Add Pabo / Dibo',
+      0 => l10n?.planAddLoan ?? 'Add Loan',
+      1 => l10n?.planAddGoal ?? 'Add Goal',
+      2 => l10n?.planAddBudgetLine ?? 'Add Budget Line',
+      _ => l10n?.iouAddEntry ?? 'Add Pabo / Dibo',
     };
   }
 
@@ -83,7 +83,7 @@ class _PlanScreenState extends State<PlanScreen>
           ),
           IconButton(
             icon: const Icon(Icons.add_rounded),
-            tooltip: _addTooltip,
+            tooltip: _addTooltip(l10n),
             onPressed: _openAddSheet,
           ),
         ],

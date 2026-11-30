@@ -71,6 +71,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final pinCtrl = TextEditingController();
     final confirmCtrl = TextEditingController();
 
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     return showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -126,7 +127,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
+            child: Text(l10n?.actionCancel ?? 'Cancel'),
           ),
           FilledButton(
             onPressed: () {
@@ -257,11 +258,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(addBankAction),
-            child: const Text('Add Bank'),
+            child: Text(l10n?.settingsAddBank ?? 'Add Bank'),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
+            child: Text(l10n?.actionCancel ?? 'Cancel'),
           ),
         ],
       ),
@@ -292,21 +293,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Future<void> _showEditFullNameDialog(String currentName) async {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final formKey = GlobalKey<FormState>();
     final ctrl = TextEditingController(text: currentName);
 
     final newName = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Edit Full Name'),
+        title: Text(l10n?.settingsEditFullName ?? 'Edit Full Name'),
         content: Form(
           key: formKey,
           child: TextFormField(
             controller: ctrl,
             textCapitalization: TextCapitalization.words,
             autofocus: true,
-            decoration: const InputDecoration(
-              labelText: 'Full Name',
+            decoration: InputDecoration(
+              labelText: l10n?.settingsFullName ?? 'Full Name',
               hintText: 'Your display name',
             ),
             validator: (v) {
@@ -320,7 +322,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
+            child: Text(l10n?.actionCancel ?? 'Cancel'),
           ),
           FilledButton(
             onPressed: () {
@@ -328,7 +330,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 Navigator.of(ctx).pop(ctrl.text.trim());
               }
             },
-            child: const Text('Save'),
+            child: Text(l10n?.quickAddSave ?? 'Save'),
           ),
         ],
       ),
@@ -350,6 +352,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Future<void> _confirmClearCacheAndResync(int pendingCount) async {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final warning = pendingCount > 0
         ? 'You currently have $pendingCount unsynced local '
             '${pendingCount == 1 ? 'change' : 'changes'} that will be lost. '
@@ -365,7 +368,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: Text(l10n?.actionCancel ?? 'Cancel'),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -373,7 +376,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               foregroundColor: Theme.of(ctx).colorScheme.onError,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Clear & Re-sync'),
+            child: Text(l10n?.settingsClearAndResync ?? 'Clear & Re-sync'),
           ),
         ],
       ),
@@ -451,7 +454,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         .clamp(0, 14);
 
     final fullName = (user?.userMetadata?['full_name'] as String?)?.trim() ?? '';
-    final email = user?.email ?? 'Not signed in';
+    final email = user?.email ?? (l10n?.labelNotSignedIn ?? 'Not signed in');
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n?.settingsTitle ?? 'Settings')),
@@ -468,7 +471,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      'Theme Mode',
+                      l10n?.settingsThemeMode ?? 'Theme Mode',
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -480,36 +483,45 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         visualDensity: VisualDensity.compact,
                         padding: const EdgeInsets.symmetric(horizontal: 6),
                       ),
-                      segments: const [
+                      segments: [
                         ButtonSegment<String>(
                           value: 'system',
                           label: Text(
-                            'System',
+                            l10n?.settingsThemeSystem ?? 'System',
                             maxLines: 1,
                             softWrap: false,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          icon: Icon(Icons.brightness_auto_outlined, size: 16),
+                          icon: const Icon(
+                            Icons.brightness_auto_outlined,
+                            size: 16,
+                          ),
                         ),
                         ButtonSegment<String>(
                           value: 'light',
                           label: Text(
-                            'Light',
+                            l10n?.settingsThemeLight ?? 'Light',
                             maxLines: 1,
                             softWrap: false,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          icon: Icon(Icons.light_mode_outlined, size: 16),
+                          icon: const Icon(
+                            Icons.light_mode_outlined,
+                            size: 16,
+                          ),
                         ),
                         ButtonSegment<String>(
                           value: 'dark',
                           label: Text(
-                            'Dark',
+                            l10n?.settingsThemeDark ?? 'Dark',
                             maxLines: 1,
                             softWrap: false,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          icon: Icon(Icons.dark_mode_outlined, size: 16),
+                          icon: const Icon(
+                            Icons.dark_mode_outlined,
+                            size: 16,
+                          ),
                         ),
                       ],
                       selected: <String>{selectedTheme},
@@ -530,7 +542,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      'Display Language',
+                      l10n?.settingsDisplayLanguage ?? 'Display Language',
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -582,7 +594,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      'Number Grouping',
+                      l10n?.settingsNumberGrouping ?? 'Number Grouping',
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -594,16 +606,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         visualDensity: VisualDensity.compact,
                         padding: const EdgeInsets.symmetric(horizontal: 6),
                       ),
-                      segments: const [
+                      segments: [
                         ButtonSegment<String>(
                           value: 'en_IN',
                           label: Text(
-                            'South-Asian',
+                            l10n?.settingsGroupingSouthAsian ?? 'South-Asian',
                             maxLines: 1,
                             softWrap: false,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          icon: Icon(
+                          icon: const Icon(
                             Icons.format_list_numbered_rounded,
                             size: 16,
                           ),
@@ -611,12 +623,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         ButtonSegment<String>(
                           value: 'en_US',
                           label: Text(
-                            'Western',
+                            l10n?.settingsGroupingWestern ?? 'Western',
                             maxLines: 1,
                             softWrap: false,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          icon: Icon(Icons.pin_outlined, size: 16),
+                          icon: const Icon(Icons.pin_outlined, size: 16),
                         ),
                       ],
                       selected: <String>{selectedGrouping},
@@ -656,7 +668,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         children: [
                           Expanded(
                             child: Text(
-                              'Preview',
+                              l10n?.settingsPreview ?? 'Preview',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.bodyMedium?.copyWith(
@@ -690,8 +702,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       Icons.visibility_off_outlined,
                       color: theme.colorScheme.primary,
                     ),
-                    title: const Text('Default Privacy Mode'),
-                    subtitle: const Text('Mask currency figures as ৳ ••••••'),
+                    title: Text(
+                      l10n?.settingsDefaultPrivacyMode ??
+                          'Default Privacy Mode',
+                    ),
+                    subtitle: Text(
+                      l10n?.settingsDefaultPrivacySubtitle ??
+                          'Mask currency figures as ৳ ••••••',
+                    ),
                     value: privacyMode,
                     onChanged: (value) {
                       ref.read(privacyModeNotifierProvider.notifier).set(value);
@@ -703,9 +721,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       Icons.fingerprint_rounded,
                       color: theme.colorScheme.primary,
                     ),
-                    title: const Text('App Lock (Biometric / PIN)'),
-                    subtitle: const Text(
-                      'Require a 4-digit PIN or biometrics to open the app',
+                    title: Text(
+                      l10n?.settingsAppLockTitle ??
+                          'App Lock (Biometric / PIN)',
+                    ),
+                    subtitle: Text(
+                      l10n?.settingsAppLockSubtitle ??
+                          'Require a 4-digit PIN or biometrics to open the app',
                     ),
                     value: appLockEnabled,
                     onChanged: _handleAppLockToggle,
@@ -713,7 +735,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ],
               ),
             ),
-            const SectionHeader(title: 'Tracking & Reminders'),
+            SectionHeader(
+              title: l10n?.settingsTrackingReminders ?? 'Tracking & Reminders',
+            ),
             Card(
               child: Column(
                 children: [
@@ -722,7 +746,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       Icons.event_outlined,
                       color: theme.colorScheme.primary,
                     ),
-                    title: const Text('Tracking Start Date'),
+                    title: Text(
+                      l10n?.settingsTrackingStartDate ?? 'Tracking Start Date',
+                    ),
                     subtitle: Text(_dateFmt.format(trackingStart.toLocal())),
                     trailing: const Icon(Icons.edit_calendar_outlined),
                     onTap: () => _pickTrackingStartDate(trackingStart),
@@ -739,12 +765,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'EMI Reminder Lead Days',
+                                  l10n?.settingsEmiLeadDays ??
+                                      'EMI Reminder Lead Days',
                                   style: theme.textTheme.bodyLarge,
                                 ),
                                 Text(
                                   leadDays == 0
-                                      ? 'Same day (0 days)'
+                                      ? (l10n?.settingsSameDay ??
+                                          'Same day (0 days)')
                                       : '$leadDays ${leadDays == 1 ? 'day' : 'days'} before due date',
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: theme.colorScheme.onSurfaceVariant,
@@ -875,12 +903,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Upcoming Scheduled Reminders',
+                                    l10n?.settingsUpcomingReminders ??
+                                        'Upcoming Scheduled Reminders',
                                     style: theme.textTheme.bodyLarge,
                                   ),
                                   Text(
                                     scheduledReminders.isEmpty
-                                        ? 'No upcoming EMI, card, bill, or IOU reminders'
+                                        ? (l10n?.settingsNoReminders ??
+                                            'No upcoming EMI, card, bill, or IOU reminders')
                                         : '${scheduledReminders.length} upcoming '
                                             '${scheduledReminders.length == 1 ? 'reminder' : 'reminders'} scheduled',
                                     style: theme.textTheme.bodySmall?.copyWith(
@@ -907,7 +937,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 Icons.notifications_outlined,
                                 size: 18,
                               ),
-                              label: const Text('Enable Notifications'),
+                              label: Text(
+                                l10n?.settingsEnableNotifications ??
+                                    'Enable Notifications',
+                              ),
                             ),
                             OutlinedButton.icon(
                               onPressed: _handleSendTestReminder,
@@ -915,7 +948,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 Icons.send_outlined,
                                 size: 18,
                               ),
-                              label: const Text('Send Test Reminder'),
+                              label: Text(
+                                l10n?.settingsSendTestReminder ??
+                                    'Send Test Reminder',
+                              ),
                             ),
                           ],
                         ),
@@ -925,7 +961,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ],
               ),
             ),
-            const SectionHeader(title: 'Accounts'),
+            SectionHeader(title: l10n?.settingsAccountsSection ?? 'Accounts'),
             Card(
               child: Builder(
                 builder: (context) {
@@ -951,7 +987,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 },
               ),
             ),
-            const SectionHeader(title: 'Profile'),
+            SectionHeader(title: l10n?.settingsProfileSection ?? 'Profile'),
             Card(
               child: ListTile(
                 leading: Icon(
@@ -959,7 +995,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   color: theme.colorScheme.primary,
                 ),
                 title: Text(
-                  fullName.isNotEmpty ? fullName : 'Set Full Name',
+                  fullName.isNotEmpty
+                      ? fullName
+                      : (l10n?.settingsSetFullName ?? 'Set Full Name'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -970,21 +1008,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 trailing: TextButton(
                   onPressed: () => _showEditFullNameDialog(fullName),
-                  child: const Text('Edit'),
+                  child: Text(l10n?.actionEdit ?? 'Edit'),
                 ),
                 onTap: () => _showEditFullNameDialog(fullName),
               ),
             ),
-            const SectionHeader(title: 'Data Tools'),
+            SectionHeader(
+              title: l10n?.settingsDataToolsSection ?? 'Data Tools',
+            ),
             Card(
               child: ListTile(
                 leading: const Icon(
                   Icons.cleaning_services_outlined,
                   color: AppColors.red,
                 ),
-                title: const Text('Clear Local Cache & Re-sync'),
-                subtitle: const Text(
-                  'Reset local SQLite rows and pull a fresh copy from Supabase',
+                title: Text(
+                  l10n?.settingsClearCacheTitle ??
+                      'Clear Local Cache & Re-sync',
+                ),
+                subtitle: Text(
+                  l10n?.settingsClearCacheSubtitle ??
+                      'Reset local SQLite rows and pull a fresh copy from Supabase',
                 ),
                 trailing: _clearingCache
                     ? const SizedBox(

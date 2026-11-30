@@ -8,6 +8,7 @@ import '../../../domain/calculators/amount_parser.dart';
 import '../../../domain/calculators/money_format.dart';
 import '../../../domain/calculators/txn_validator.dart';
 import '../../../domain/entities/entities.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../widgets/account_picker_field.dart';
 import '../../widgets/app_icons.dart';
@@ -104,13 +105,29 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     super.dispose();
   }
 
-  static const List<(TransactionType, String)> _types = [
-    (TransactionType.expense, 'Expense'),
-    (TransactionType.income, 'Income'),
-    (TransactionType.transfer, 'Transfer'),
-    (TransactionType.debtPayment, 'EMI'),
-    (TransactionType.savingsDeposit, 'Save'),
+  static const List<TransactionType> _types = [
+    TransactionType.expense,
+    TransactionType.income,
+    TransactionType.transfer,
+    TransactionType.debtPayment,
+    TransactionType.savingsDeposit,
   ];
+
+  static String _typeLabel(TransactionType t, AppLocalizations? l10n) {
+    switch (t) {
+      case TransactionType.expense:
+        return l10n?.typeExpense ?? 'Expense';
+      case TransactionType.income:
+        return l10n?.typeIncome ?? 'Income';
+      case TransactionType.transfer:
+        return l10n?.typeTransfer ?? 'Transfer';
+      case TransactionType.debtPayment:
+        return l10n?.typeEmi ?? 'EMI';
+      case TransactionType.savingsDeposit:
+      case TransactionType.savingsWithdrawal:
+        return l10n?.typeSavings ?? 'Save';
+    }
+  }
 
   void _selectType(TransactionType t) {
     setState(() {
@@ -157,16 +174,16 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
       _withdrawal ? TransactionType.savingsWithdrawal : _type;
 
   /// Contextual main-account label: where money lands vs where it leaves.
-  String get _accountFromLabel {
+  String _accountFromLabel(AppLocalizations? l10n) {
     switch (_effectiveType) {
       case TransactionType.income:
       case TransactionType.savingsWithdrawal:
-        return 'To account';
+        return l10n?.quickAddToAccount ?? 'To account';
       case TransactionType.expense:
       case TransactionType.transfer:
       case TransactionType.debtPayment:
       case TransactionType.savingsDeposit:
-        return 'From account';
+        return l10n?.quickAddFromAccount ?? 'From account';
     }
   }
 
@@ -212,12 +229,14 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     );
 
     if (!mounted) return;
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     if (result.errors.isNotEmpty || paisa == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             result.errors.isEmpty
-                ? 'Enter an amount greater than zero.'
+                ? (l10n?.quickAddAmountError ??
+                    'Enter an amount greater than zero.')
                 : result.errors.first,
           ),
         ),
@@ -258,8 +277,14 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
         _amount.clear();
         _description.clear();
         _notes.clear();
+        final savedL10n =
+            Localizations.of<AppLocalizations>(context, AppLocalizations);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Saved & syncing to Supabase')),
+          SnackBar(
+            content: Text(
+              savedL10n?.quickAddSavedSyncing ?? 'Saved & syncing to Supabase',
+            ),
+          ),
         );
       } else {
         Navigator.of(context).pop();
@@ -303,6 +328,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final accountsAsync = ref.watch(accountViewsProvider);
     final loansAsync = ref.watch(loanViewsProvider);
     final goalsAsync = ref.watch(savingsViewsProvider);
@@ -361,14 +387,18 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                   ),
                 ),
               ),
-              Text(_isEditing ? 'Edit Transaction' : 'Quick Add',
-                  style: theme.textTheme.titleLarge,),
+              Text(
+                _isEditing
+                    ? (l10n?.quickAddEditTitle ?? 'Edit Transaction')
+                    : (l10n?.quickAddTitle ?? 'Quick Add'),
+                style: theme.textTheme.titleLarge,
+              ),
               const SizedBox(height: 12),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
-                    for (final (t, label) in _types) ...[
+                    for (final t in _types) ...[
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: ChoiceChip(
@@ -380,7 +410,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                                 : AppIcons.colorForTransactionType(t),
                           ),
                           showCheckmark: false,
-                          label: Text(label),
+                          label: Text(_typeLabel(t, l10n)),
                           selected: _type == t,
                           onSelected: (_) => _selectType(t),
                         ),
@@ -394,9 +424,9 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                 controller: _amount,
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   prefixText: '৳ ',
-                  labelText: 'Amount',
+                  labelText: l10n?.quickAddAmount ?? 'Amount',
                   hintText: '0',
                 ),
               ),
@@ -429,7 +459,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                     _accountTo = null;
                   }
                 }),
-                label: _accountFromLabel,
+                label: _accountFromLabel(l10n),
                 showArchivedWarning: true,
               ),
               if (liveValidation.warnings.isNotEmpty) ...[
@@ -472,7 +502,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                   accounts: accounts,
                   selectedName: displayedTo,
                   onChanged: (v) => setState(() => _accountTo = v),
-                  label: 'To account',
+                  label: l10n?.quickAddToAccount ?? 'To account',
                   excludeAccountName: displayedFrom,
                   showArchivedWarning: true,
                 ),
@@ -484,9 +514,9 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                   key: ValueKey('category:$safeCategory'),
                   initialValue: safeCategory,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Category',
-                    prefixIcon: Icon(Icons.category_outlined),
+                  decoration: InputDecoration(
+                    labelText: l10n?.quickAddCategory ?? 'Category',
+                    prefixIcon: const Icon(Icons.category_outlined),
                   ),
                   items: visibleCategories
                       .map(
@@ -520,9 +550,9 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                   key: ValueKey('loan:$safeLoan'),
                   initialValue: safeLoan,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Loan',
-                    prefixIcon: Icon(Icons.event_repeat_rounded),
+                  decoration: InputDecoration(
+                    labelText: l10n?.quickAddLoan ?? 'Loan',
+                    prefixIcon: const Icon(Icons.event_repeat_rounded),
                   ),
                   items: loans
                       .map(
@@ -549,9 +579,15 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
               if (_type == TransactionType.savingsDeposit) ...[
                 const SizedBox(height: 12),
                 SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(value: false, label: Text('Deposit')),
-                    ButtonSegment(value: true, label: Text('Withdraw')),
+                  segments: [
+                    ButtonSegment(
+                      value: false,
+                      label: Text(l10n?.actionDeposit ?? 'Deposit'),
+                    ),
+                    ButtonSegment(
+                      value: true,
+                      label: Text(l10n?.actionWithdraw ?? 'Withdraw'),
+                    ),
                   ],
                   selected: {_withdrawal},
                   onSelectionChanged: (s) =>
@@ -562,9 +598,9 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                   key: ValueKey('goal:$safeGoal'),
                   initialValue: safeGoal,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Savings goal',
-                    prefixIcon: Icon(Icons.savings_outlined),
+                  decoration: InputDecoration(
+                    labelText: l10n?.quickAddSavingsGoal ?? 'Savings goal',
+                    prefixIcon: const Icon(Icons.savings_outlined),
                   ),
                   items: goals
                       .map(
@@ -598,10 +634,12 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
               TextField(
                 controller: _description,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  labelText: 'Description (optional)',
-                  hintText: 'Lunch, rickshaw, salary…',
-                  prefixIcon: Icon(Icons.notes_outlined),
+                decoration: InputDecoration(
+                  labelText: l10n?.quickAddDescriptionOptional ??
+                      'Description (optional)',
+                  hintText: l10n?.quickAddDescriptionHint ??
+                      'Lunch, rickshaw, salary…',
+                  prefixIcon: const Icon(Icons.notes_outlined),
                 ),
               ),
               const SizedBox(height: 8),
@@ -614,28 +652,34 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                       : Icons.expand_more_rounded,
                   size: 18,
                 ),
-                label: const Text('Notes'),
+                label: Text(l10n?.quickAddNotes ?? 'Notes'),
               ),
               if (_notesExpanded)
                 TextField(
                   controller: _notes,
                   maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Notes',
-                    prefixIcon: Icon(Icons.sticky_note_2_outlined),
+                  decoration: InputDecoration(
+                    labelText: l10n?.quickAddNotes ?? 'Notes',
+                    prefixIcon: const Icon(Icons.sticky_note_2_outlined),
                   ),
                 ),
               const SizedBox(height: 16),
               FilledButton.icon(
                 icon: const Icon(Icons.check_rounded),
-                label: Text(_isEditing ? 'Update' : 'Save'),
+                label: Text(
+                  _isEditing
+                      ? (l10n?.quickAddUpdate ?? 'Update')
+                      : (l10n?.quickAddSave ?? 'Save'),
+                ),
                 onPressed: _saving ? null : () => _save(keepOpen: false),
               ),
               if (!_isEditing) ...[
                 const SizedBox(height: 8),
                 TextButton.icon(
                   icon: const Icon(Icons.add_circle_outline_rounded),
-                  label: const Text('Save & add another'),
+                  label: Text(
+                    l10n?.quickAddSaveAndAnother ?? 'Save & add another',
+                  ),
                   onPressed: _saving ? null : () => _save(keepOpen: true),
                 ),
               ],

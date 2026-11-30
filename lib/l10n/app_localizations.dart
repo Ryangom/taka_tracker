@@ -889,6 +889,1278 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search & filter all transactions'**
   String get servicesTransactionsSubtitle;
+
+  /// No description provided for @actionAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get actionAdd;
+
+  /// No description provided for @actionEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get actionEdit;
+
+  /// No description provided for @actionDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get actionDelete;
+
+  /// No description provided for @actionDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get actionDuplicate;
+
+  /// No description provided for @actionCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get actionCancel;
+
+  /// No description provided for @actionClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get actionClear;
+
+  /// No description provided for @actionSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get actionSearch;
+
+  /// No description provided for @actionRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get actionRetry;
+
+  /// No description provided for @actionUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get actionUndo;
+
+  /// No description provided for @actionBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get actionBack;
+
+  /// No description provided for @actionNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get actionNext;
+
+  /// No description provided for @actionClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get actionClose;
+
+  /// No description provided for @actionConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get actionConfirm;
+
+  /// No description provided for @labelAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get labelAll;
+
+  /// No description provided for @labelAllStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'All Status'**
+  String get labelAllStatus;
+
+  /// No description provided for @labelToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get labelToday;
+
+  /// No description provided for @labelYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get labelYesterday;
+
+  /// No description provided for @labelOf.
+  ///
+  /// In en, this message translates to:
+  /// **'of'**
+  String get labelOf;
+
+  /// No description provided for @labelIn.
+  ///
+  /// In en, this message translates to:
+  /// **'In'**
+  String get labelIn;
+
+  /// No description provided for @labelOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Out'**
+  String get labelOut;
+
+  /// No description provided for @labelNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get labelNone;
+
+  /// No description provided for @labelSyncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync Now'**
+  String get labelSyncNow;
+
+  /// No description provided for @labelSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get labelSyncing;
+
+  /// No description provided for @labelSyncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync failed'**
+  String get labelSyncFailed;
+
+  /// No description provided for @labelSignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out'**
+  String get labelSignedOut;
+
+  /// No description provided for @labelNotSignedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Not signed in'**
+  String get labelNotSignedIn;
+
+  /// No description provided for @homeShowBalances.
+  ///
+  /// In en, this message translates to:
+  /// **'Show balances'**
+  String get homeShowBalances;
+
+  /// No description provided for @homeHideBalances.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide balances'**
+  String get homeHideBalances;
+
+  /// No description provided for @homeSyncTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync with Supabase'**
+  String get homeSyncTooltip;
+
+  /// No description provided for @homePayEmi.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay EMI'**
+  String get homePayEmi;
+
+  /// No description provided for @homeExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get homeExpenses;
+
+  /// No description provided for @homeDebtPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Debt Paid'**
+  String get homeDebtPaid;
+
+  /// No description provided for @homeNetCashFlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Net cash flow:'**
+  String get homeNetCashFlow;
+
+  /// No description provided for @homeSavedPct.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {pct}%'**
+  String homeSavedPct(int pct);
+
+  /// No description provided for @homeBudgetWatchSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget watch — 80% or more used'**
+  String get homeBudgetWatchSubtitle;
+
+  /// No description provided for @txnSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search description, category, notes…'**
+  String get txnSearchHint;
+
+  /// No description provided for @txnNoTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions'**
+  String get txnNoTransactions;
+
+  /// No description provided for @txnNoTransactionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap + to add one, or adjust your filters.'**
+  String get txnNoTransactionsHint;
+
+  /// No description provided for @txnAccountFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get txnAccountFilter;
+
+  /// No description provided for @txnCategoryFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get txnCategoryFilter;
+
+  /// No description provided for @txnAllAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'All accounts'**
+  String get txnAllAccounts;
+
+  /// No description provided for @txnAllCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'All categories'**
+  String get txnAllCategories;
+
+  /// No description provided for @txnSavingsPlus.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings +'**
+  String get txnSavingsPlus;
+
+  /// No description provided for @txnSavingsMinus.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings -'**
+  String get txnSavingsMinus;
+
+  /// No description provided for @txnDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction deleted'**
+  String get txnDeleted;
+
+  /// No description provided for @quickAddFromAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'From account'**
+  String get quickAddFromAccount;
+
+  /// No description provided for @quickAddToAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'To account'**
+  String get quickAddToAccount;
+
+  /// No description provided for @quickAddAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get quickAddAmount;
+
+  /// No description provided for @quickAddCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get quickAddCategory;
+
+  /// No description provided for @quickAddLoan.
+  ///
+  /// In en, this message translates to:
+  /// **'Loan'**
+  String get quickAddLoan;
+
+  /// No description provided for @quickAddSavingsGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings goal'**
+  String get quickAddSavingsGoal;
+
+  /// No description provided for @quickAddDescriptionOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Description (optional)'**
+  String get quickAddDescriptionOptional;
+
+  /// No description provided for @quickAddDescriptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Lunch, rickshaw, salary…'**
+  String get quickAddDescriptionHint;
+
+  /// No description provided for @quickAddNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get quickAddNotes;
+
+  /// No description provided for @quickAddAmountError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount greater than zero.'**
+  String get quickAddAmountError;
+
+  /// No description provided for @quickAddSavedSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved & syncing to Supabase'**
+  String get quickAddSavedSyncing;
+
+  /// No description provided for @planAddLoan.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Loan'**
+  String get planAddLoan;
+
+  /// No description provided for @planAddGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Goal'**
+  String get planAddGoal;
+
+  /// No description provided for @planAddBudgetLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Budget Line'**
+  String get planAddBudgetLine;
+
+  /// No description provided for @loansTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Loans & EMIs'**
+  String get loansTitle;
+
+  /// No description provided for @loansEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No loans'**
+  String get loansEmptyTitle;
+
+  /// No description provided for @loansEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a loan to track EMIs and payoff.'**
+  String get loansEmptyMessage;
+
+  /// No description provided for @loansPaidProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {paid}/{total}'**
+  String loansPaidProgress(int paid, int total);
+
+  /// No description provided for @savingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings Goals'**
+  String get savingsTitle;
+
+  /// No description provided for @savingsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No goals'**
+  String get savingsEmptyTitle;
+
+  /// No description provided for @savingsEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a savings goal to start tracking.'**
+  String get savingsEmptyMessage;
+
+  /// No description provided for @savingsGoalReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal reached 🎉'**
+  String get savingsGoalReached;
+
+  /// No description provided for @budgetEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No budget lines'**
+  String get budgetEmptyTitle;
+
+  /// No description provided for @budgetEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a category budget to start tracking.'**
+  String get budgetEmptyMessage;
+
+  /// No description provided for @budgetLoadStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Load Standard BDT Categories'**
+  String get budgetLoadStandard;
+
+  /// No description provided for @budgetLoadedStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded standard BDT budget categories'**
+  String get budgetLoadedStandard;
+
+  /// No description provided for @budgetSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent'**
+  String get budgetSpent;
+
+  /// No description provided for @budgetRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining'**
+  String get budgetRemaining;
+
+  /// No description provided for @budgetOverBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Over by '**
+  String get budgetOverBy;
+
+  /// No description provided for @budgetLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left: '**
+  String get budgetLeft;
+
+  /// No description provided for @budgetTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Transactions'**
+  String get budgetTransactions;
+
+  /// No description provided for @budgetEditTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit budget'**
+  String get budgetEditTooltip;
+
+  /// No description provided for @iouSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search person or notes…'**
+  String get iouSearchHint;
+
+  /// No description provided for @iouCloseSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Close search'**
+  String get iouCloseSearch;
+
+  /// No description provided for @iouNoMatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching entries'**
+  String get iouNoMatchTitle;
+
+  /// No description provided for @iouNoMatchMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Try switching your Pabo / Dibo or status filter.'**
+  String get iouNoMatchMessage;
+
+  /// No description provided for @iouResetFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Filters'**
+  String get iouResetFilters;
+
+  /// No description provided for @iouSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pabo / Dibo Summary'**
+  String get iouSummaryTitle;
+
+  /// No description provided for @iouOwedToMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed to Me'**
+  String get iouOwedToMe;
+
+  /// No description provided for @iouIOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'I Owe'**
+  String get iouIOwe;
+
+  /// No description provided for @iouNetFormula.
+  ///
+  /// In en, this message translates to:
+  /// **'Net (Pabo − Dibo)'**
+  String get iouNetFormula;
+
+  /// No description provided for @iouPaboShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Pabo'**
+  String get iouPaboShort;
+
+  /// No description provided for @iouDiboShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Dibo'**
+  String get iouDiboShort;
+
+  /// No description provided for @iouMarkAsPaidTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as Paid'**
+  String get iouMarkAsPaidTitle;
+
+  /// No description provided for @iouConfirmPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Paid'**
+  String get iouConfirmPaid;
+
+  /// No description provided for @appLockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock Taka Tracker'**
+  String get appLockTitle;
+
+  /// No description provided for @appLockPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your 4-digit PIN'**
+  String get appLockPrompt;
+
+  /// No description provided for @appLockWrongPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect PIN. Try again.'**
+  String get appLockWrongPin;
+
+  /// No description provided for @appLockBiometricTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock with biometrics'**
+  String get appLockBiometricTooltip;
+
+  /// No description provided for @appLockDeleteDigit.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete digit'**
+  String get appLockDeleteDigit;
+
+  /// No description provided for @settingsThemeMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme Mode'**
+  String get settingsThemeMode;
+
+  /// No description provided for @settingsThemeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get settingsThemeSystem;
+
+  /// No description provided for @settingsThemeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get settingsThemeLight;
+
+  /// No description provided for @settingsThemeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get settingsThemeDark;
+
+  /// No description provided for @settingsDisplayLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Display Language'**
+  String get settingsDisplayLanguage;
+
+  /// No description provided for @settingsNumberGrouping.
+  ///
+  /// In en, this message translates to:
+  /// **'Number Grouping'**
+  String get settingsNumberGrouping;
+
+  /// No description provided for @settingsGroupingSouthAsian.
+  ///
+  /// In en, this message translates to:
+  /// **'South-Asian'**
+  String get settingsGroupingSouthAsian;
+
+  /// No description provided for @settingsGroupingWestern.
+  ///
+  /// In en, this message translates to:
+  /// **'Western'**
+  String get settingsGroupingWestern;
+
+  /// No description provided for @settingsPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get settingsPreview;
+
+  /// No description provided for @settingsDefaultPrivacyMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Default Privacy Mode'**
+  String get settingsDefaultPrivacyMode;
+
+  /// No description provided for @settingsDefaultPrivacySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mask currency figures as ৳ ••••••'**
+  String get settingsDefaultPrivacySubtitle;
+
+  /// No description provided for @settingsAppLockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App Lock (Biometric / PIN)'**
+  String get settingsAppLockTitle;
+
+  /// No description provided for @settingsAppLockSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Require a 4-digit PIN or biometrics to open the app'**
+  String get settingsAppLockSubtitle;
+
+  /// No description provided for @settingsTrackingReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracking & Reminders'**
+  String get settingsTrackingReminders;
+
+  /// No description provided for @settingsTrackingStartDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracking Start Date'**
+  String get settingsTrackingStartDate;
+
+  /// No description provided for @settingsEmiLeadDays.
+  ///
+  /// In en, this message translates to:
+  /// **'EMI Reminder Lead Days'**
+  String get settingsEmiLeadDays;
+
+  /// No description provided for @settingsSameDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Same day (0 days)'**
+  String get settingsSameDay;
+
+  /// No description provided for @settingsUpcomingReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming Scheduled Reminders'**
+  String get settingsUpcomingReminders;
+
+  /// No description provided for @settingsNoReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'No upcoming EMI, card, bill, or IOU reminders'**
+  String get settingsNoReminders;
+
+  /// No description provided for @settingsEnableNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Notifications'**
+  String get settingsEnableNotifications;
+
+  /// No description provided for @settingsSendTestReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Test Reminder'**
+  String get settingsSendTestReminder;
+
+  /// No description provided for @settingsSetFullName.
+  ///
+  /// In en, this message translates to:
+  /// **'Set Full Name'**
+  String get settingsSetFullName;
+
+  /// No description provided for @settingsEditFullName.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Full Name'**
+  String get settingsEditFullName;
+
+  /// No description provided for @settingsFullName.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Name'**
+  String get settingsFullName;
+
+  /// No description provided for @settingsClearCacheTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear Local Cache & Re-sync'**
+  String get settingsClearCacheTitle;
+
+  /// No description provided for @settingsClearCacheSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset local SQLite rows and pull a fresh copy from Supabase'**
+  String get settingsClearCacheSubtitle;
+
+  /// No description provided for @settingsClearAndResync.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear & Re-sync'**
+  String get settingsClearAndResync;
+
+  /// No description provided for @settingsAddBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Bank'**
+  String get settingsAddBank;
+
+  /// No description provided for @moreAccountsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallets, banks & cards'**
+  String get moreAccountsSubtitle;
+
+  /// No description provided for @moreLoansSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'EMIs & payoff schedule'**
+  String get moreLoansSubtitle;
+
+  /// No description provided for @moreSavingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Goals & projections'**
+  String get moreSavingsSubtitle;
+
+  /// No description provided for @moreBudgetSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly limits vs spend'**
+  String get moreBudgetSubtitle;
+
+  /// No description provided for @moreRecurringSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills & salary rules'**
+  String get moreRecurringSubtitle;
+
+  /// No description provided for @moreCategoriesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom icons & tags'**
+  String get moreCategoriesSubtitle;
+
+  /// No description provided for @moreReportsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Charts & statements'**
+  String get moreReportsSubtitle;
+
+  /// No description provided for @moreSyncStatusSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud status & history'**
+  String get moreSyncStatusSubtitle;
+
+  /// No description provided for @moreSyncNowSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Push & pull latest changes'**
+  String get moreSyncNowSubtitle;
+
+  /// No description provided for @moreBackupSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Excel (.xlsx), CSV & PDF'**
+  String get moreBackupSubtitle;
+
+  /// No description provided for @moreAssumptionsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'EMI & accounting rules'**
+  String get moreAssumptionsSubtitle;
+
+  /// No description provided for @moreSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme, language, lock & alerts'**
+  String get moreSettingsSubtitle;
+
+  /// No description provided for @moreChangePasswordSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Password & device sessions'**
+  String get moreChangePasswordSubtitle;
+
+  /// No description provided for @moreSignOutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out?'**
+  String get moreSignOutTitle;
+
+  /// No description provided for @moreSignOutMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Local cached data on this device will be cleared. Your synced records remain safely stored in your Supabase account.'**
+  String get moreSignOutMessage;
+
+  /// No description provided for @moreFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Taka Tracker • Personal Finance (BDT)'**
+  String get moreFooter;
+
+  /// No description provided for @syncHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync History'**
+  String get syncHistory;
+
+  /// No description provided for @syncAutoSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-sync'**
+  String get syncAutoSync;
+
+  /// No description provided for @syncAutoSyncSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically sync local changes when back online'**
+  String get syncAutoSyncSubtitle;
+
+  /// No description provided for @syncStatusUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced & up to date'**
+  String get syncStatusUpToDate;
+
+  /// No description provided for @syncStatusReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to sync'**
+  String get syncStatusReady;
+
+  /// No description provided for @syncStatusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Last sync failed'**
+  String get syncStatusFailed;
+
+  /// No description provided for @syncStatusConflicts.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced with conflicts'**
+  String get syncStatusConflicts;
+
+  /// No description provided for @syncNoHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No sync history yet'**
+  String get syncNoHistoryTitle;
+
+  /// No description provided for @syncNoHistoryMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Sync Now to run your first cloud sync.'**
+  String get syncNoHistoryMessage;
+
+  /// No description provided for @backupExcelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Excel Workbook Backup (.xlsx)'**
+  String get backupExcelTitle;
+
+  /// No description provided for @backupExcelSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'9-sheet portable backup with lossless paisa precision'**
+  String get backupExcelSubtitle;
+
+  /// No description provided for @backupExportShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Export & Share .xlsx'**
+  String get backupExportShare;
+
+  /// No description provided for @backupSaveLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Local Backup'**
+  String get backupSaveLocal;
+
+  /// No description provided for @backupPickCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick CSV File'**
+  String get backupPickCsv;
+
+  /// No description provided for @backupRestoreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore / Merge from .xlsx Backup'**
+  String get backupRestoreTitle;
+
+  /// No description provided for @backupRestoreSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview row counts and safely merge newer records'**
+  String get backupRestoreSubtitle;
+
+  /// No description provided for @backupPdfTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly Financial Statement (PDF)'**
+  String get backupPdfTitle;
+
+  /// No description provided for @backupPreviewPrintPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview / Print PDF'**
+  String get backupPreviewPrintPdf;
+
+  /// No description provided for @backupSharePdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Share PDF'**
+  String get backupSharePdf;
+
+  /// No description provided for @accountsTotalAssets.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Assets'**
+  String get accountsTotalAssets;
+
+  /// No description provided for @accountsCardOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'Card Owed'**
+  String get accountsCardOwed;
+
+  /// No description provided for @accountsExcludedNetWorth.
+  ///
+  /// In en, this message translates to:
+  /// **'Excluded from Net Worth'**
+  String get accountsExcludedNetWorth;
+
+  /// No description provided for @accountsPayBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay Bill'**
+  String get accountsPayBill;
+
+  /// No description provided for @accountsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No accounts yet'**
+  String get accountsEmptyTitle;
+
+  /// No description provided for @accountsEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an account to start tracking money.'**
+  String get accountsEmptyMessage;
+
+  /// No description provided for @accountsAddAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Account'**
+  String get accountsAddAccount;
+
+  /// No description provided for @accountCurrentBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Current Balance'**
+  String get accountCurrentBalance;
+
+  /// No description provided for @accountArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get accountArchived;
+
+  /// No description provided for @accountReconcile.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconcile'**
+  String get accountReconcile;
+
+  /// No description provided for @accountNoActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'This account has no activity yet.'**
+  String get accountNoActivity;
+
+  /// No description provided for @accountEditTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit account'**
+  String get accountEditTooltip;
+
+  /// No description provided for @categoriesEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No categories'**
+  String get categoriesEmptyTitle;
+
+  /// No description provided for @categoriesEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a category to organize transactions.'**
+  String get categoriesEmptyMessage;
+
+  /// No description provided for @categoriesSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get categoriesSystem;
+
+  /// No description provided for @categoriesCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get categoriesCustom;
+
+  /// No description provided for @categoriesBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Both'**
+  String get categoriesBoth;
+
+  /// No description provided for @recurringEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No recurring rules'**
+  String get recurringEmptyTitle;
+
+  /// No description provided for @recurringEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a bill or salary to automate tracking.'**
+  String get recurringEmptyMessage;
+
+  /// No description provided for @recurringDueNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Due now'**
+  String get recurringDueNow;
+
+  /// No description provided for @recurringUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get recurringUpcoming;
+
+  /// No description provided for @reportsExportPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Export Monthly PDF'**
+  String get reportsExportPdf;
+
+  /// No description provided for @reportsTrendRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Trend range'**
+  String get reportsTrendRange;
+
+  /// No description provided for @reportsDebtPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Debt Paid'**
+  String get reportsDebtPaid;
+
+  /// No description provided for @reportsNetCashFlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Net Cash Flow'**
+  String get reportsNetCashFlow;
+
+  /// No description provided for @reportsSavedNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved Net'**
+  String get reportsSavedNet;
+
+  /// No description provided for @reportsLeftAfterSavings.
+  ///
+  /// In en, this message translates to:
+  /// **'Left After Savings'**
+  String get reportsLeftAfterSavings;
+
+  /// No description provided for @reportsSavingsRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings Rate'**
+  String get reportsSavingsRate;
+
+  /// No description provided for @authTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline-first BDT finance synced to your Supabase account'**
+  String get authTagline;
+
+  /// No description provided for @authCreateAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Account'**
+  String get authCreateAccount;
+
+  /// No description provided for @authEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get authEmail;
+
+  /// No description provided for @authPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get authPassword;
+
+  /// No description provided for @authConfirmPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Password'**
+  String get authConfirmPassword;
+
+  /// No description provided for @authResetPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Password'**
+  String get authResetPassword;
+
+  /// No description provided for @authSendResetLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Reset Link'**
+  String get authSendResetLink;
+
+  /// No description provided for @changePasswordAccountSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Account Security'**
+  String get changePasswordAccountSecurity;
+
+  /// No description provided for @changePasswordCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current Password'**
+  String get changePasswordCurrent;
+
+  /// No description provided for @changePasswordNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New Password'**
+  String get changePasswordNew;
+
+  /// No description provided for @changePasswordConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm New Password'**
+  String get changePasswordConfirm;
+
+  /// No description provided for @changePasswordSignOutOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out other devices'**
+  String get changePasswordSignOutOthers;
+
+  /// No description provided for @changePasswordSignOutOthersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke active sessions on your other phones'**
+  String get changePasswordSignOutOthersSubtitle;
+
+  /// No description provided for @changePasswordUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Password'**
+  String get changePasswordUpdate;
+
+  /// No description provided for @onboardingSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip Setup'**
+  String get onboardingSkip;
+
+  /// No description provided for @onboardingPreferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferences'**
+  String get onboardingPreferences;
+
+  /// No description provided for @onboardingBudgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Budgets'**
+  String get onboardingBudgets;
+
+  /// No description provided for @onboardingFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish & Go to Dashboard'**
+  String get onboardingFinish;
+
+  /// No description provided for @onboardingWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Taka Tracker'**
+  String get onboardingWelcome;
+
+  /// No description provided for @onboardingLivePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Live Preview'**
+  String get onboardingLivePreview;
+
+  /// No description provided for @onboardingSetupAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Set Up Your Accounts (BDT)'**
+  String get onboardingSetupAccounts;
+
+  /// No description provided for @onboardingBudgetStarter.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly Budget Starter'**
+  String get onboardingBudgetStarter;
+
+  /// No description provided for @assumptionsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'How Taka Tracker Calculates Your Numbers'**
+  String get assumptionsHeading;
+
+  /// No description provided for @assumptionsEditLoans.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Loans'**
+  String get assumptionsEditLoans;
+
+  /// No description provided for @assumptionsEditAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Accounts'**
+  String get assumptionsEditAccounts;
+
+  /// No description provided for @assumptionsChangeStartDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Start Date'**
+  String get assumptionsChangeStartDate;
 }
 
 class _AppLocalizationsDelegate

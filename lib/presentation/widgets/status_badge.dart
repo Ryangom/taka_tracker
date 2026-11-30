@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/calculators/budget_calculator.dart';
 import '../../domain/calculators/loan_calculator.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Pill badge for [LoanStatus], [BudgetStatus] and credit-card utilization.
 class StatusBadge extends StatelessWidget {
@@ -9,6 +10,8 @@ class StatusBadge extends StatelessWidget {
     required this.label,
     required this.color,
     this.icon,
+    this.loanStatus,
+    this.budgetStatus,
   });
 
   factory StatusBadge.loan(LoanStatus status) {
@@ -16,6 +19,7 @@ class StatusBadge extends StatelessWidget {
       label: status.label,
       color: _loanColor(status),
       icon: _loanIcon(status),
+      loanStatus: status,
     );
   }
 
@@ -24,6 +28,7 @@ class StatusBadge extends StatelessWidget {
       label: status.label,
       color: _budgetValueColor(status),
       icon: _budgetIcon(status),
+      budgetStatus: status,
     );
   }
 
@@ -41,6 +46,30 @@ class StatusBadge extends StatelessWidget {
   final String label;
   final Color color;
   final IconData? icon;
+  final LoanStatus? loanStatus;
+  final BudgetStatus? budgetStatus;
+
+  String _resolvedLabel(AppLocalizations? l10n) {
+    final loan = loanStatus;
+    if (loan != null) {
+      return switch (loan) {
+        LoanStatus.cleared => l10n?.statusCleared ?? loan.label,
+        LoanStatus.overdue => l10n?.statusOverdue ?? loan.label,
+        LoanStatus.dueSoon => l10n?.statusDueSoon ?? loan.label,
+        LoanStatus.onTrack => l10n?.statusOnTrack ?? loan.label,
+      };
+    }
+    final budget = budgetStatus;
+    if (budget != null) {
+      return switch (budget) {
+        BudgetStatus.none => l10n?.budgetStatusNone ?? budget.label,
+        BudgetStatus.ok => l10n?.budgetStatusOk ?? budget.label,
+        BudgetStatus.watch => l10n?.budgetStatusWatch ?? budget.label,
+        BudgetStatus.over => l10n?.budgetStatusOver ?? budget.label,
+      };
+    }
+    return label;
+  }
 
   static Color _loanColor(LoanStatus status) {
     switch (status) {
@@ -96,6 +125,7 @@ class StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
@@ -110,7 +140,7 @@ class StatusBadge extends StatelessWidget {
             const SizedBox(width: 4),
           ],
           Text(
-            label,
+            _resolvedLabel(l10n),
             style: TextStyle(
               color: color,
               fontWeight: FontWeight.w700,

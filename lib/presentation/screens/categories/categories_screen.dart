@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../domain/entities/entities.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/category_badge.dart';
@@ -15,26 +16,28 @@ class CategoriesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final categories = ref.watch(categoryViewsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Categories')),
+      appBar: AppBar(title: Text(l10n?.moreCategories ?? 'Categories')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showAppBottomSheet<void>(
           context: context,
           builder: (_) => const CategoryFormSheet(),
         ),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Add'),
+        label: Text(l10n?.actionAdd ?? 'Add'),
       ),
       body: ResponsiveCenter(
         maxWidth: 860,
         child: categories.when(
           data: (items) {
             if (items.isEmpty) {
-              return const EmptyStateView(
+              return EmptyStateView(
                 icon: Icons.category_outlined,
-                title: 'No categories',
-                message: 'Add a category to organize transactions.',
+                title: l10n?.categoriesEmptyTitle ?? 'No categories',
+                message: l10n?.categoriesEmptyMessage ??
+                    'Add a category to organize transactions.',
               );
             }
             final grouped = <CategoryKind, List<CategoryView>>{};
@@ -45,7 +48,7 @@ class CategoriesScreen extends ConsumerWidget {
               padding: const EdgeInsets.only(bottom: 88),
               children: [
                 for (final entry in grouped.entries) ...[
-                  SectionHeader(title: _label(entry.key)),
+                  SectionHeader(title: _label(entry.key, l10n)),
                   for (final c in entry.value)
                     ListTile(
                       leading: CategoryBadge(
@@ -54,7 +57,9 @@ class CategoriesScreen extends ConsumerWidget {
                       ),
                       title: Text(c.name),
                       subtitle: Text(
-                        c.isSystem ? 'System' : 'Custom',
+                        c.isSystem
+                            ? (l10n?.categoriesSystem ?? 'System')
+                            : (l10n?.categoriesCustom ?? 'Custom'),
                       ),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => showAppBottomSheet<void>(
@@ -75,14 +80,14 @@ class CategoriesScreen extends ConsumerWidget {
     );
   }
 
-  String _label(CategoryKind k) {
+  String _label(CategoryKind k, AppLocalizations? l10n) {
     switch (k) {
       case CategoryKind.expense:
-        return 'Expense';
+        return l10n?.typeExpense ?? 'Expense';
       case CategoryKind.income:
-        return 'Income';
+        return l10n?.typeIncome ?? 'Income';
       case CategoryKind.both:
-        return 'Both';
+        return l10n?.categoriesBoth ?? 'Both';
     }
   }
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
+
 /// Section header with an optional trailing widget (e.g. "See all").
 class SectionHeader extends StatelessWidget {
   const SectionHeader({
@@ -104,6 +106,7 @@ class ErrorStateView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final theme = Theme.of(context);
     return Center(
       child: Padding(
@@ -128,7 +131,7 @@ class ErrorStateView extends StatelessWidget {
                   FilledButton.icon(
                     onPressed: onRetry,
                     icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: const Text('Retry'),
+                    label: Text(l10n?.actionRetry ?? 'Retry'),
                   ),
                 ],
               ],

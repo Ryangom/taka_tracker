@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
 import '../../data/security/app_lock_service.dart';
+import '../../l10n/app_localizations.dart';
 import 'app_logo.dart';
 
 /// Wraps the app and gates access behind a 4-digit PIN / biometric lock screen
@@ -142,9 +143,10 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
         _verifying = false;
       });
     } else {
+      final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
       setState(() {
         _enteredPin = '';
-        _errorMessage = 'Incorrect PIN. Try again.';
+        _errorMessage = l10n?.appLockWrongPin ?? 'Incorrect PIN. Try again.';
         _verifying = false;
       });
     }
@@ -185,6 +187,7 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
       return widget.child;
     }
 
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     return Scaffold(
       body: Container(
         width: double.infinity,
@@ -205,10 +208,10 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
                       borderColor: Color(0x59FFFFFF),
                     ),
                     const SizedBox(height: 14),
-                    const Text(
-                      'Unlock Taka Tracker',
+                    Text(
+                      l10n?.appLockTitle ?? 'Unlock Taka Tracker',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,
@@ -217,7 +220,7 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Enter your 4-digit PIN',
+                      l10n?.appLockPrompt ?? 'Enter your 4-digit PIN',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 13,
@@ -321,6 +324,7 @@ class _PinKeypad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -337,7 +341,8 @@ class _PinKeypad extends StatelessWidget {
               _KeypadActionButton(
                 key: const Key('app_lock_biometric_button'),
                 icon: Icons.fingerprint,
-                tooltip: 'Unlock with biometrics',
+                tooltip:
+                    l10n?.appLockBiometricTooltip ?? 'Unlock with biometrics',
                 onPressed: onBiometric,
               )
             else
@@ -349,7 +354,7 @@ class _PinKeypad extends StatelessWidget {
             _KeypadActionButton(
               key: const Key('app_lock_backspace_button'),
               icon: Icons.backspace_outlined,
-              tooltip: 'Delete digit',
+              tooltip: l10n?.appLockDeleteDigit ?? 'Delete digit',
               onPressed: onBackspace,
             ),
           ],

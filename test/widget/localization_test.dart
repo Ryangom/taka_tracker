@@ -1,6 +1,11 @@
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:taka_tracker/data/database/database.dart';
 import 'package:taka_tracker/l10n/app_localizations.dart';
+import 'package:taka_tracker/presentation/providers.dart';
+import 'package:taka_tracker/presentation/screens/more/settings_screen.dart';
 
 void main() {
   Future<AppLocalizations> pumpForLocale(
@@ -207,6 +212,62 @@ void main() {
         expect(bn.transactionsEmpty, isNot(en.transactionsEmpty));
         expect(bn.assumptionEmiMonthly, isNot(en.assumptionEmiMonthly));
         expect(bn.assumptionTotalExpenses, isNot(en.assumptionTotalExpenses));
+      },
+    );
+
+    testWidgets(
+      'switching language in SettingsScreen updates UI live between English and Bangla',
+      (WidgetTester tester) async {
+        final db = AppDatabase.forTesting(NativeDatabase.memory());
+        addTearDown(db.close);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              databaseProvider.overrideWithValue(db),
+            ],
+            child: Consumer(
+              builder: (context, ref, _) {
+                final localeCode = ref.watch(localeCodeProvider);
+                return MaterialApp(
+                  locale: Locale(localeCode),
+                  localizationsDelegates:
+                      AppLocalizations.localizationsDelegates,
+                  supportedLocales: AppLocalizations.supportedLocales,
+                  home: const SettingsScreen(),
+                );
+              },
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Starts in English
+        expect(find.text('Settings'), findsOneWidget);
+        expect(find.text('Theme Mode'), findsOneWidget);
+        expect(find.text('Display Language'), findsOneWidget);
+        expect(find.text('Number Grouping'), findsOneWidget);
+
+        // Switch to Bangla
+        await tester.tap(find.text('বাংলা'));
+        await tester.pumpAndSettle();
+
+        expect(await db.settingsDao.get('localeCode'), 'bn');
+        expect(find.text('সেটিংস'), findsOneWidget);
+        expect(find.text('থিম মোড'), findsOneWidget);
+        expect(find.text('প্রদর্শনের ভাষা'), findsOneWidget);
+        expect(find.text('সংখ্যা বিন্যাস'), findsOneWidget);
+        expect(find.text('Theme Mode'), findsNothing);
+        expect(find.text('Display Language'), findsNothing);
+
+        // Switch back to English
+        await tester.tap(find.text('English'));
+        await tester.pumpAndSettle();
+
+        expect(await db.settingsDao.get('localeCode'), 'en');
+        expect(find.text('Settings'), findsOneWidget);
+        expect(find.text('Theme Mode'), findsOneWidget);
+        expect(find.text('Display Language'), findsOneWidget);
       },
     );
   });

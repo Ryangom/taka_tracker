@@ -49,19 +49,39 @@ class RecurringCalculator {
   }
 
   /// Sum of expense amounts due within [windowDays] from [today] (inclusive),
-  /// including overdue rules. Used to subtract upcoming bills from safe spend.
+  /// including every overdue occurrence and all occurrences falling on/before
+  /// `today + windowDays`. Used to subtract upcoming bills from safe spend.
+  ///
+  /// Each rule is advanced from its `nextDueDate` by its frequency. Iteration
+  /// is capped at [maxOccurrences] per rule so an ancient `nextDueDate` can
+  /// never loop forever.
   int upcomingBillsAmount(
     Iterable<RecurringRuleView> rules,
     DateTime today, {
     int windowDays = 30,
+    int maxOccurrences = 60,
   }) {
-    final start = _dayStart(today);
-    final end = start.add(Duration(days: windowDays));
-    return rules.where((r) {
-      if (!r.isExpense) return false;
-      final due = _dayStart(r.nextDueDate);
-      return !due.isAfter(end);
-    }).fold(0, (sum, r) => sum + r.amount);
+    final end = _dayStart(today).add(Duration(days: windowDays));
+    var total = 0;
+    for (final r in rules) {
+      if (!r.isExpense) continue;
+      var due = _dayStart(r.nextDueDate);
+      final day = r.dayOfMonth ?? due.day;
+      var iterations = 0;
+      while (!due.isAfter(end) && iterations < maxOccurrences) {
+        total += r.amount;
+        iterations++;
+        switch (r.frequency) {
+          case RecurringFrequency.weekly:
+            due = due.add(const Duration(days: 7));
+          case RecurringFrequency.monthly:
+            due = _withDay(_loans.addMonths(due, 1), day);
+          case RecurringFrequency.yearly:
+            due = _withDay(_loans.addMonths(due, 12), day);
+        }
+      }
+    }
+    return total;
   }
 
   DateTime _withDay(DateTime date, int day) {

@@ -78,6 +78,10 @@ class DashboardCalculator {
   }
 
   /// EMIs due within [windowDays] from [today] (loans not yet cleared).
+  ///
+  /// Sums `monthlyEmi` for every unpaid installment — including all overdue
+  /// installments — whose scheduled due date is on or before
+  /// `today + windowDays`. Only remaining installments (`left`) are counted.
   int emiDueWithin(
     Iterable<LoanView> loans,
     Iterable<TxnView> txns,
@@ -85,15 +89,19 @@ class DashboardCalculator {
     DateTime today, {
     int windowDays = 30,
   }) {
-    final start = _dayStart(today);
-    final end = start.add(Duration(days: windowDays));
+    final end = _dayStart(today).add(Duration(days: windowDays));
     return loans.fold(0, (sum, loan) {
       final paid = _loans.paid(loan, txns, trackingStart);
-      final next = _loans.nextDue(loan, paid);
-      if (next == null) return sum; // cleared
-      final due = _dayStart(next);
-      if (due.isAfter(end)) return sum;
-      return sum + loan.monthlyEmi;
+      final left = _loans.left(paid, loan);
+      if (left == 0) return sum; // cleared
+      var due = 0;
+      for (var i = 0; i < left; i++) {
+        final installmentDue =
+            _dayStart(_loans.addMonths(loan.firstDueDate, paid + i));
+        if (installmentDue.isAfter(end)) break;
+        due += loan.monthlyEmi;
+      }
+      return sum + due;
     });
   }
 

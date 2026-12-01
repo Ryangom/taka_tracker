@@ -385,5 +385,18 @@
   "assumptionsTransferBody": "আপনার নিজের অ্যাকাউন্টগুলোর মধ্যে স্থানান্তর (যেমন ব্যাংক → নগদ, ব্যাংক → মোবাইল ওয়ালেট, বা ব্যাংক থেকে ক্রেডিট কার্ড বিল পরিশোধ) উভয় অ্যাকাউন্টের ব্যালেন্স সঠিকভাবে সমন্বয় করে, কিন্তু মাসিক আয় বা খরচের মোট বাড়ায় না।",
   "assumptionsEditLoans": "ঋণ সম্পাদনা",
   "assumptionsEditAccounts": "অ্যাকাউন্ট সম্পাদনা",
-  "assumptionsChangeStartDate": "শুরুর তারিখ পরিবর্তন"
+  "assumptionsChangeStartDate": "শুরুর তারিখ পরিবর্তন",
+
+  "appLockTooManyAttempts": "অনেকবার ভুল চেষ্টা হয়েছে। {seconds} সেকেন্ড পর আবার চেষ্টা করুন।",
+
+  "breakdownTitle": "হিসাবটি যেভাবে করা হয়েছে",
+  "breakdownCardOverpayment": "কার্ড অতিরিক্ত পরিশোধ ক্রেডিট",
+  "breakdownEarmarkedSavings": "নির্ধারিত সঞ্চয়",
+  "breakdownEmiCommitments": "ইএমআই দায়",
+  "breakdownEmiCommitmentsNote": "অবশিষ্ট নির্ধারিত কিস্তিসমূহ",
+  "breakdownSafeToSpendTitle": "নিরাপদে খরচযোগ্য (৩০ দিন)",
+  "breakdownEmisDue30d": "বকেয়া ও আগামী ৩০ দিনের ইএমআই",
+  "breakdownRecurringBills30d": "বকেয়া ও আগামী ৩০ দিনের বিল",
+  "breakdownSavingsExcludedNote": "নির্ধারিত সঞ্চয় লক্ষ্যমাত্রা নিরাপদে খরচযোগ্য হিসাব থেকে বাদ রাখা হয়েছে।",
+  "breakdownViewAssumptions": "হিসাবের নীতিমালা দেখুন"
 }

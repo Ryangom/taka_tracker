@@ -2299,6 +2299,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Change Start Date'**
   String get assumptionsChangeStartDate;
+
+  /// No description provided for @appLockTooManyAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Try again in {seconds}s.'**
+  String appLockTooManyAttempts(int seconds);
+
+  /// No description provided for @breakdownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How this is calculated'**
+  String get breakdownTitle;
+
+  /// No description provided for @breakdownCardOverpayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Card Overpayment Credit'**
+  String get breakdownCardOverpayment;
+
+  /// No description provided for @breakdownEarmarkedSavings.
+  ///
+  /// In en, this message translates to:
+  /// **'Earmarked Savings'**
+  String get breakdownEarmarkedSavings;
+
+  /// No description provided for @breakdownEmiCommitments.
+  ///
+  /// In en, this message translates to:
+  /// **'EMI Commitments'**
+  String get breakdownEmiCommitments;
+
+  /// No description provided for @breakdownEmiCommitmentsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining scheduled installments'**
+  String get breakdownEmiCommitmentsNote;
+
+  /// No description provided for @breakdownSafeToSpendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe to Spend (30 days)'**
+  String get breakdownSafeToSpendTitle;
+
+  /// No description provided for @breakdownEmisDue30d.
+  ///
+  /// In en, this message translates to:
+  /// **'EMIs Due (overdue + 30d)'**
+  String get breakdownEmisDue30d;
+
+  /// No description provided for @breakdownRecurringBills30d.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring Bills (overdue + 30d)'**
+  String get breakdownRecurringBills30d;
+
+  /// No description provided for @breakdownSavingsExcludedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Earmarked savings goals are excluded from Safe to Spend.'**
+  String get breakdownSavingsExcludedNote;
+
+  /// No description provided for @breakdownViewAssumptions.
+  ///
+  /// In en, this message translates to:
+  /// **'View Tracking Assumptions'**
+  String get breakdownViewAssumptions;
 }
 
 class _AppLocalizationsDelegate

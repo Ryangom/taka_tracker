@@ -1,8 +1,72 @@
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taka_tracker/data/notifications/reminder_notification_service.dart';
 import 'package:taka_tracker/domain/calculators/budget_calculator.dart';
 import 'package:taka_tracker/domain/entities/entities.dart';
 import 'package:taka_tracker/presentation/providers.dart' show BudgetWatchItem;
+import 'package:timezone/timezone.dart' as tz;
+
+class _FakeSchedulerClient implements NotificationSchedulerClient {
+  final List<int> cancelledIds = [];
+  int cancelAllCalls = 0;
+  final List<({int id, String? title, String? body, tz.TZDateTime scheduledAt})>
+      scheduled = [];
+  final List<({int id, String? title, String? body})> shown = [];
+
+  void resetCounts() {
+    cancelledIds.clear();
+    cancelAllCalls = 0;
+    scheduled.clear();
+    shown.clear();
+  }
+
+  @override
+  Future<bool?> initialize(InitializationSettings settings) async => true;
+
+  @override
+  Future<bool> requestPermissions() async => true;
+
+  @override
+  Future<void> cancel(int id) async {
+    cancelledIds.add(id);
+  }
+
+  @override
+  Future<void> cancelAll() async {
+    cancelAllCalls++;
+  }
+
+  @override
+  Future<void> zonedSchedule(
+    int id,
+    String? title,
+    String? body,
+    tz.TZDateTime scheduledDate,
+    NotificationDetails notificationDetails, {
+    required AndroidScheduleMode androidScheduleMode,
+    required UILocalNotificationDateInterpretation
+        uiLocalNotificationDateInterpretation,
+  }) async {
+    scheduled.add(
+      (
+        id: id,
+        title: title,
+        body: body,
+        scheduledAt: scheduledDate,
+      ),
+    );
+  }
+
+  @override
+  Future<void> show(
+    int id,
+    String? title,
+    String? body,
+    NotificationDetails? notificationDetails,
+  ) async {
+    shown.add((id: id, title: title, body: body));
+  }
+}
 
 void main() {
   final trackingStart = DateTime(2026, 11, 28);
@@ -388,6 +452,167 @@ void main() {
         expect(eveningReminders.single.scheduledAt.isUtc, isTrue);
       },
     );
+
+    test(
+      'computes localized Bangla titles and bodies with Bangla digits for all 5 reminder kinds',
+      () {
+        final internetBill = RecurringRuleView(
+          id: 'rec-internet',
+          title: 'Broadband',
+          type: TransactionType.expense,
+          category: 'Utilities',
+          accountFrom: 'bKash',
+          amount: 120000, // ৳1,200
+          frequency: RecurringFrequency.monthly,
+          nextDueDate: DateTime(2026, 12, 10),
+        );
+        final pabo = IouView(
+          id: 'iou-pabo',
+          direction: IouDirection.pabo,
+          personName: 'Rahim',
+          amount: 500000, // ৳5,000
+          givenDate: DateTime(2026, 11, 20),
+          dueDate: DateTime(2026, 12, 6),
+        );
+        final dibo = IouView(
+          id: 'iou-dibo',
+          direction: IouDirection.dibo,
+          personName: 'Karim',
+          amount: 300000, // ৳3,000
+          givenDate: DateTime(2026, 11, 20),
+          dueDate: DateTime(2026, 12, 9),
+        );
+        const watchItem = BudgetWatchItem(
+          line: BudgetLineView(
+            id: 'b-watch',
+            category: 'Food',
+            monthlyBudget: 1000000, // ৳10,000
+          ),
+          spent: 850000, // ৳8,500
+          status: BudgetStatus.watch,
+          pctUsed: 0.85,
+        );
+        const exceededItem = BudgetWatchItem(
+          line: BudgetLineView(
+            id: 'b-over',
+            category: 'Shopping',
+            monthlyBudget: 500000, // ৳5,000
+          ),
+          spent: 620000, // ৳6,200
+          status: BudgetStatus.over,
+          pctUsed: 1.24,
+        );
+
+        final reminders = ReminderPlan.compute(
+          loans: [meghnaLoan()],
+          accounts: [cityVisaCard()],
+          txns: const [],
+          recurringRules: [internetBill],
+          ious: [pabo, dibo],
+          budgetWatch: const [watchItem, exceededItem],
+          trackingStart: trackingStart,
+          leadDays: 3,
+          now: now,
+          localeCode: 'bn',
+          banglaDigits: true,
+        );
+
+        expect(reminders, hasLength(7));
+
+        final emi = reminders.firstWhere((r) => r.kind == ReminderKind.emi);
+        expect(emi.title, contains('ইএমআই'));
+        expect(emi.body, contains('৳২৫,০০০'));
+        expect(emi.body, contains('৮ ডিসেম্বর ২০২৬'));
+
+        final card =
+            reminders.firstWhere((r) => r.kind == ReminderKind.creditCard);
+        expect(card.title, contains('বিল'));
+        expect(card.body, contains('৳১৮,২১২'));
+        expect(card.body, contains('১৫ ডিসেম্বর ২০২৬'));
+
+        final recurring =
+            reminders.firstWhere((r) => r.kind == ReminderKind.recurring);
+        expect(recurring.title, contains('Broadband'));
+        expect(recurring.title, contains('বিল'));
+        expect(recurring.body, contains('৳১,২০০'));
+        expect(recurring.body, contains('১০ ডিসেম্বর ২০২৬'));
+
+        final ious = reminders.where((r) => r.kind == ReminderKind.iou).toList();
+        expect(ious, hasLength(2));
+        final paboReminder = ious.firstWhere((r) => r.title.contains('Rahim'));
+        expect(paboReminder.title, contains('৳৫,০০০'));
+        expect(paboReminder.title, contains('পাবো'));
+        expect(paboReminder.body, contains('৬ ডিসেম্বর ২০২৬'));
+
+        final diboReminder = ious.firstWhere((r) => r.title.contains('Karim'));
+        expect(diboReminder.title, contains('৳৩,০০০'));
+        expect(diboReminder.title, contains('দিবো'));
+        expect(diboReminder.body, contains('৯ ডিসেম্বর ২০২৬'));
+
+        final budgets =
+            reminders.where((r) => r.kind == ReminderKind.budget).toList();
+        expect(budgets, hasLength(2));
+        final watchReminder =
+            budgets.firstWhere((r) => r.title.contains('Food'));
+        expect(watchReminder.title, contains('৮৫%'));
+        expect(watchReminder.body, contains('৳৮,৫০০'));
+        expect(watchReminder.body, contains('৳১০,০০০'));
+
+        final overReminder =
+            budgets.firstWhere((r) => r.title.contains('Shopping'));
+        expect(overReminder.title, contains('বাজেট'));
+        expect(overReminder.title, contains('অতিক্রম'));
+        expect(overReminder.body, contains('৳৬,২০০'));
+        expect(overReminder.body, contains('৳৫,০০০'));
+      },
+    );
+  });
+
+  group('ReminderPlan.diff', () {
+    ScheduledReminder makeReminder(
+      int id, {
+      String title = 'Title',
+      String body = 'Body',
+      DateTime? scheduledAt,
+      DateTime? dueDate,
+    }) {
+      return ScheduledReminder(
+        id: id,
+        kind: ReminderKind.emi,
+        title: title,
+        body: body,
+        scheduledAt: scheduledAt ?? DateTime(2026, 12, 5, 9),
+        dueDate: dueDate ?? DateTime(2026, 12, 8),
+      );
+    }
+
+    test('returns empty diff when lists have identical schedules', () {
+      final a = [makeReminder(1), makeReminder(2, title: 'Card')];
+      final b = [makeReminder(1), makeReminder(2, title: 'Card')];
+
+      final diff = ReminderPlan.diff(a, b);
+      expect(diff.isEmpty, isTrue);
+      expect(diff.toCancel, isEmpty);
+      expect(diff.toSchedule, isEmpty);
+    });
+
+    test('identifies added, updated, and removed reminders', () {
+      final prev = [
+        makeReminder(1, title: 'Unchanged'),
+        makeReminder(2, title: 'Old title'),
+        makeReminder(3, title: 'Removed'),
+      ];
+      final next = [
+        makeReminder(1, title: 'Unchanged'),
+        makeReminder(2, title: 'New title'),
+        makeReminder(4, title: 'Added'),
+      ];
+
+      final diff = ReminderPlan.diff(prev, next);
+      expect(diff.isEmpty, isFalse);
+      expect(diff.toCancel, [3]);
+      expect(diff.toSchedule.map((r) => r.id).toList(), [2, 4]);
+    });
   });
 
   group('ReminderNotificationService', () {
@@ -412,5 +637,73 @@ void main() {
       await service.sendTestReminder();
       await service.cancelAll();
     });
+
+    test(
+      'syncReminders is diff-based: no-op on identical list, cancels only removed, reschedules only updated',
+      () async {
+        final fake = _FakeSchedulerClient();
+        final service = ReminderNotificationService(client: fake);
+
+        final emi = ScheduledReminder(
+          id: 101,
+          kind: ReminderKind.emi,
+          title: 'Meghna EMI due soon',
+          body: '৳25,000 due on 8 Dec 2026',
+          scheduledAt: DateTime(2026, 12, 5, 9),
+          dueDate: DateTime(2026, 12, 8),
+        );
+        final card = ScheduledReminder(
+          id: 202,
+          kind: ReminderKind.creditCard,
+          title: 'City Visa bill due soon',
+          body: '৳18,212 owed — due on 15 Dec 2026',
+          scheduledAt: DateTime(2026, 12, 12, 9),
+          dueDate: DateTime(2026, 12, 15),
+        );
+
+        // 1. Initial sync schedules both without calling cancelAll.
+        await service.syncReminders([emi, card]);
+        expect(fake.cancelAllCalls, 0);
+        expect(fake.cancelledIds, isEmpty);
+        expect(fake.scheduled.map((s) => s.id), [101, 202]);
+
+        // 2. Syncing the exact same list again does 0 cancels and 0 schedules.
+        fake.resetCounts();
+        await service.syncReminders([emi, card]);
+        expect(fake.cancelAllCalls, 0);
+        expect(fake.cancelledIds, isEmpty);
+        expect(fake.scheduled, isEmpty);
+
+        // 3. Removing 1 of 2 reminders cancels only that 1 ID.
+        fake.resetCounts();
+        await service.syncReminders([emi]);
+        expect(fake.cancelAllCalls, 0);
+        expect(fake.cancelledIds, [202]);
+        expect(fake.scheduled, isEmpty);
+
+        // 4. Updating 1 reminder reschedules only that 1 ID.
+        fake.resetCounts();
+        final updatedEmi = ScheduledReminder(
+          id: 101,
+          kind: ReminderKind.emi,
+          title: 'Meghna EMI due soon',
+          body: '৳26,000 due on 8 Dec 2026',
+          scheduledAt: DateTime(2026, 12, 5, 9),
+          dueDate: DateTime(2026, 12, 8),
+        );
+        await service.syncReminders([updatedEmi]);
+        expect(fake.cancelAllCalls, 0);
+        expect(fake.cancelledIds, isEmpty);
+        expect(fake.scheduled.map((s) => s.id), [101]);
+        expect(fake.scheduled.single.body, '৳26,000 due on 8 Dec 2026');
+
+        // 5. cancelAll clears tracked reminders so next sync schedules again.
+        fake.resetCounts();
+        await service.cancelAll();
+        expect(fake.cancelAllCalls, 1);
+        await service.syncReminders([updatedEmi]);
+        expect(fake.scheduled.map((s) => s.id), [101]);
+      },
+    );
   });
 }

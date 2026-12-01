@@ -8,9 +8,11 @@ import 'package:intl/intl.dart';
 import '../../../app/router.dart';
 import '../../../app/theme.dart';
 import '../../../domain/calculators/account_calculator.dart';
+import '../../../domain/calculators/dashboard_calculator.dart';
 import '../../../domain/entities/entities.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
+import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_icons.dart';
 import '../../widgets/app_logo.dart';
 import '../../widgets/category_badge.dart';
@@ -19,6 +21,7 @@ import '../../widgets/responsive_layout.dart';
 import '../../widgets/state_views.dart';
 import '../../widgets/status_badge.dart';
 import '../quick_add/quick_add_sheet.dart';
+import 'dashboard_breakdown_sheet.dart';
 
 /// Executive dashboard: Hero Net Position + Safe to Spend, KPI grid, quick
 /// actions, monthly cash flow, action-required strip, accounts strip, budget
@@ -169,6 +172,7 @@ class _DashboardBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final safeToSpend = ref.watch(safeToSpendProvider);
+    final breakdown = ref.watch(dashboardBreakdownProvider);
     final monthly = ref.watch(monthlySummaryProvider);
     final loans = ref.watch(upcomingLoansProvider);
     final dueRecurring = ref.watch(dueRecurringProvider);
@@ -188,7 +192,11 @@ class _DashboardBody extends ConsumerWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.symmetric(vertical: 8),
         children: [
-          _HeroCard(data: data, safeToSpend: safeToSpend),
+          _HeroCard(
+            data: data,
+            safeToSpend: safeToSpend,
+            breakdown: breakdown.asData?.value,
+          ),
           const _KpiGrid(),
           const _QuickActionsRow(),
           if (monthly.asData != null)
@@ -343,10 +351,35 @@ class _PaboDiboHomeCard extends StatelessWidget {
 }
 
 class _HeroCard extends StatelessWidget {
-  const _HeroCard({required this.data, required this.safeToSpend});
+  const _HeroCard({
+    required this.data,
+    required this.safeToSpend,
+    this.breakdown,
+  });
 
   final DashboardSnapshot data;
   final AsyncValue<int> safeToSpend;
+  final DashboardBreakdown? breakdown;
+
+  void _openBreakdown(
+    BuildContext context,
+    DashboardBreakdown value, {
+    required bool focusSafeToSpend,
+  }) {
+    unawaited(
+      showAppBottomSheet<void>(
+        context: context,
+        builder: (sheetCtx) => DashboardBreakdownSheet(
+          breakdown: value,
+          focusSafeToSpend: focusSafeToSpend,
+          onViewAssumptions: () {
+            Navigator.of(sheetCtx).pop();
+            unawaited(context.push('/assumptions'));
+          },
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -355,6 +388,7 @@ class _HeroCard extends StatelessWidget {
     final gradient = theme.brightness == Brightness.dark
         ? AppGradients.heroDark
         : AppGradients.hero;
+    final breakdownValue = breakdown;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       child: Container(
@@ -366,9 +400,37 @@ class _HeroCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              l10n?.dashboardNetPosition ?? 'Net Position',
-              style: const TextStyle(color: Colors.white70, fontSize: 13),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n?.dashboardNetPosition ?? 'Net Position',
+                    style: const TextStyle(color: Colors.white70, fontSize: 13),
+                  ),
+                ),
+                IconButton(
+                  key: const Key('hero_breakdown_button'),
+                  onPressed: breakdownValue == null
+                      ? null
+                      : () => _openBreakdown(
+                            context,
+                            breakdownValue,
+                            focusSafeToSpend: false,
+                          ),
+                  icon: const Icon(
+                    Icons.info_outline_rounded,
+                    color: Colors.white70,
+                    size: 18,
+                  ),
+                  tooltip: l10n?.breakdownTitle ?? 'How this is calculated',
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 4),
             FittedBox(
@@ -385,42 +447,71 @@ class _HeroCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.16),
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                key: const Key('safe_to_spend_pill'),
                 borderRadius: BorderRadius.circular(999),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.bolt_rounded, color: Colors.white, size: 16),
-                  const SizedBox(width: 6),
-                  Text(
-                    l10n?.dashboardSafeToSpend ?? 'Safe to spend',
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
-                  ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: safeToSpend.when(
-                        data: (v) => MoneyText(
-                          paisa: v,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
-                          ),
+                onTap: breakdownValue == null
+                    ? null
+                    : () => _openBreakdown(
+                          context,
+                          breakdownValue,
+                          focusSafeToSpend: true,
                         ),
-                        loading: () => const SizedBox(width: 12, height: 12),
-                        error: (_, __) => const Text(
-                          '—',
-                          style: TextStyle(color: Colors.white),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.bolt_rounded,
+                        color: Colors.white,
+                        size: 16,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        l10n?.dashboardSafeToSpend ?? 'Safe to spend',
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
                         ),
                       ),
-                    ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: safeToSpend.when(
+                            data: (v) => MoneyText(
+                              paisa: v,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            loading: () =>
+                                const SizedBox(width: 12, height: 12),
+                            error: (_, __) => const Text(
+                              '—',
+                              style: TextStyle(color: Colors.white),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.info_outline_rounded,
+                        color: Colors.white70,
+                        size: 14,
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
             const SizedBox(height: 12),

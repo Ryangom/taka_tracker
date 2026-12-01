@@ -125,6 +125,8 @@ final scheduledRemindersProvider =
   final budgets = await ref.watch(budgetWatchProvider.future);
   final settings = await ref.watch(appSettingsProvider.future);
   final grouping = ref.watch(numberGroupingProvider);
+  final localeCode = ref.watch(localeCodeProvider);
+  final banglaDigits = ref.watch(banglaDigitsProvider);
   return ReminderPlan.compute(
     loans: loans,
     accounts: accounts,
@@ -136,6 +138,8 @@ final scheduledRemindersProvider =
     leadDays: settings.emiReminderLeadDays,
     now: DateTime.now(),
     grouping: grouping,
+    localeCode: localeCode,
+    banglaDigits: banglaDigits,
   );
 });
 
@@ -774,6 +778,28 @@ final safeToSpendProvider =
   const calc = DashboardCalculator();
   return calc.safeToSpend(
     accounts: accounts,
+    loans: loans,
+    recurringRules: recurring,
+    txns: txns,
+    trackingStart: settings.trackingStartDate,
+    today: DateTime.now().toUtc(),
+  );
+});
+
+/// Detailed Net Position & Safe-to-Spend breakdown for the dashboard explainer
+/// sheet.
+final dashboardBreakdownProvider =
+    FutureProvider.autoDispose<DashboardBreakdown>((ref) async {
+  final accounts = await ref.watch(allAccountViewsProvider.future);
+  final goals = await ref.watch(savingsViewsProvider.future);
+  final loans = await ref.watch(loanViewsProvider.future);
+  final recurring = await ref.watch(recurringViewsProvider.future);
+  final txns = await ref.watch(txnViewsProvider.future);
+  final settings = await ref.watch(appSettingsProvider.future);
+  const calc = DashboardCalculator();
+  return calc.breakdown(
+    accounts: accounts,
+    goals: goals,
     loans: loans,
     recurringRules: recurring,
     txns: txns,

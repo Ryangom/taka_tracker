@@ -1156,4 +1156,40 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get assumptionsChangeStartDate => 'শুরুর তারিখ পরিবর্তন';
+
+  @override
+  String appLockTooManyAttempts(int seconds) {
+    return 'অনেকবার ভুল চেষ্টা হয়েছে। $seconds সেকেন্ড পর আবার চেষ্টা করুন।';
+  }
+
+  @override
+  String get breakdownTitle => 'হিসাবটি যেভাবে করা হয়েছে';
+
+  @override
+  String get breakdownCardOverpayment => 'কার্ড অতিরিক্ত পরিশোধ ক্রেডিট';
+
+  @override
+  String get breakdownEarmarkedSavings => 'নির্ধারিত সঞ্চয়';
+
+  @override
+  String get breakdownEmiCommitments => 'ইএমআই দায়';
+
+  @override
+  String get breakdownEmiCommitmentsNote => 'অবশিষ্ট নির্ধারিত কিস্তিসমূহ';
+
+  @override
+  String get breakdownSafeToSpendTitle => 'নিরাপদে খরচযোগ্য (৩০ দিন)';
+
+  @override
+  String get breakdownEmisDue30d => 'বকেয়া ও আগামী ৩০ দিনের ইএমআই';
+
+  @override
+  String get breakdownRecurringBills30d => 'বকেয়া ও আগামী ৩০ দিনের বিল';
+
+  @override
+  String get breakdownSavingsExcludedNote =>
+      'নির্ধারিত সঞ্চয় লক্ষ্যমাত্রা নিরাপদে খরচযোগ্য হিসাব থেকে বাদ রাখা হয়েছে।';
+
+  @override
+  String get breakdownViewAssumptions => 'হিসাবের নীতিমালা দেখুন';
 }

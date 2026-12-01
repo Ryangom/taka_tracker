@@ -28,10 +28,69 @@ class ScheduledReminder {
   final String body;
   final DateTime scheduledAt; // 09:00 local/UTC on (dueDate - leadDays)
   final DateTime dueDate;
+
+  bool sameScheduleAs(ScheduledReminder other) {
+    return id == other.id &&
+        kind == other.kind &&
+        title == other.title &&
+        body == other.body &&
+        scheduledAt.toUtc() == other.scheduledAt.toUtc() &&
+        dueDate.toUtc() == other.dueDate.toUtc();
+  }
+}
+
+class ReminderSyncDiff {
+  const ReminderSyncDiff({required this.toCancel, required this.toSchedule});
+
+  final List<int> toCancel;
+  final List<ScheduledReminder> toSchedule;
+
+  bool get isEmpty => toCancel.isEmpty && toSchedule.isEmpty;
 }
 
 class ReminderPlan {
   const ReminderPlan._();
+
+  static const List<String> _bnMonths = [
+    'জানুয়ারি',
+    'ফেব্রুয়ারি',
+    'মার্চ',
+    'এপ্রিল',
+    'মে',
+    'জুন',
+    'জুলাই',
+    'আগস্ট',
+    'সেপ্টেম্বর',
+    'অক্টোবর',
+    'নভেম্বর',
+    'ডিসেম্বর',
+  ];
+
+  static ReminderSyncDiff diff(
+    Iterable<ScheduledReminder> previous,
+    Iterable<ScheduledReminder> next,
+  ) {
+    final prevById = <int, ScheduledReminder>{
+      for (final item in previous) item.id: item,
+    };
+    final nextIds = <int>{};
+    final toSchedule = <ScheduledReminder>[];
+
+    for (final item in next) {
+      nextIds.add(item.id);
+      final prev = prevById[item.id];
+      if (prev == null || !prev.sameScheduleAs(item)) {
+        toSchedule.add(item);
+      }
+    }
+
+    final toCancel = <int>[
+      for (final id in prevById.keys)
+        if (!nextIds.contains(id)) id,
+    ];
+
+    return ReminderSyncDiff(toCancel: toCancel, toSchedule: toSchedule);
+  }
 
   static List<ScheduledReminder> compute({
     required Iterable<LoanView> loans,
@@ -44,11 +103,14 @@ class ReminderPlan {
     Iterable<IouView> ious = const [],
     Iterable<BudgetWatchItem> budgetWatch = const [],
     String grouping = 'en_IN',
+    String localeCode = 'en',
+    bool banglaDigits = false,
   }) {
     final safeLead = leadDays.clamp(0, 30);
     const loanCalc = LoanCalculator();
     const accCalc = AccountCalculator();
     final dateFmt = DateFormat('d MMM yyyy');
+    final isBangla = localeCode == 'bn';
     final reminders = <ScheduledReminder>[];
 
     for (final loan in loans) {
@@ -62,13 +124,24 @@ class ReminderPlan {
       final amountStr = MoneyFormat.takaWhole(
         loan.monthlyEmi,
         grouping: grouping,
+        banglaDigits: banglaDigits,
+      );
+      final dateStr = _formatDate(
+        next,
+        dateFmt,
+        isBangla: isBangla,
+        banglaDigits: banglaDigits,
       );
       reminders.add(
         ScheduledReminder(
           id: _stableId(ReminderKind.emi, loan.id),
           kind: ReminderKind.emi,
-          title: '${loan.name} EMI due soon',
-          body: '$amountStr due on ${dateFmt.format(next)}',
+          title: isBangla
+              ? '${loan.name} ইএমআই শীঘ্রই পরিশোধযোগ্য'
+              : '${loan.name} EMI due soon',
+          body: isBangla
+              ? '$dateStr তারিখে $amountStr পরিশোধ করতে হবে'
+              : '$amountStr due on $dateStr',
           scheduledAt: scheduledAt,
           dueDate: next,
         ),
@@ -87,13 +160,27 @@ class ReminderPlan {
       final scheduledAt = _scheduledAt(due, safeLead, isUtc: now.isUtc);
       if (!scheduledAt.isAfter(now)) continue;
 
-      final amountStr = MoneyFormat.takaWhole(owed, grouping: grouping);
+      final amountStr = MoneyFormat.takaWhole(
+        owed,
+        grouping: grouping,
+        banglaDigits: banglaDigits,
+      );
+      final dateStr = _formatDate(
+        due,
+        dateFmt,
+        isBangla: isBangla,
+        banglaDigits: banglaDigits,
+      );
       reminders.add(
         ScheduledReminder(
           id: _stableId(ReminderKind.creditCard, account.id),
           kind: ReminderKind.creditCard,
-          title: '${account.name} bill due soon',
-          body: '$amountStr owed — due on ${dateFmt.format(due)}',
+          title: isBangla
+              ? '${account.name} বিল শীঘ্রই পরিশোধযোগ্য'
+              : '${account.name} bill due soon',
+          body: isBangla
+              ? '$amountStr বকেয়া — $dateStr তারিখে পরিশোধযোগ্য'
+              : '$amountStr owed — due on $dateStr',
           scheduledAt: scheduledAt,
           dueDate: due,
         ),
@@ -110,13 +197,27 @@ class ReminderPlan {
       );
       if (!scheduledAt.isAfter(now)) continue;
 
-      final amountStr = MoneyFormat.takaWhole(rule.amount, grouping: grouping);
+      final amountStr = MoneyFormat.takaWhole(
+        rule.amount,
+        grouping: grouping,
+        banglaDigits: banglaDigits,
+      );
+      final dateStr = _formatDate(
+        rule.nextDueDate,
+        dateFmt,
+        isBangla: isBangla,
+        banglaDigits: banglaDigits,
+      );
       reminders.add(
         ScheduledReminder(
           id: _stableId(ReminderKind.recurring, rule.id),
           kind: ReminderKind.recurring,
-          title: '${rule.title} bill due soon',
-          body: '$amountStr due on ${dateFmt.format(rule.nextDueDate)}',
+          title: isBangla
+              ? '${rule.title} বিল শীঘ্রই পরিশোধযোগ্য'
+              : '${rule.title} bill due soon',
+          body: isBangla
+              ? '$dateStr তারিখে $amountStr পরিশোধযোগ্য'
+              : '$amountStr due on $dateStr',
           scheduledAt: scheduledAt,
           dueDate: rule.nextDueDate,
         ),
@@ -130,16 +231,30 @@ class ReminderPlan {
       final scheduledAt = _scheduledAt(due, safeLead, isUtc: now.isUtc);
       if (!scheduledAt.isAfter(now)) continue;
 
-      final amountStr = MoneyFormat.takaWhole(iou.amount, grouping: grouping);
-      final title = iou.isPabo
-          ? 'Collect $amountStr from ${iou.personName}'
-          : 'Repay $amountStr to ${iou.personName}';
+      final amountStr = MoneyFormat.takaWhole(
+        iou.amount,
+        grouping: grouping,
+        banglaDigits: banglaDigits,
+      );
+      final dateStr = _formatDate(
+        due,
+        dateFmt,
+        isBangla: isBangla,
+        banglaDigits: banglaDigits,
+      );
+      final title = isBangla
+          ? (iou.isPabo
+              ? '${iou.personName}-এর কাছ থেকে $amountStr পাবো'
+              : '${iou.personName}-কে $amountStr দিবো')
+          : (iou.isPabo
+              ? 'Collect $amountStr from ${iou.personName}'
+              : 'Repay $amountStr to ${iou.personName}');
       reminders.add(
         ScheduledReminder(
           id: _stableId(ReminderKind.iou, iou.id),
           kind: ReminderKind.iou,
           title: title,
-          body: 'Due on ${dateFmt.format(due)}',
+          body: isBangla ? 'নির্ধারিত তারিখ: $dateStr' : 'Due on $dateStr',
           scheduledAt: scheduledAt,
           dueDate: due,
         ),
@@ -153,20 +268,34 @@ class ReminderPlan {
       final dueDate = now.isUtc
           ? DateTime.utc(scheduledAt.year, scheduledAt.month, scheduledAt.day)
           : DateTime(scheduledAt.year, scheduledAt.month, scheduledAt.day);
-      final title = item.pctUsed >= 1.0
-          ? '${item.line.category} budget exceeded'
-          : '${item.line.category} budget at ${(item.pctUsed * 100).round()}%';
-      final spentStr = MoneyFormat.takaWhole(item.spent, grouping: grouping);
+      final rawPct = (item.pctUsed * 100).round().toString();
+      final pctStr =
+          banglaDigits ? MoneyFormat.toBanglaDigits(rawPct) : rawPct;
+      final title = isBangla
+          ? (item.pctUsed >= 1.0
+              ? '${item.line.category} বাজেট সীমা অতিক্রম করেছে'
+              : '${item.line.category} বাজেটের $pctStr% খরচ হয়েছে')
+          : (item.pctUsed >= 1.0
+              ? '${item.line.category} budget exceeded'
+              : '${item.line.category} budget at $pctStr%');
+      final spentStr = MoneyFormat.takaWhole(
+        item.spent,
+        grouping: grouping,
+        banglaDigits: banglaDigits,
+      );
       final budgetStr = MoneyFormat.takaWhole(
         item.line.monthlyBudget,
         grouping: grouping,
+        banglaDigits: banglaDigits,
       );
       reminders.add(
         ScheduledReminder(
           id: _stableId(ReminderKind.budget, item.line.id),
           kind: ReminderKind.budget,
           title: title,
-          body: '$spentStr of $budgetStr spent this month',
+          body: isBangla
+              ? 'এই মাসে $budgetStr-এর মধ্যে $spentStr খরচ হয়েছে'
+              : '$spentStr of $budgetStr spent this month',
           scheduledAt: scheduledAt,
           dueDate: dueDate,
         ),
@@ -179,6 +308,18 @@ class ReminderPlan {
       return a.id.compareTo(b.id);
     });
     return reminders;
+  }
+
+  static String _formatDate(
+    DateTime date,
+    DateFormat enFmt, {
+    required bool isBangla,
+    required bool banglaDigits,
+  }) {
+    final raw = isBangla
+        ? '${date.day} ${_bnMonths[date.month - 1]} ${date.year}'
+        : enFmt.format(date);
+    return banglaDigits ? MoneyFormat.toBanglaDigits(raw) : raw;
   }
 
   static DateTime _nextBudgetAlertTime(DateTime now) {
@@ -220,9 +361,121 @@ class ReminderPlan {
   }
 }
 
+abstract class NotificationSchedulerClient {
+  Future<bool?> initialize(InitializationSettings settings);
+  Future<bool> requestPermissions();
+  Future<void> cancel(int id);
+  Future<void> cancelAll();
+  Future<void> zonedSchedule(
+    int id,
+    String? title,
+    String? body,
+    tz.TZDateTime scheduledDate,
+    NotificationDetails notificationDetails, {
+    required AndroidScheduleMode androidScheduleMode,
+    required UILocalNotificationDateInterpretation
+        uiLocalNotificationDateInterpretation,
+  });
+  Future<void> show(
+    int id,
+    String? title,
+    String? body,
+    NotificationDetails? notificationDetails,
+  );
+}
+
+class _FlutterLocalNotificationsClient implements NotificationSchedulerClient {
+  _FlutterLocalNotificationsClient(this._plugin);
+
+  final FlutterLocalNotificationsPlugin _plugin;
+
+  @override
+  Future<bool?> initialize(InitializationSettings settings) {
+    return _plugin.initialize(settings);
+  }
+
+  @override
+  Future<bool> requestPermissions() async {
+    final android = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    if (android != null) {
+      final granted = await android.requestNotificationsPermission();
+      return granted ?? true;
+    }
+
+    final ios = _plugin.resolvePlatformSpecificImplementation<
+        IOSFlutterLocalNotificationsPlugin>();
+    if (ios != null) {
+      final granted = await ios.requestPermissions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      return granted ?? false;
+    }
+
+    final macos = _plugin.resolvePlatformSpecificImplementation<
+        MacOSFlutterLocalNotificationsPlugin>();
+    if (macos != null) {
+      final granted = await macos.requestPermissions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      return granted ?? false;
+    }
+
+    return true;
+  }
+
+  @override
+  Future<void> cancel(int id) => _plugin.cancel(id);
+
+  @override
+  Future<void> cancelAll() => _plugin.cancelAll();
+
+  @override
+  Future<void> zonedSchedule(
+    int id,
+    String? title,
+    String? body,
+    tz.TZDateTime scheduledDate,
+    NotificationDetails notificationDetails, {
+    required AndroidScheduleMode androidScheduleMode,
+    required UILocalNotificationDateInterpretation
+        uiLocalNotificationDateInterpretation,
+  }) {
+    return _plugin.zonedSchedule(
+      id,
+      title,
+      body,
+      scheduledDate,
+      notificationDetails,
+      androidScheduleMode: androidScheduleMode,
+      uiLocalNotificationDateInterpretation:
+          uiLocalNotificationDateInterpretation,
+    );
+  }
+
+  @override
+  Future<void> show(
+    int id,
+    String? title,
+    String? body,
+    NotificationDetails? notificationDetails,
+  ) {
+    return _plugin.show(id, title, body, notificationDetails);
+  }
+}
+
 class ReminderNotificationService {
-  ReminderNotificationService({FlutterLocalNotificationsPlugin? plugin})
-      : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+  ReminderNotificationService({
+    FlutterLocalNotificationsPlugin? plugin,
+    NotificationSchedulerClient? client,
+  }) : _client = client ??
+            _FlutterLocalNotificationsClient(
+              plugin ?? FlutterLocalNotificationsPlugin(),
+            );
 
   static const String _channelId = 'taka_tracker_reminders';
   static const String _channelName = 'Payment Reminders';
@@ -242,7 +495,8 @@ class ReminderNotificationService {
     macOS: DarwinNotificationDetails(),
   );
 
-  final FlutterLocalNotificationsPlugin _plugin;
+  final NotificationSchedulerClient _client;
+  final Map<int, ScheduledReminder> _syncedById = <int, ScheduledReminder>{};
   bool _timeZonesInitialized = false;
 
   void _ensureTimeZonesInitialized() {
@@ -264,7 +518,7 @@ class ReminderNotificationService {
       macOS: DarwinInitializationSettings(),
     );
     try {
-      await _plugin.initialize(settings);
+      await _client.initialize(settings);
     } on MissingPluginException {
       // Safe no-op in tests and unsupported environments.
     } on PlatformException {
@@ -274,36 +528,7 @@ class ReminderNotificationService {
 
   Future<bool> requestPermissions() async {
     try {
-      final android = _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
-      if (android != null) {
-        final granted = await android.requestNotificationsPermission();
-        return granted ?? true;
-      }
-
-      final ios = _plugin.resolvePlatformSpecificImplementation<
-          IOSFlutterLocalNotificationsPlugin>();
-      if (ios != null) {
-        final granted = await ios.requestPermissions(
-          alert: true,
-          badge: true,
-          sound: true,
-        );
-        return granted ?? false;
-      }
-
-      final macos = _plugin.resolvePlatformSpecificImplementation<
-          MacOSFlutterLocalNotificationsPlugin>();
-      if (macos != null) {
-        final granted = await macos.requestPermissions(
-          alert: true,
-          badge: true,
-          sound: true,
-        );
-        return granted ?? false;
-      }
-
-      return true;
+      return await _client.requestPermissions();
     } on MissingPluginException {
       return false;
     } on PlatformException {
@@ -312,13 +537,27 @@ class ReminderNotificationService {
   }
 
   Future<void> syncReminders(List<ScheduledReminder> reminders) async {
-    _ensureTimeZonesInitialized();
-    await cancelAll();
+    final diff = ReminderPlan.diff(_syncedById.values, reminders);
+    if (diff.isEmpty) return;
 
-    for (final reminder in reminders) {
+    _ensureTimeZonesInitialized();
+
+    for (final id in diff.toCancel) {
+      try {
+        await _client.cancel(id);
+        _syncedById.remove(id);
+      } on MissingPluginException {
+        _syncedById.remove(id);
+        return;
+      } on PlatformException {
+        // Ignore platform errors; retain entry so a future sync can retry.
+      }
+    }
+
+    for (final reminder in diff.toSchedule) {
       final scheduledDate = _toTzDateTime(reminder.scheduledAt);
       try {
-        await _plugin.zonedSchedule(
+        await _client.zonedSchedule(
           reminder.id,
           reminder.title,
           reminder.body,
@@ -328,6 +567,7 @@ class ReminderNotificationService {
           uiLocalNotificationDateInterpretation:
               UILocalNotificationDateInterpretation.absoluteTime,
         );
+        _syncedById[reminder.id] = reminder;
       } on MissingPluginException {
         return;
       } on PlatformException {
@@ -337,8 +577,9 @@ class ReminderNotificationService {
   }
 
   Future<void> cancelAll() async {
+    _syncedById.clear();
     try {
-      await _plugin.cancelAll();
+      await _client.cancelAll();
     } on MissingPluginException {
       // Safe no-op in tests.
     } on PlatformException {
@@ -348,7 +589,7 @@ class ReminderNotificationService {
 
   Future<void> sendTestReminder() async {
     try {
-      await _plugin.show(
+      await _client.show(
         _testNotificationId,
         'Taka Tracker Reminder Test',
         'EMI and credit card due-date reminders are enabled.',

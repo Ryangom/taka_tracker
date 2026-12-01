@@ -404,5 +404,21 @@
   "assumptionsTransferBody": "Transfers between your own accounts (such as Bank → Cash, Bank → mobile wallet, or paying off a Credit Card bill from Bank) adjust both account balances accurately without inflating monthly Income or Expense totals.",
   "assumptionsEditLoans": "Edit Loans",
   "assumptionsEditAccounts": "Edit Accounts",
-  "assumptionsChangeStartDate": "Change Start Date"
+  "assumptionsChangeStartDate": "Change Start Date",
+
+  "appLockTooManyAttempts": "Too many attempts. Try again in {seconds}s.",
+  "@appLockTooManyAttempts": {
+    "placeholders": { "seconds": { "type": "int" } }
+  },
+
+  "breakdownTitle": "How this is calculated",
+  "breakdownCardOverpayment": "Card Overpayment Credit",
+  "breakdownEarmarkedSavings": "Earmarked Savings",
+  "breakdownEmiCommitments": "EMI Commitments",
+  "breakdownEmiCommitmentsNote": "Remaining scheduled installments",
+  "breakdownSafeToSpendTitle": "Safe to Spend (30 days)",
+  "breakdownEmisDue30d": "EMIs Due (overdue + 30d)",
+  "breakdownRecurringBills30d": "Recurring Bills (overdue + 30d)",
+  "breakdownSavingsExcludedNote": "Earmarked savings goals are excluded from Safe to Spend.",
+  "breakdownViewAssumptions": "View Tracking Assumptions"
 }

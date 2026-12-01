@@ -31,53 +31,90 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
   static const int _pinLength = 4;
 
   late bool _locked;
+  bool _obscured = false;
   DateTime? _pausedAt;
   String _enteredPin = '';
   String? _errorMessage;
   bool _verifying = false;
   bool _canUseBiometrics = false;
+  Duration _lockoutRemaining = Duration.zero;
+  Timer? _lockoutTimer;
+
+  bool get _isLockedOut => _lockoutRemaining > Duration.zero;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _locked = widget.enabled;
+    unawaited(ScreenSecurity.setSecure(widget.enabled));
     if (_locked) {
       unawaited(_loadBiometricAvailability());
+      unawaited(_refreshLockout());
     }
   }
 
   @override
   void didUpdateWidget(covariant AppLockGate oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!widget.enabled && _locked) {
+    if (widget.enabled != oldWidget.enabled) {
+      unawaited(ScreenSecurity.setSecure(widget.enabled));
+    }
+    if (!widget.enabled &&
+        (_locked || _obscured || _lockoutRemaining > Duration.zero)) {
+      _cancelLockoutTimer();
       setState(() {
         _locked = false;
+        _obscured = false;
         _enteredPin = '';
         _errorMessage = null;
         _pausedAt = null;
+        _lockoutRemaining = Duration.zero;
       });
     } else if (widget.lockService != oldWidget.lockService && _locked) {
       unawaited(_loadBiometricAvailability());
+      unawaited(_refreshLockout());
     }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden) {
+      if (widget.enabled && !_obscured) {
+        setState(() {
+          _obscured = true;
+        });
+      }
+    } else if (state == AppLifecycleState.paused) {
       _pausedAt = DateTime.now();
+      if (widget.enabled && !_obscured) {
+        setState(() {
+          _obscured = true;
+        });
+      }
     } else if (state == AppLifecycleState.resumed) {
       final pausedAt = _pausedAt;
       _pausedAt = null;
+      var shouldLock = false;
       if (widget.enabled && pausedAt != null) {
         final elapsed = DateTime.now().difference(pausedAt);
         if (elapsed >= widget.backgroundGrace && !_locked) {
-          setState(() {
+          shouldLock = true;
+        }
+      }
+      if (_obscured || shouldLock) {
+        setState(() {
+          _obscured = false;
+          if (shouldLock) {
             _locked = true;
             _enteredPin = '';
             _errorMessage = null;
-          });
+          }
+        });
+        if (shouldLock) {
           unawaited(_loadBiometricAvailability());
+          unawaited(_refreshLockout());
         }
       }
     }
@@ -85,6 +122,10 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _cancelLockoutTimer();
+    if (widget.enabled) {
+      unawaited(ScreenSecurity.setSecure(false));
+    }
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -99,8 +140,70 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
     });
   }
 
+  Future<void> _refreshLockout() async {
+    final remaining = await widget.lockService.remainingLockout();
+    if (!mounted || !_locked) {
+      return;
+    }
+    if (remaining > Duration.zero) {
+      setState(() {
+        _lockoutRemaining = remaining;
+        _errorMessage = _formatLockoutMessage(remaining);
+      });
+      _startLockoutTimer();
+    } else {
+      _cancelLockoutTimer();
+      if (_lockoutRemaining > Duration.zero) {
+        setState(() {
+          _lockoutRemaining = Duration.zero;
+          _errorMessage = null;
+        });
+      }
+    }
+  }
+
+  void _startLockoutTimer() {
+    _lockoutTimer?.cancel();
+    _lockoutTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      unawaited(_onLockoutTick());
+    });
+  }
+
+  Future<void> _onLockoutTick() async {
+    final remaining = await widget.lockService.remainingLockout();
+    if (!mounted) {
+      _cancelLockoutTimer();
+      return;
+    }
+    if (remaining > Duration.zero && _locked) {
+      setState(() {
+        _lockoutRemaining = remaining;
+        _errorMessage = _formatLockoutMessage(remaining);
+      });
+    } else {
+      _cancelLockoutTimer();
+      setState(() {
+        _lockoutRemaining = Duration.zero;
+        _errorMessage = null;
+      });
+    }
+  }
+
+  void _cancelLockoutTimer() {
+    _lockoutTimer?.cancel();
+    _lockoutTimer = null;
+  }
+
+  String _formatLockoutMessage(Duration remaining) {
+    final secs = (remaining.inMilliseconds / 1000).ceil().clamp(1, 300);
+    final l10n =
+        mounted ? Localizations.of<AppLocalizations>(context, AppLocalizations) : null;
+    return l10n?.appLockTooManyAttempts(secs) ??
+        'Too many attempts. Try again in ${secs}s.';
+  }
+
   Future<void> _onDigitPressed(String digit) async {
-    if (_verifying || _enteredPin.length >= _pinLength) {
+    if (_verifying || _isLockedOut || _enteredPin.length >= _pinLength) {
       return;
     }
 
@@ -116,7 +219,7 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
   }
 
   void _onBackspacePressed() {
-    if (_verifying || _enteredPin.isEmpty) {
+    if (_verifying || _isLockedOut || _enteredPin.isEmpty) {
       return;
     }
     setState(() {
@@ -136,12 +239,30 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
     }
 
     if (valid) {
+      _cancelLockoutTimer();
       setState(() {
         _locked = false;
         _enteredPin = '';
         _errorMessage = null;
         _verifying = false;
+        _lockoutRemaining = Duration.zero;
       });
+      return;
+    }
+
+    final remaining = await widget.lockService.remainingLockout();
+    if (!mounted) {
+      return;
+    }
+
+    if (remaining > Duration.zero) {
+      setState(() {
+        _enteredPin = '';
+        _verifying = false;
+        _lockoutRemaining = remaining;
+        _errorMessage = _formatLockoutMessage(remaining);
+      });
+      _startLockoutTimer();
     } else {
       final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
       setState(() {
@@ -159,7 +280,9 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
 
     setState(() {
       _verifying = true;
-      _errorMessage = null;
+      if (!_isLockedOut) {
+        _errorMessage = null;
+      }
     });
 
     final authenticated = await widget.lockService.authenticateWithBiometrics();
@@ -168,11 +291,13 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
     }
 
     if (authenticated) {
+      _cancelLockoutTimer();
       setState(() {
         _locked = false;
         _enteredPin = '';
         _errorMessage = null;
         _verifying = false;
+        _lockoutRemaining = Duration.zero;
       });
     } else {
       setState(() {
@@ -183,7 +308,27 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.enabled || !_locked) {
+    if (!widget.enabled) {
+      return widget.child;
+    }
+    if (!_locked) {
+      if (_obscured) {
+        return Scaffold(
+          body: Container(
+            key: const Key('app_lock_privacy_shield'),
+            width: double.infinity,
+            height: double.infinity,
+            decoration: const BoxDecoration(gradient: AppGradients.hero),
+            child: const Center(
+              child: AppLogo(
+                size: 76,
+                showShadow: true,
+                borderColor: Color(0x59FFFFFF),
+              ),
+            ),
+          ),
+        );
+      }
       return widget.child;
     }
 
@@ -234,8 +379,8 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
                       hasError: _errorMessage != null,
                     ),
                     const SizedBox(height: 10),
-                    SizedBox(
-                      height: 22,
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 22),
                       child: _errorMessage != null
                           ? Text(
                               _errorMessage!,

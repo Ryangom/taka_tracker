@@ -7,6 +7,7 @@ import 'package:taka_tracker/data/seed/seed_data.dart';
 import 'package:taka_tracker/data/seed/seed_data_builder.dart';
 import 'package:taka_tracker/domain/entities/entities.dart';
 import 'package:taka_tracker/presentation/providers.dart';
+import 'package:taka_tracker/presentation/screens/home/dashboard_breakdown_sheet.dart';
 import 'package:taka_tracker/presentation/screens/home/home_screen.dart';
 
 Future<AppDatabase> _seededDb() async {
@@ -168,5 +169,40 @@ void main() {
     final accounts = await db.accountsDao.activeAccounts();
     expect(categories.length, 20);
     expect(accounts.length, 1);
+  });
+
+  testWidgets(
+      'tapping hero breakdown button and Safe to Spend pill opens DashboardBreakdownSheet',
+      (tester) async {
+    final db = await _seededDb();
+    addTearDown(db.close);
+    await tester.pumpWidget(_wrap(db));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('hero_breakdown_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DashboardBreakdownSheet), findsOneWidget);
+    expect(find.text('How this is calculated'), findsOneWidget);
+    expect(find.text('+ Cash & Bank'), findsNWidgets(2));
+    expect(find.text('+ Earmarked Savings'), findsOneWidget);
+    expect(find.text('− EMI Commitments'), findsOneWidget);
+    expect(find.text('= Net Position'), findsOneWidget);
+    expect(find.text('= Safe to Spend'), findsOneWidget);
+
+    // Dismiss sheet, then tap the Safe to Spend pill directly.
+    Navigator.of(tester.element(find.byType(DashboardBreakdownSheet))).pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(DashboardBreakdownSheet), findsNothing);
+
+    await tester.tap(find.byKey(const Key('safe_to_spend_pill')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DashboardBreakdownSheet), findsOneWidget);
+    expect(find.text('Safe to Spend (30 days)'), findsOneWidget);
+    expect(
+      find.text('Earmarked savings goals are excluded from Safe to Spend.'),
+      findsOneWidget,
+    );
   });
 }

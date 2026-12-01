@@ -273,4 +273,232 @@ void main() {
       expect(value, 0);
     });
   });
+
+  group('DashboardCalculator.breakdown', () {
+    const calc = DashboardCalculator();
+    final today = DateTime.utc(2026, 11, 28);
+
+    test('matches netPosition and safeToSpend on seed data', () {
+      final accounts = SeedData.accounts();
+      final goals = SeedData.savingsGoals();
+      final loans = SeedData.loans();
+      final rules = [_rentRule(DateTime.utc(2026, 12, 1))];
+      const txns = <TxnView>[];
+
+      final bd = calc.breakdown(
+        accounts: accounts,
+        goals: goals,
+        loans: loans,
+        recurringRules: rules,
+        txns: txns,
+        trackingStart: SeedData.trackingStart,
+        today: today,
+      );
+
+      final expectedNet = calc.netPosition(
+        accounts: accounts,
+        goals: goals,
+        loans: loans,
+        txns: txns,
+        trackingStart: SeedData.trackingStart,
+      );
+      final expectedSafe = calc.safeToSpend(
+        accounts: accounts,
+        loans: loans,
+        recurringRules: rules,
+        txns: txns,
+        trackingStart: SeedData.trackingStart,
+        today: today,
+      );
+
+      expect(bd.cashAndBank, 2900000);
+      expect(bd.cardPositiveCredit, 0);
+      expect(bd.totalSavings, 0);
+      expect(bd.cardOwed, 1821200);
+      expect(bd.emiOutstanding, 11076000);
+      expect(bd.netPosition, expectedNet);
+      expect(bd.netPosition, -9997200);
+      expect(bd.emiDue30d, 1292000);
+      expect(bd.recurringBillsDue30d, 1000000);
+      expect(bd.safeToSpend, expectedSafe);
+      expect(bd.safeToSpend, -1213200);
+      expect(bd.emiDueItems.fold<int>(0, (s, e) => s + e.amount), bd.emiDue30d);
+      expect(
+        bd.recurringDueItems.fold<int>(0, (s, e) => s + e.amount),
+        bd.recurringBillsDue30d,
+      );
+    });
+
+    test('includes cardPositiveCredit when credit card has positive balance',
+        () {
+      const accounts = [
+        AccountView(
+          id: 'cash',
+          name: 'Cash',
+          type: AccountType.cash,
+          openingBalance: 100000, // ৳1,000
+        ),
+        AccountView(
+          id: 'cc-pos',
+          name: 'Overpaid Card',
+          type: AccountType.creditCard,
+          openingBalance: 50000, // +৳500 overpayment/refund
+        ),
+        AccountView(
+          id: 'cc-owed',
+          name: 'Active Card',
+          type: AccountType.creditCard,
+          openingBalance: -20000, // -৳200 owed
+        ),
+      ];
+      final goals = [
+        SavingsGoalView(
+          id: 'g1',
+          name: 'Trip',
+          target: 500000,
+          openingSaved: 30000, // ৳300
+          targetDate: DateTime.utc(2027, 6, 1),
+        ),
+      ];
+
+      final bd = calc.breakdown(
+        accounts: accounts,
+        goals: goals,
+        loans: const [],
+        recurringRules: const [],
+        txns: const [],
+        trackingStart: SeedData.trackingStart,
+        today: today,
+      );
+
+      expect(bd.cashAndBank, 100000);
+      expect(bd.cardPositiveCredit, 50000);
+      expect(bd.totalSavings, 30000);
+      expect(bd.cardOwed, 20000);
+      expect(
+        bd.netPosition,
+        calc.netPosition(
+          accounts: accounts,
+          goals: goals,
+          loans: const [],
+          txns: const [],
+          trackingStart: SeedData.trackingStart,
+        ),
+      );
+      expect(bd.netPosition, 160000); // 1,000 + 500 + 300 - 200
+      expect(
+        bd.safeToSpend,
+        calc.safeToSpend(
+          accounts: accounts,
+          loans: const [],
+          recurringRules: const [],
+          txns: const [],
+          trackingStart: SeedData.trackingStart,
+          today: today,
+        ),
+      );
+      expect(bd.safeToSpend, 130000); // 1,000 + 500 - 200 (savings excluded)
+    });
+
+    test(
+        'itemizes multi-installment EMIs and multi-occurrence recurring bills with exact sum invariants',
+        () {
+      final refToday = DateTime.utc(2026, 12, 1);
+      final loans = [
+        _loan(
+          name: 'Overdue Loan',
+          firstDueDate: DateTime.utc(2026, 10, 1), // Oct 1, Nov 1, Dec 1 → 3
+          installments: 10,
+          monthlyEmi: 150000,
+        ),
+        _loan(
+          name: 'Single EMI',
+          firstDueDate: DateTime.utc(2026, 12, 15),
+          installments: 5,
+          monthlyEmi: 200000,
+        ),
+        _loan(
+          name: 'Future Loan',
+          firstDueDate: DateTime.utc(2027, 2, 1),
+          installments: 5,
+          monthlyEmi: 300000,
+        ),
+      ];
+      final rules = [
+        _rule(
+          id: 'Weekly Groceries',
+          amount: 10000,
+          frequency: RecurringFrequency.weekly,
+          nextDueDate: DateTime.utc(2026, 12, 1), // Dec 1,8,15,22,29 → 5x
+        ),
+        _rule(
+          id: 'Internet',
+          amount: 120000,
+          frequency: RecurringFrequency.monthly,
+          nextDueDate: DateTime.utc(2026, 12, 10), // 1x
+        ),
+        _rule(
+          id: 'Salary',
+          amount: 5000000,
+          frequency: RecurringFrequency.monthly,
+          nextDueDate: DateTime.utc(2026, 12, 1),
+          type: TransactionType.income, // ignored
+        ),
+      ];
+      const accounts = [
+        AccountView(
+          id: 'cash',
+          name: 'Cash',
+          type: AccountType.cash,
+          openingBalance: 2000000,
+        ),
+      ];
+
+      final bd = calc.breakdown(
+        accounts: accounts,
+        goals: const [],
+        loans: loans,
+        recurringRules: rules,
+        txns: const [],
+        trackingStart: SeedData.trackingStart,
+        today: refToday,
+      );
+
+      expect(bd.emiDueItems.length, 2);
+      expect(bd.emiDueItems[0].label, 'Overdue Loan');
+      expect(bd.emiDueItems[0].amount, 450000);
+      expect(bd.emiDueItems[0].subtitle, '3 installments');
+      expect(bd.emiDueItems[1].label, 'Single EMI');
+      expect(bd.emiDueItems[1].amount, 200000);
+      expect(bd.emiDueItems[1].subtitle, isNull);
+      expect(bd.emiDue30d, 650000);
+      expect(bd.emiDueItems.fold<int>(0, (s, e) => s + e.amount), bd.emiDue30d);
+
+      expect(bd.recurringDueItems.length, 2);
+      expect(bd.recurringDueItems[0].label, 'Weekly Groceries');
+      expect(bd.recurringDueItems[0].amount, 50000);
+      expect(bd.recurringDueItems[0].subtitle, '5x');
+      expect(bd.recurringDueItems[1].label, 'Internet');
+      expect(bd.recurringDueItems[1].amount, 120000);
+      expect(bd.recurringDueItems[1].subtitle, isNull);
+      expect(bd.recurringBillsDue30d, 170000);
+      expect(
+        bd.recurringDueItems.fold<int>(0, (s, e) => s + e.amount),
+        bd.recurringBillsDue30d,
+      );
+
+      expect(
+        bd.safeToSpend,
+        calc.safeToSpend(
+          accounts: accounts,
+          loans: loans,
+          recurringRules: rules,
+          txns: const [],
+          trackingStart: SeedData.trackingStart,
+          today: refToday,
+        ),
+      );
+      expect(bd.safeToSpend, 2000000 - 650000 - 170000);
+    });
+  });
 }

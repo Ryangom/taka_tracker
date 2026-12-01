@@ -1147,4 +1147,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assumptionsChangeStartDate => 'Change Start Date';
+
+  @override
+  String appLockTooManyAttempts(int seconds) {
+    return 'Too many attempts. Try again in ${seconds}s.';
+  }
+
+  @override
+  String get breakdownTitle => 'How this is calculated';
+
+  @override
+  String get breakdownCardOverpayment => 'Card Overpayment Credit';
+
+  @override
+  String get breakdownEarmarkedSavings => 'Earmarked Savings';
+
+  @override
+  String get breakdownEmiCommitments => 'EMI Commitments';
+
+  @override
+  String get breakdownEmiCommitmentsNote => 'Remaining scheduled installments';
+
+  @override
+  String get breakdownSafeToSpendTitle => 'Safe to Spend (30 days)';
+
+  @override
+  String get breakdownEmisDue30d => 'EMIs Due (overdue + 30d)';
+
+  @override
+  String get breakdownRecurringBills30d => 'Recurring Bills (overdue + 30d)';
+
+  @override
+  String get breakdownSavingsExcludedNote =>
+      'Earmarked savings goals are excluded from Safe to Spend.';
+
+  @override
+  String get breakdownViewAssumptions => 'View Tracking Assumptions';
 }

@@ -5,17 +5,6 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
-def localProperties = new Properties()
-def localPropertiesFile = rootProject.file("local.properties")
-if (localPropertiesFile.exists()) {
-    localPropertiesFile.withReader("UTF-8") { reader ->
-        localProperties.load(reader)
-    }
-}
-
-def flutterVersionCode = localProperties.getProperty("flutter.versionCode") ?: "1"
-def flutterVersionName = localProperties.getProperty("flutter.versionName") ?: "0.1.0"
-
 def keystoreProperties = new Properties()
 def keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
@@ -37,8 +26,8 @@ android {
         applicationId "com.takatracker.app"
         minSdk flutter.minSdkVersion
         targetSdk flutter.targetSdkVersion
-        versionCode flutterVersionCode.toInteger()
-        versionName flutterVersionName
+        versionCode flutter.versionCode
+        versionName flutter.versionName
     }
 
     def hasReleaseKeystore = keystorePropertiesFile.exists() && keystoreProperties['storeFile'] != null
@@ -79,4 +68,38 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'
+}
+
+// Automatically produce a versioned APK copy (e.g. taka_tracker-v0.1.0+1-release.apk)
+// in build/app/outputs/flutter-apk/ on every debug/release APK build.
+afterEvaluate {
+    def vName = flutter.versionName
+    def vCode = flutter.versionCode
+    def flutterApkDir = rootProject.file("../build/app/outputs/flutter-apk")
+
+    ["Debug", "Release"].each { variantName ->
+        def assembleTask = tasks.findByName("assemble${variantName}")
+        if (assembleTask != null) {
+            def lower = variantName.toLowerCase()
+            def variantApk = layout.buildDirectory.file("outputs/apk/${lower}/app-${lower}.apk")
+            assembleTask.doLast {
+                def flutterSrc = new File(flutterApkDir, "app-${lower}.apk")
+                def gradleSrc = variantApk.get().asFile
+                def srcApk = flutterSrc.exists() ? flutterSrc : gradleSrc
+                if (srcApk.exists()) {
+                    flutterApkDir.mkdirs()
+                    def destApk = new File(
+                        flutterApkDir,
+                        "taka_tracker-v${vName}+${vCode}-${lower}.apk",
+                    )
+                    java.nio.file.Files.copy(
+                        srcApk.toPath(),
+                        destApk.toPath(),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                    )
+                    println "Versioned APK created: ${destApk.absolutePath}"
+                }
+            }
+        }
+    }
 }

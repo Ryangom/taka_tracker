@@ -982,7 +982,7 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get accountReconcileOwedHelper =>
-      'স্টেটমেন্ট অনুযায়ী আপনি যা পাওনা তা লিখুন (০ বা ততোধিক)';
+      'স্টেটমেন্ট অনুযায়ী আপনি যা বকেয়া তা লিখুন (০ বা ততোধিক)';
 
   @override
   String get accountReconcileZeroHelper => 'আপনি ০-ও লিখতে পারেন';

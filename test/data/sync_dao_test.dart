@@ -1,7 +1,22 @@
-import 'package:drift/drift.dart';
+import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taka_tracker/data/database/database.dart';
+import 'package:taka_tracker/data/onesync/sync_merger.dart';
+
+class _PayloadRow extends VersionedRow {
+  const _PayloadRow(
+    super.id,
+    super.updatedAt,
+    super.deleted,
+    this.payload,
+  );
+
+  final String payload;
+
+  bool contentEquals(_PayloadRow o) =>
+      id == o.id && deleted == o.deleted && payload == o.payload;
+}
 
 void main() {
   late AppDatabase db;
@@ -151,6 +166,68 @@ void main() {
 
     await db.syncDao.clearOutbox();
     expect(await db.syncDao.pendingCount(), 0);
+  });
+
+  test('latestOutboxId returns null when empty and the highest id otherwise',
+      () async {
+    expect(await db.syncDao.latestOutboxId(), isNull);
+
+    await db.syncDao.enqueue(entity: 'transaction', entityId: 'tx-1');
+    final first = await db.syncDao.latestOutboxId();
+    expect(first, isNotNull);
+
+    await db.syncDao.enqueue(entity: 'account', entityId: 'acc-1');
+    final second = await db.syncDao.latestOutboxId();
+    expect(second, greaterThan(first!));
+  });
+
+  test('clearOutboxUpTo preserves entries queued after the watermark',
+      () async {
+    await db.syncDao.enqueue(entity: 'transaction', entityId: 'tx-1');
+    await db.syncDao.enqueue(entity: 'account', entityId: 'acc-1');
+    final watermark = await db.syncDao.latestOutboxId();
+    expect(watermark, isNotNull);
+
+    // Simulate a local write queued while sync awaited network I/O.
+    await db.syncDao.enqueue(entity: 'loan', entityId: 'loan-1');
+    expect(await db.syncDao.pendingCount(), 3);
+
+    await db.syncDao.clearOutboxUpTo(watermark!);
+
+    expect(await db.syncDao.pendingCount(), 1);
+    final remaining = await db.select(db.syncOutbox).get();
+    expect(remaining.single.entity, 'loan');
+    expect(remaining.single.entityId, 'loan-1');
+    expect(await db.syncDao.latestOutboxId(), greaterThan(watermark));
+  });
+
+  test(
+      'SyncMerger.diffToApply applies equal-timestamp rows only when content differs',
+      () {
+    const merger = SyncMerger();
+    final ts = DateTime.utc(2026, 12, 1, 10, 0, 0);
+
+    final baseline = <_PayloadRow>[
+      _PayloadRow('same', ts, false, 'unchanged'),
+      _PayloadRow('conflict', ts, false, 'local'),
+    ];
+    final merged = <_PayloadRow>[
+      _PayloadRow('same', ts, false, 'unchanged'),
+      _PayloadRow('conflict', ts, false, 'remote'),
+      _PayloadRow('new', ts, false, 'fresh'),
+    ];
+
+    final toApply = merger.diffToApply(
+      baseline,
+      merged,
+      sameContent: (a, b) => a.contentEquals(b),
+    );
+
+    expect(toApply.map((r) => r.id).toSet(), {'conflict', 'new'});
+    expect(
+      toApply.singleWhere((r) => r.id == 'conflict').payload,
+      'remote',
+    );
   });
 
   test('pruneOldLogs keeps only the 5 newest entries', () async {

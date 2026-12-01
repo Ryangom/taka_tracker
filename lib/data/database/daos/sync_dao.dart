@@ -44,6 +44,24 @@ class SyncDao extends DatabaseAccessor<AppDatabase> with _$SyncDaoMixin {
     await delete(syncOutbox).go();
   }
 
+  /// Returns the highest queued `syncOutbox.id`, or `null` when empty.
+  ///
+  /// Captured right before a sync reads local tables so that only entries
+  /// queued up to that watermark are acknowledged after a successful push.
+  Future<int?> latestOutboxId() async {
+    final maxExp = syncOutbox.id.max();
+    final query = selectOnly(syncOutbox)..addColumns([maxExp]);
+    final row = await query.getSingle();
+    return row.read(maxExp);
+  }
+
+  /// Deletes only outbox rows with `id <= maxId`, preserving later entries
+  /// that were queued while the sync was awaiting network I/O.
+  Future<void> clearOutboxUpTo(int maxId) async {
+    await (delete(syncOutbox)..where((o) => o.id.isSmallerOrEqualValue(maxId)))
+        .go();
+  }
+
   /// Watches the most recent sync log entries ordered newest-first.
   Stream<List<SyncLog>> watchRecentLogs({int limit = 50}) {
     return (select(syncLogs)

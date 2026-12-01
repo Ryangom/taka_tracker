@@ -56,7 +56,8 @@ class SupabaseSyncService {
 
       // Ensure the user's profile row exists in Supabase (in case it was
       // cleared manually or created before the profile trigger existed).
-      final fullName = (user.userMetadata?['full_name'] as String?)?.trim() ?? '';
+      final fullName =
+          (user.userMetadata?['full_name'] as String?)?.trim() ?? '';
       await _client.from('profiles').upsert(
         <String, dynamic>{
           'id': userId,
@@ -80,7 +81,8 @@ class SupabaseSyncService {
         _fetchTable('user_settings'),
       ]);
 
-      final remoteAccounts = remoteFutures[0].map(_AccountRow.fromJson).toList();
+      final remoteAccounts =
+          remoteFutures[0].map(_AccountRow.fromJson).toList();
       final remoteTxns = remoteFutures[1].map(_TxnRow.fromJson).toList();
       final remoteLoans = remoteFutures[2].map(_LoanRow.fromJson).toList();
       final remoteGoals = remoteFutures[3].map(_GoalRow.fromJson).toList();
@@ -110,6 +112,11 @@ class SupabaseSyncService {
         await _db.categoriesDao.seedDefaultsIfEmpty();
       }
 
+      // Capture the outbox high-water mark right before reading local tables.
+      // Any local write queued while we await network I/O keeps a larger id
+      // and stays queued for the next sync instead of being acknowledged here.
+      final outboxWatermark = await _db.syncDao.latestOutboxId();
+
       // Read local rows (including tombstones).
       final localAccounts =
           (await _db.accountsDao.allRows()).map(_AccountRow.fromDrift).toList();
@@ -127,9 +134,8 @@ class SupabaseSyncService {
       final localRecurring = (await _db.recurringDao.allRows())
           .map(_RecurringRow.fromDrift)
           .toList();
-      final localIous = (await _db.select(_db.ious).get())
-          .map(_IouRow.fromDrift)
-          .toList();
+      final localIous =
+          (await _db.select(_db.ious).get()).map(_IouRow.fromDrift).toList();
       final localSettingRows = await _db.settingsDao.getAllRows();
 
       // Compute conflicts & merged sets.
@@ -152,24 +158,89 @@ class SupabaseSyncService {
       final mergedIous = _merger.merge(localIous, remoteIous);
 
       // Determine rows that need to be pulled into local Drift vs pushed up.
-      final accountsToPull = _diffToApply(localAccounts, mergedAccounts);
-      final txnsToPull = _diffToApply(localTxns, mergedTxns);
-      final loansToPull = _diffToApply(localLoans, mergedLoans);
-      final goalsToPull = _diffToApply(localGoals, mergedGoals);
-      final budgetsToPull = _diffToApply(localBudgets, mergedBudgets);
-      final categoriesToPull = _diffToApply(localCategories, mergedCategories);
-      final recurringToPull = _diffToApply(localRecurring, mergedRecurring);
-      final iousToPull = _diffToApply(localIous, mergedIous);
+      // `diffToApply` also applies the equal-`updatedAt` content tie-breaker so
+      // same-millisecond writes converge instead of staying diverged.
+      final accountsToPull = _merger.diffToApply(
+        localAccounts,
+        mergedAccounts,
+        sameContent: (a, b) => a.contentEquals(b),
+      );
+      final txnsToPull = _merger.diffToApply(
+        localTxns,
+        mergedTxns,
+        sameContent: (a, b) => a.contentEquals(b),
+      );
+      final loansToPull = _merger.diffToApply(
+        localLoans,
+        mergedLoans,
+        sameContent: (a, b) => a.contentEquals(b),
+      );
+      final goalsToPull = _merger.diffToApply(
+        localGoals,
+        mergedGoals,
+        sameContent: (a, b) => a.contentEquals(b),
+      );
+      final budgetsToPull = _merger.diffToApply(
+        localBudgets,
+        mergedBudgets,
+        sameContent: (a, b) => a.contentEquals(b),
+      );
+      final categoriesToPull = _merger.diffToApply(
+        localCategories,
+        mergedCategories,
+        sameContent: (a, b) => a.contentEquals(b),
+      );
+      final recurringToPull = _merger.diffToApply(
+        localRecurring,
+        mergedRecurring,
+        sameContent: (a, b) => a.contentEquals(b),
+      );
+      final iousToPull = _merger.diffToApply(
+        localIous,
+        mergedIous,
+        sameContent: (a, b) => a.contentEquals(b),
+      );
 
-      final accountsToPush = _diffToApply(remoteAccounts, mergedAccounts);
-      final txnsToPush = _diffToApply(remoteTxns, mergedTxns);
-      final loansToPush = _diffToApply(remoteLoans, mergedLoans);
-      final goalsToPush = _diffToApply(remoteGoals, mergedGoals);
-      final budgetsToPush = _diffToApply(remoteBudgets, mergedBudgets);
-      final categoriesToPush = _diffToApply(remoteCategories, mergedCategories);
-      final recurringToPush = _diffToApply(remoteRecurring, mergedRecurring);
-      final iousToPush = _diffToApply(remoteIous, mergedIous);
-
+      final accountsToPush = _merger.diffToApply(
+        remoteAccounts,
+        mergedAccounts,
+        sameContent: (a, b) => a.contentEquals(b),
+      );
+      final txnsToPush = _merger.diffToApply(
+        remoteTxns,
+        mergedTxns,
+        sameContent: (a, b) => a.contentEquals(b),
+      );
+      final loansToPush = _merger.diffToApply(
+        remoteLoans,
+        mergedLoans,
+        sameContent: (a, b) => a.contentEquals(b),
+      );
+      final goalsToPush = _merger.diffToApply(
+        remoteGoals,
+        mergedGoals,
+        sameContent: (a, b) => a.contentEquals(b),
+      );
+      final budgetsToPush = _merger.diffToApply(
+        remoteBudgets,
+        mergedBudgets,
+        sameContent: (a, b) => a.contentEquals(b),
+      );
+      final categoriesToPush = _merger.diffToApply(
+        remoteCategories,
+        mergedCategories,
+        sameContent: (a, b) => a.contentEquals(b),
+      );
+      final recurringToPush = _merger.diffToApply(
+        remoteRecurring,
+        mergedRecurring,
+        sameContent: (a, b) => a.contentEquals(b),
+      );
+      final iousToPush = _merger.diffToApply(
+        remoteIous,
+        mergedIous,
+        sameContent: (a, b) => a.contentEquals(b),
+      );
       // Bidirectional per-key LWW merge for synced user_settings keys.
       final localSettingsByKey = <String, Setting>{
         for (final row in localSettingRows)
@@ -205,8 +276,8 @@ class SupabaseSyncService {
         // Both local and remote exist: compare per-key updatedAt timestamps.
         final localTs = localRow!.updatedAt?.toUtc();
         final remoteTs = remoteRow!.updatedAt?.toUtc();
-        final remoteWins = remoteTs != null &&
-            (localTs == null || remoteTs.isAfter(localTs));
+        final remoteWins =
+            remoteTs != null && (localTs == null || remoteTs.isAfter(localTs));
 
         if (remoteWins) {
           if (localRow.value != remoteRow.value) {
@@ -223,9 +294,20 @@ class SupabaseSyncService {
         }
       }
 
-      // Apply pulled updates atomically to local Drift DB.
+      // Apply pulled updates atomically to local Drift DB. Before each upsert,
+      // re-read the current local `updatedAt`; if a local edit landed after the
+      // pulled row (e.g. while we awaited network I/O), skip it so the edit is
+      // never clobbered. Only actually applied rows count toward `rowsPulled`.
+      var rowsPulled = 0;
       await _db.transaction(() async {
         for (final a in accountsToPull) {
+          final current = await (_db.select(_db.accounts)
+                ..where((r) => r.id.equals(a.id)))
+              .getSingleOrNull();
+          if (current != null &&
+              current.updatedAt.toUtc().isAfter(a.updatedAt.toUtc())) {
+            continue;
+          }
           await _db.into(_db.accounts).insertOnConflictUpdate(
                 AccountsCompanion.insert(
                   id: a.id,
@@ -242,8 +324,16 @@ class SupabaseSyncService {
                   includeInNetWorth: Value(a.includeInNetWorth),
                 ),
               );
+          rowsPulled++;
         }
         for (final t in txnsToPull) {
+          final current = await (_db.select(_db.transactions)
+                ..where((r) => r.id.equals(t.id)))
+              .getSingleOrNull();
+          if (current != null &&
+              current.updatedAt.toUtc().isAfter(t.updatedAt.toUtc())) {
+            continue;
+          }
           await _db.into(_db.transactions).insertOnConflictUpdate(
                 TransactionsCompanion.insert(
                   id: t.id,
@@ -262,8 +352,16 @@ class SupabaseSyncService {
                   notes: Value(t.notes),
                 ),
               );
+          rowsPulled++;
         }
         for (final l in loansToPull) {
+          final current = await (_db.select(_db.loans)
+                ..where((r) => r.id.equals(l.id)))
+              .getSingleOrNull();
+          if (current != null &&
+              current.updatedAt.toUtc().isAfter(l.updatedAt.toUtc())) {
+            continue;
+          }
           await _db.into(_db.loans).insertOnConflictUpdate(
                 LoansCompanion.insert(
                   id: l.id,
@@ -277,8 +375,16 @@ class SupabaseSyncService {
                   notes: Value(l.notes),
                 ),
               );
+          rowsPulled++;
         }
         for (final g in goalsToPull) {
+          final current = await (_db.select(_db.savingsGoals)
+                ..where((r) => r.id.equals(g.id)))
+              .getSingleOrNull();
+          if (current != null &&
+              current.updatedAt.toUtc().isAfter(g.updatedAt.toUtc())) {
+            continue;
+          }
           await _db.into(_db.savingsGoals).insertOnConflictUpdate(
                 SavingsGoalsCompanion.insert(
                   id: g.id,
@@ -291,8 +397,16 @@ class SupabaseSyncService {
                   notes: Value(g.notes),
                 ),
               );
+          rowsPulled++;
         }
         for (final b in budgetsToPull) {
+          final current = await (_db.select(_db.budgetLines)
+                ..where((r) => r.id.equals(b.id)))
+              .getSingleOrNull();
+          if (current != null &&
+              current.updatedAt.toUtc().isAfter(b.updatedAt.toUtc())) {
+            continue;
+          }
           await _db.into(_db.budgetLines).insertOnConflictUpdate(
                 BudgetLinesCompanion.insert(
                   id: b.id,
@@ -302,8 +416,16 @@ class SupabaseSyncService {
                   monthlyBudget: b.monthlyBudget,
                 ),
               );
+          rowsPulled++;
         }
         for (final c in categoriesToPull) {
+          final current = await (_db.select(_db.categories)
+                ..where((r) => r.id.equals(c.id)))
+              .getSingleOrNull();
+          if (current != null &&
+              current.updatedAt.toUtc().isAfter(c.updatedAt.toUtc())) {
+            continue;
+          }
           await _db.into(_db.categories).insertOnConflictUpdate(
                 CategoriesCompanion.insert(
                   id: c.id,
@@ -317,8 +439,16 @@ class SupabaseSyncService {
                   isSystem: Value(c.isSystem),
                 ),
               );
+          rowsPulled++;
         }
         for (final r in recurringToPull) {
+          final current = await (_db.select(_db.recurringRules)
+                ..where((row) => row.id.equals(r.id)))
+              .getSingleOrNull();
+          if (current != null &&
+              current.updatedAt.toUtc().isAfter(r.updatedAt.toUtc())) {
+            continue;
+          }
           await _db.into(_db.recurringRules).insertOnConflictUpdate(
                 RecurringRulesCompanion.insert(
                   id: r.id,
@@ -337,8 +467,16 @@ class SupabaseSyncService {
                   notes: Value(r.notes),
                 ),
               );
+          rowsPulled++;
         }
         for (final i in iousToPull) {
+          final current = await (_db.select(_db.ious)
+                ..where((r) => r.id.equals(i.id)))
+              .getSingleOrNull();
+          if (current != null &&
+              current.updatedAt.toUtc().isAfter(i.updatedAt.toUtc())) {
+            continue;
+          }
           await _db.into(_db.ious).insertOnConflictUpdate(
                 IousCompanion.insert(
                   id: i.id,
@@ -354,14 +492,26 @@ class SupabaseSyncService {
                   notes: Value(i.notes),
                 ),
               );
+          rowsPulled++;
         }
         for (final remote in settingsToPull) {
+          final current = await (_db.select(_db.settings)
+                ..where((row) => row.key.equals(remote.key)))
+              .getSingleOrNull();
+          final remoteTs = remote.updatedAt?.toUtc();
+          if (current != null &&
+              remoteTs != null &&
+              current.updatedAt != null &&
+              current.updatedAt!.toUtc().isAfter(remoteTs)) {
+            continue;
+          }
           await _db.settingsDao.put(
             remote.key,
             remote.value,
             queueOutbox: false,
             updatedAt: remote.updatedAt,
           );
+          rowsPulled++;
         }
       });
 
@@ -405,17 +555,10 @@ class SupabaseSyncService {
             );
       }
 
-      await _db.syncDao.clearOutbox();
+      if (outboxWatermark != null) {
+        await _db.syncDao.clearOutboxUpTo(outboxWatermark);
+      }
 
-      final rowsPulled = accountsToPull.length +
-          txnsToPull.length +
-          loansToPull.length +
-          goalsToPull.length +
-          budgetsToPull.length +
-          categoriesToPull.length +
-          recurringToPull.length +
-          iousToPull.length +
-          settingsToPull.length;
       final rowsPushed = accountsToPush.length +
           txnsToPush.length +
           loansToPush.length +
@@ -473,10 +616,8 @@ class SupabaseSyncService {
     final allRows = <Map<String, dynamic>>[];
     var from = 0;
     while (true) {
-      final page = await _client
-          .from(table)
-          .select()
-          .range(from, from + pageSize - 1);
+      final page =
+          await _client.from(table).select().range(from, from + pageSize - 1);
       final batch = List<Map<String, dynamic>>.from(page);
       allRows.addAll(batch);
       if (batch.length < pageSize) {
@@ -499,20 +640,6 @@ class SupabaseSyncService {
           .from(table)
           .upsert(rows.sublist(i, end), onConflict: 'user_id,id');
     }
-  }
-
-  /// Returns items from [merged] that are missing in [baseline] or have a
-  /// strictly newer `updatedAt` than the matching item in [baseline].
-  List<T> _diffToApply<T extends VersionedRow>(
-    List<T> baseline,
-    List<T> merged,
-  ) {
-    final baseById = {for (final b in baseline) b.id: b};
-    return merged.where((m) {
-      final existing = baseById[m.id];
-      if (existing == null) return true;
-      return m.updatedAt.isAfter(existing.updatedAt);
-    }).toList();
   }
 }
 
@@ -587,6 +714,19 @@ class _AccountRow extends VersionedRow {
         'updated_at': updatedAt.toUtc().toIso8601String(),
         'deleted': deleted,
       };
+
+  bool contentEquals(_AccountRow o) =>
+      id == o.id &&
+      deleted == o.deleted &&
+      name == o.name &&
+      type == o.type &&
+      openingBalance == o.openingBalance &&
+      notes == o.notes &&
+      creditLimit == o.creditLimit &&
+      billingDay == o.billingDay &&
+      dueDay == o.dueDay &&
+      isArchived == o.isArchived &&
+      includeInNetWorth == o.includeInNetWorth;
 }
 
 class _TxnRow extends VersionedRow {
@@ -670,6 +810,21 @@ class _TxnRow extends VersionedRow {
         'updated_at': updatedAt.toUtc().toIso8601String(),
         'deleted': deleted,
       };
+
+  bool contentEquals(_TxnRow o) =>
+      id == o.id &&
+      deleted == o.deleted &&
+      date == o.date &&
+      type == o.type &&
+      category == o.category &&
+      description == o.description &&
+      accountFrom == o.accountFrom &&
+      amount == o.amount &&
+      accountTo == o.accountTo &&
+      accountFromId == o.accountFromId &&
+      accountToId == o.accountToId &&
+      linkedTo == o.linkedTo &&
+      notes == o.notes;
 }
 
 class _LoanRow extends VersionedRow {
@@ -729,6 +884,16 @@ class _LoanRow extends VersionedRow {
         'updated_at': updatedAt.toUtc().toIso8601String(),
         'deleted': deleted,
       };
+
+  bool contentEquals(_LoanRow o) =>
+      id == o.id &&
+      deleted == o.deleted &&
+      name == o.name &&
+      type == o.type &&
+      monthlyEmi == o.monthlyEmi &&
+      firstDueDate == o.firstDueDate &&
+      installmentsRemainingAtStart == o.installmentsRemainingAtStart &&
+      notes == o.notes;
 }
 
 class _GoalRow extends VersionedRow {
@@ -782,6 +947,15 @@ class _GoalRow extends VersionedRow {
         'updated_at': updatedAt.toUtc().toIso8601String(),
         'deleted': deleted,
       };
+
+  bool contentEquals(_GoalRow o) =>
+      id == o.id &&
+      deleted == o.deleted &&
+      name == o.name &&
+      target == o.target &&
+      openingSaved == o.openingSaved &&
+      targetDate == o.targetDate &&
+      notes == o.notes;
 }
 
 class _BudgetRow extends VersionedRow {
@@ -820,6 +994,12 @@ class _BudgetRow extends VersionedRow {
         'updated_at': updatedAt.toUtc().toIso8601String(),
         'deleted': deleted,
       };
+
+  bool contentEquals(_BudgetRow o) =>
+      id == o.id &&
+      deleted == o.deleted &&
+      category == o.category &&
+      monthlyBudget == o.monthlyBudget;
 }
 
 class _CategoryRow extends VersionedRow {
@@ -878,6 +1058,16 @@ class _CategoryRow extends VersionedRow {
         'updated_at': updatedAt.toUtc().toIso8601String(),
         'deleted': deleted,
       };
+
+  bool contentEquals(_CategoryRow o) =>
+      id == o.id &&
+      deleted == o.deleted &&
+      name == o.name &&
+      kind == o.kind &&
+      iconKey == o.iconKey &&
+      colorValue == o.colorValue &&
+      sortOrder == o.sortOrder &&
+      isSystem == o.isSystem;
 }
 
 class _RecurringRow extends VersionedRow {
@@ -961,6 +1151,21 @@ class _RecurringRow extends VersionedRow {
         'updated_at': updatedAt.toUtc().toIso8601String(),
         'deleted': deleted,
       };
+
+  bool contentEquals(_RecurringRow o) =>
+      id == o.id &&
+      deleted == o.deleted &&
+      title == o.title &&
+      type == o.type &&
+      category == o.category &&
+      accountFrom == o.accountFrom &&
+      accountFromId == o.accountFromId &&
+      amount == o.amount &&
+      frequency == o.frequency &&
+      dayOfMonth == o.dayOfMonth &&
+      nextDueDate == o.nextDueDate &&
+      autoLog == o.autoLog &&
+      notes == o.notes;
 }
 
 class _IouRow extends VersionedRow {
@@ -1034,6 +1239,18 @@ class _IouRow extends VersionedRow {
         'updated_at': updatedAt.toUtc().toIso8601String(),
         'deleted': deleted,
       };
+
+  bool contentEquals(_IouRow o) =>
+      id == o.id &&
+      deleted == o.deleted &&
+      direction == o.direction &&
+      personName == o.personName &&
+      amount == o.amount &&
+      givenDate == o.givenDate &&
+      dueDate == o.dueDate &&
+      isPaid == o.isPaid &&
+      paidDate == o.paidDate &&
+      notes == o.notes;
 }
 
 class _RemoteSetting {

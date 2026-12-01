@@ -58,6 +58,28 @@ class SyncMerger {
     }
     return conflicts;
   }
+
+  /// Returns items from [merged] that still need applying to [baseline].
+  ///
+  /// An item is included when it is missing from [baseline], is strictly newer,
+  /// or has an equal `updatedAt` but different content. The equal-timestamp
+  /// content check makes two devices converge instead of remaining diverged
+  /// when both wrote in the same millisecond.
+  List<T> diffToApply<T extends VersionedRow>(
+    Iterable<T> baseline,
+    Iterable<T> merged, {
+    bool Function(T a, T b)? sameContent,
+  }) {
+    final baseById = <String, T>{for (final b in baseline) b.id: b};
+    return merged.where((m) {
+      final existing = baseById[m.id];
+      if (existing == null) return true;
+      if (m.updatedAt.isAfter(existing.updatedAt)) return true;
+      if (!m.updatedAt.isAtSameMomentAs(existing.updatedAt)) return false;
+      if (sameContent != null) return !sameContent(existing, m);
+      return m.deleted != existing.deleted || m != existing;
+    }).toList();
+  }
 }
 
 /// Result of a sync round, for the Sync log screen.

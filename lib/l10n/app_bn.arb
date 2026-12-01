@@ -324,7 +324,7 @@
   "accountReconcileAmountOwed": "বর্তমানে প্রদেয় পরিমাণ (৳)",
   "accountReconcileActualBalance": "প্রকৃত ব্যালেন্স",
   "accountReconcileCurrent": "বর্তমান: {amount}",
-  "accountReconcileOwedHelper": "স্টেটমেন্ট অনুযায়ী আপনি যা পাওনা তা লিখুন (০ বা ততোধিক)",
+  "accountReconcileOwedHelper": "স্টেটমেন্ট অনুযায়ী আপনি যা বকেয়া তা লিখুন (০ বা ততোধিক)",
   "accountReconcileZeroHelper": "আপনি ০-ও লিখতে পারেন",
   "accountReconcileInvalidAmount": "সঠিক পরিমাণ লিখুন।",
   "accountReconcileNegativeOwed": "০ বা ধনাত্মক প্রদেয় পরিমাণ লিখুন।",

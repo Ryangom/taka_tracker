@@ -1183,4 +1183,67 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get breakdownViewAssumptions => 'View Tracking Assumptions';
+
+  @override
+  String get settingsAppUpdatesSection => 'App & Updates';
+
+  @override
+  String get settingsCheckForUpdates => 'Check for Updates';
+
+  @override
+  String settingsCurrentVersion(String version) {
+    return 'Current version: $version';
+  }
+
+  @override
+  String settingsUpdateAvailableSubtitle(String version) {
+    return 'Update available: $version';
+  }
+
+  @override
+  String get settingsUpdatesAndroidOnly =>
+      'In-app updates are available on Android';
+
+  @override
+  String updateUpToDate(String version) {
+    return 'You\'re on the latest version ($version).';
+  }
+
+  @override
+  String get updateCheckFailed => 'Could not check for updates.';
+
+  @override
+  String get updateDialogTitle => 'Update Available';
+
+  @override
+  String get updateWhatsNew => 'What\'s new';
+
+  @override
+  String get updateNoReleaseNotes => 'Bug fixes and performance improvements.';
+
+  @override
+  String get updateButtonNow => 'Update Now';
+
+  @override
+  String get updateButtonLater => 'Later';
+
+  @override
+  String get updateButtonSkip => 'Skip this version';
+
+  @override
+  String get updateDownloading => 'Downloading update…';
+
+  @override
+  String get updateReadyToInstall =>
+      'Download complete. Tap Install if the prompt didn\'t open.';
+
+  @override
+  String get updateButtonInstall => 'Install';
+
+  @override
+  String get updateButtonRetry => 'Retry';
+
+  @override
+  String get updateInstallPermissionHint =>
+      'If prompted, allow Taka Tracker to install apps from this source.';
 }

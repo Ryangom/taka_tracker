@@ -398,5 +398,24 @@
   "breakdownEmisDue30d": "বকেয়া ও আগামী ৩০ দিনের ইএমআই",
   "breakdownRecurringBills30d": "বকেয়া ও আগামী ৩০ দিনের বিল",
   "breakdownSavingsExcludedNote": "নির্ধারিত সঞ্চয় লক্ষ্যমাত্রা নিরাপদে খরচযোগ্য হিসাব থেকে বাদ রাখা হয়েছে।",
-  "breakdownViewAssumptions": "হিসাবের নীতিমালা দেখুন"
+  "breakdownViewAssumptions": "হিসাবের নীতিমালা দেখুন",
+
+  "settingsAppUpdatesSection": "অ্যাপ ও আপডেট",
+  "settingsCheckForUpdates": "আপডেট পরীক্ষা করুন",
+  "settingsCurrentVersion": "বর্তমান সংস্করণ: {version}",
+  "settingsUpdateAvailableSubtitle": "নতুন আপডেট উপলব্ধ: {version}",
+  "settingsUpdatesAndroidOnly": "ইন-অ্যাপ আপডেট শুধুমাত্র অ্যান্ড্রয়েডে উপলব্ধ",
+  "updateUpToDate": "আপনি সর্বশেষ সংস্করণ ({version}) ব্যবহার করছেন।",
+  "updateCheckFailed": "আপডেট পরীক্ষা করা যায়নি।",
+  "updateDialogTitle": "নতুন আপডেট উপলব্ধ",
+  "updateWhatsNew": "নতুন যা আছে",
+  "updateNoReleaseNotes": "ত্রুটি সংশোধন এবং পারফরম্যান্স উন্নতি।",
+  "updateButtonNow": "এখনই আপডেট করুন",
+  "updateButtonLater": "পরে",
+  "updateButtonSkip": "এই সংস্করণ এড়িয়ে যান",
+  "updateDownloading": "আপডেট ডাউনলোড হচ্ছে…",
+  "updateReadyToInstall": "ডাউনলোড সম্পূর্ণ। প্রম্পট না খুললে ইনস্টল ট্যাপ করুন।",
+  "updateButtonInstall": "ইনস্টল করুন",
+  "updateButtonRetry": "আবার চেষ্টা করুন",
+  "updateInstallPermissionHint": "অনুরোধ করা হলে, এই উৎস থেকে অ্যাপ ইনস্টল করার অনুমতি দিন।"
 }

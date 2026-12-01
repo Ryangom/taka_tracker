@@ -8,10 +8,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../app/theme.dart';
 import '../../../data/notifications/reminder_notification_service.dart';
+import '../../../data/update/app_update_service.dart';
 import '../../../domain/entities/entities.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../widgets/app_bottom_sheet.dart';
+import '../../widgets/app_update_dialog.dart';
 import '../../widgets/money_text.dart';
 import '../../widgets/responsive_layout.dart';
 import '../../widgets/state_views.dart';
@@ -407,6 +409,54 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       if (mounted) {
         setState(() => _clearingCache = false);
       }
+    }
+  }
+
+  Future<void> _handleCheckForUpdates() async {
+    final result = await ref
+        .read(appUpdateControllerProvider.notifier)
+        .checkForUpdate(manual: true);
+    if (!mounted) return;
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    switch (result.status) {
+      case UpdateCheckStatus.updateAvailable:
+        final release = result.release;
+        if (release != null) {
+          await showAppUpdateDialog(
+            context,
+            release: release,
+            installedVersion: result.installedVersion,
+            allowSkip: false,
+          );
+        }
+      case UpdateCheckStatus.upToDate:
+        final versionStr = result.installedVersion?.displayLabel ?? '';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              l10n?.updateUpToDate(versionStr) ??
+                  "You're on the latest version ($versionStr).",
+            ),
+          ),
+        );
+      case UpdateCheckStatus.unsupported:
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              l10n?.settingsUpdatesAndroidOnly ??
+                  'In-app updates are available on Android',
+            ),
+          ),
+        );
+      case UpdateCheckStatus.error:
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              result.errorMessage ??
+                  (l10n?.updateCheckFailed ?? 'Could not check for updates.'),
+            ),
+          ),
+        );
     }
   }
 
@@ -1045,6 +1095,63 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 onTap: _clearingCache
                     ? null
                     : () => _confirmClearCacheAndResync(pendingCount),
+              ),
+            ),
+            SectionHeader(
+              title: l10n?.settingsAppUpdatesSection ?? 'App & Updates',
+            ),
+            Card(
+              child: Builder(
+                builder: (context) {
+                  final updateState = ref.watch(appUpdateControllerProvider);
+                  final installedAsync = ref.watch(installedAppVersionProvider);
+                  final installedVersion = installedAsync.asData?.value;
+                  final latestAvailable = updateState.lastResult?.status ==
+                          UpdateCheckStatus.updateAvailable
+                      ? updateState.lastResult?.release
+                      : null;
+
+                  final subtitleText = latestAvailable != null
+                      ? (l10n?.settingsUpdateAvailableSubtitle(
+                            latestAvailable.version.displayLabel,
+                          ) ??
+                          'Update available: ${latestAvailable.version.displayLabel}')
+                      : installedVersion != null
+                          ? (l10n?.settingsCurrentVersion(
+                                installedVersion.displayLabel,
+                              ) ??
+                              'Current version: ${installedVersion.displayLabel}')
+                          : (l10n?.settingsUpdatesAndroidOnly ??
+                              'In-app updates are available on Android');
+
+                  return ListTile(
+                    leading: Icon(
+                      Icons.system_update_rounded,
+                      color: theme.colorScheme.primary,
+                    ),
+                    title: Text(
+                      l10n?.settingsCheckForUpdates ?? 'Check for Updates',
+                    ),
+                    subtitle: Text(
+                      subtitleText,
+                      style: latestAvailable != null
+                          ? TextStyle(
+                              color: theme.colorScheme.primary,
+                              fontWeight: FontWeight.w600,
+                            )
+                          : null,
+                    ),
+                    trailing: updateState.isChecking
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.chevron_right_rounded),
+                    onTap:
+                        updateState.isChecking ? null : _handleCheckForUpdates,
+                  );
+                },
               ),
             ),
           ],

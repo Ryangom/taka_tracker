@@ -11,6 +11,7 @@ import '../data/security/app_lock_service.dart';
 import '../data/supabase/auth_service.dart';
 import '../data/supabase/supabase_sync_service.dart';
 import '../data/supabase/sync_scheduler.dart';
+import '../data/update/app_update_service.dart';
 import '../domain/calculators/account_calculator.dart';
 import '../domain/calculators/budget_calculator.dart';
 import '../domain/calculators/dashboard_calculator.dart';
@@ -957,3 +958,136 @@ class DashboardSnapshot {
   String get totalSavingsDisplay => MoneyFormat.takaWhole(totalSavings);
   String get netPositionDisplay => MoneyFormat.takaWhole(netPosition);
 }
+
+/// Checks GitHub Releases for newer APK builds and launches Android's installer.
+final appUpdateServiceProvider = Provider<AppUpdateService>((ref) {
+  return AppUpdateService();
+});
+
+/// Installed app version read from Android's PackageManager (null off Android).
+final installedAppVersionProvider = FutureProvider<AppVersion?>((ref) {
+  return ref.watch(appUpdateServiceProvider).getInstalledVersion();
+});
+
+class AppUpdateState {
+  const AppUpdateState({
+    this.isChecking = false,
+    this.lastResult,
+    this.hasAutoCheckedThisSession = false,
+  });
+
+  final bool isChecking;
+  final UpdateCheckResult? lastResult;
+  final bool hasAutoCheckedThisSession;
+
+  AppUpdateState copyWith({
+    bool? isChecking,
+    UpdateCheckResult? lastResult,
+    bool? hasAutoCheckedThisSession,
+  }) {
+    return AppUpdateState(
+      isChecking: isChecking ?? this.isChecking,
+      lastResult: lastResult ?? this.lastResult,
+      hasAutoCheckedThisSession:
+          hasAutoCheckedThisSession ?? this.hasAutoCheckedThisSession,
+    );
+  }
+}
+
+class AppUpdateController extends Notifier<AppUpdateState> {
+  static const _lastCheckKey = 'lastUpdateCheckAt';
+  static const _dismissedTagKey = 'dismissedUpdateTag';
+
+  @override
+  AppUpdateState build() => const AppUpdateState();
+
+  /// Checks for updates. When [manual] is `false`, applies session deduplication,
+  /// cooldown throttling, and dismissed-version suppression.
+  Future<UpdateCheckResult> checkForUpdate({bool manual = false}) async {
+    final service = ref.read(appUpdateServiceProvider);
+    final settingsDao = ref.read(databaseProvider).settingsDao;
+
+    if (!manual) {
+      if (state.hasAutoCheckedThisSession) {
+        return state.lastResult ??
+            const UpdateCheckResult(status: UpdateCheckStatus.upToDate);
+      }
+      if (!service.isSupported) {
+        state = state.copyWith(hasAutoCheckedThisSession: true);
+        return const UpdateCheckResult(status: UpdateCheckStatus.unsupported);
+      }
+      try {
+        final lastCheck = await settingsDao.getDate(_lastCheckKey);
+        if (lastCheck != null &&
+            service.now().toUtc().difference(lastCheck) <
+                service.autoCheckCooldown) {
+          state = state.copyWith(hasAutoCheckedThisSession: true);
+          return const UpdateCheckResult(status: UpdateCheckStatus.upToDate);
+        }
+      } catch (_) {
+        // Proceed if local settings lookup fails.
+      }
+      state = state.copyWith(hasAutoCheckedThisSession: true);
+    }
+
+    if (state.isChecking) {
+      return state.lastResult ??
+          const UpdateCheckResult(status: UpdateCheckStatus.upToDate);
+    }
+
+    state = state.copyWith(isChecking: true);
+    final result = await service.checkForUpdate();
+
+    if (result.status != UpdateCheckStatus.unsupported) {
+      try {
+        await settingsDao.putDate(
+          _lastCheckKey,
+          service.now(),
+          queueOutbox: false,
+        );
+      } catch (_) {
+        // Best-effort timestamp persistence.
+      }
+    }
+
+    state = state.copyWith(
+      isChecking: false,
+      lastResult: result,
+    );
+
+    if (!manual &&
+        result.status == UpdateCheckStatus.updateAvailable &&
+        result.release != null) {
+      try {
+        final dismissedTag = await settingsDao.get(_dismissedTagKey);
+        if (dismissedTag == result.release!.tagName) {
+          return UpdateCheckResult(
+            status: UpdateCheckStatus.upToDate,
+            installedVersion: result.installedVersion,
+          );
+        }
+      } catch (_) {
+        // Ignore preference read errors.
+      }
+    }
+
+    return result;
+  }
+
+  /// Remembers that the user skipped auto-prompts for [tagName].
+  Future<void> dismissVersion(String tagName) async {
+    try {
+      await ref
+          .read(databaseProvider)
+          .settingsDao
+          .put(_dismissedTagKey, tagName, queueOutbox: false);
+    } catch (_) {
+      // Ignore persistence errors.
+    }
+  }
+}
+
+final appUpdateControllerProvider =
+    NotifierProvider<AppUpdateController, AppUpdateState>(
+  AppUpdateController.new,
+);

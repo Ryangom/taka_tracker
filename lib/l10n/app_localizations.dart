@@ -2365,6 +2365,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'View Tracking Assumptions'**
   String get breakdownViewAssumptions;
+
+  /// No description provided for @settingsAppUpdatesSection.
+  ///
+  /// In en, this message translates to:
+  /// **'App & Updates'**
+  String get settingsAppUpdatesSection;
+
+  /// No description provided for @settingsCheckForUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for Updates'**
+  String get settingsCheckForUpdates;
+
+  /// No description provided for @settingsCurrentVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Current version: {version}'**
+  String settingsCurrentVersion(String version);
+
+  /// No description provided for @settingsUpdateAvailableSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update available: {version}'**
+  String settingsUpdateAvailableSubtitle(String version);
+
+  /// No description provided for @settingsUpdatesAndroidOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'In-app updates are available on Android'**
+  String get settingsUpdatesAndroidOnly;
+
+  /// No description provided for @updateUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re on the latest version ({version}).'**
+  String updateUpToDate(String version);
+
+  /// No description provided for @updateCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check for updates.'**
+  String get updateCheckFailed;
+
+  /// No description provided for @updateDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Available'**
+  String get updateDialogTitle;
+
+  /// No description provided for @updateWhatsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s new'**
+  String get updateWhatsNew;
+
+  /// No description provided for @updateNoReleaseNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Bug fixes and performance improvements.'**
+  String get updateNoReleaseNotes;
+
+  /// No description provided for @updateButtonNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Now'**
+  String get updateButtonNow;
+
+  /// No description provided for @updateButtonLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get updateButtonLater;
+
+  /// No description provided for @updateButtonSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip this version'**
+  String get updateButtonSkip;
+
+  /// No description provided for @updateDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading update…'**
+  String get updateDownloading;
+
+  /// No description provided for @updateReadyToInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Download complete. Tap Install if the prompt didn\'t open.'**
+  String get updateReadyToInstall;
+
+  /// No description provided for @updateButtonInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get updateButtonInstall;
+
+  /// No description provided for @updateButtonRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get updateButtonRetry;
+
+  /// No description provided for @updateInstallPermissionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If prompted, allow Taka Tracker to install apps from this source.'**
+  String get updateInstallPermissionHint;
 }
 
 class _AppLocalizationsDelegate

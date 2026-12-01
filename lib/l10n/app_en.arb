@@ -420,5 +420,33 @@
   "breakdownEmisDue30d": "EMIs Due (overdue + 30d)",
   "breakdownRecurringBills30d": "Recurring Bills (overdue + 30d)",
   "breakdownSavingsExcludedNote": "Earmarked savings goals are excluded from Safe to Spend.",
-  "breakdownViewAssumptions": "View Tracking Assumptions"
+  "breakdownViewAssumptions": "View Tracking Assumptions",
+
+  "settingsAppUpdatesSection": "App & Updates",
+  "settingsCheckForUpdates": "Check for Updates",
+  "settingsCurrentVersion": "Current version: {version}",
+  "@settingsCurrentVersion": {
+    "placeholders": { "version": { "type": "String" } }
+  },
+  "settingsUpdateAvailableSubtitle": "Update available: {version}",
+  "@settingsUpdateAvailableSubtitle": {
+    "placeholders": { "version": { "type": "String" } }
+  },
+  "settingsUpdatesAndroidOnly": "In-app updates are available on Android",
+  "updateUpToDate": "You're on the latest version ({version}).",
+  "@updateUpToDate": {
+    "placeholders": { "version": { "type": "String" } }
+  },
+  "updateCheckFailed": "Could not check for updates.",
+  "updateDialogTitle": "Update Available",
+  "updateWhatsNew": "What's new",
+  "updateNoReleaseNotes": "Bug fixes and performance improvements.",
+  "updateButtonNow": "Update Now",
+  "updateButtonLater": "Later",
+  "updateButtonSkip": "Skip this version",
+  "updateDownloading": "Downloading update…",
+  "updateReadyToInstall": "Download complete. Tap Install if the prompt didn't open.",
+  "updateButtonInstall": "Install",
+  "updateButtonRetry": "Retry",
+  "updateInstallPermissionHint": "If prompted, allow Taka Tracker to install apps from this source."
 }

@@ -1192,4 +1192,67 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get breakdownViewAssumptions => 'হিসাবের নীতিমালা দেখুন';
+
+  @override
+  String get settingsAppUpdatesSection => 'অ্যাপ ও আপডেট';
+
+  @override
+  String get settingsCheckForUpdates => 'আপডেট পরীক্ষা করুন';
+
+  @override
+  String settingsCurrentVersion(String version) {
+    return 'বর্তমান সংস্করণ: $version';
+  }
+
+  @override
+  String settingsUpdateAvailableSubtitle(String version) {
+    return 'নতুন আপডেট উপলব্ধ: $version';
+  }
+
+  @override
+  String get settingsUpdatesAndroidOnly =>
+      'ইন-অ্যাপ আপডেট শুধুমাত্র অ্যান্ড্রয়েডে উপলব্ধ';
+
+  @override
+  String updateUpToDate(String version) {
+    return 'আপনি সর্বশেষ সংস্করণ ($version) ব্যবহার করছেন।';
+  }
+
+  @override
+  String get updateCheckFailed => 'আপডেট পরীক্ষা করা যায়নি।';
+
+  @override
+  String get updateDialogTitle => 'নতুন আপডেট উপলব্ধ';
+
+  @override
+  String get updateWhatsNew => 'নতুন যা আছে';
+
+  @override
+  String get updateNoReleaseNotes => 'ত্রুটি সংশোধন এবং পারফরম্যান্স উন্নতি।';
+
+  @override
+  String get updateButtonNow => 'এখনই আপডেট করুন';
+
+  @override
+  String get updateButtonLater => 'পরে';
+
+  @override
+  String get updateButtonSkip => 'এই সংস্করণ এড়িয়ে যান';
+
+  @override
+  String get updateDownloading => 'আপডেট ডাউনলোড হচ্ছে…';
+
+  @override
+  String get updateReadyToInstall =>
+      'ডাউনলোড সম্পূর্ণ। প্রম্পট না খুললে ইনস্টল ট্যাপ করুন।';
+
+  @override
+  String get updateButtonInstall => 'ইনস্টল করুন';
+
+  @override
+  String get updateButtonRetry => 'আবার চেষ্টা করুন';
+
+  @override
+  String get updateInstallPermissionHint =>
+      'অনুরোধ করা হলে, এই উৎস থেকে অ্যাপ ইনস্টল করার অনুমতি দিন।';
 }

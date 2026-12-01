@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../../../app/router.dart';
 import '../../../app/theme.dart';
+import '../../../data/update/app_update_service.dart';
 import '../../../domain/calculators/account_calculator.dart';
 import '../../../domain/calculators/dashboard_calculator.dart';
 import '../../../domain/entities/entities.dart';
@@ -15,6 +16,7 @@ import '../../providers.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_icons.dart';
 import '../../widgets/app_logo.dart';
+import '../../widgets/app_update_dialog.dart';
 import '../../widgets/category_badge.dart';
 import '../../widgets/money_text.dart';
 import '../../widgets/responsive_layout.dart';
@@ -52,7 +54,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         _lastSyncedUserId = user.id;
         ref.read(syncControllerProvider.notifier).ensureInitialSync(user.id);
       }
+      unawaited(_checkForAppUpdate());
     });
+  }
+
+  Future<void> _checkForAppUpdate() async {
+    try {
+      final result = await ref
+          .read(appUpdateControllerProvider.notifier)
+          .checkForUpdate(manual: false);
+      if (!mounted) return;
+      if (result.status == UpdateCheckStatus.updateAvailable &&
+          result.release != null) {
+        await showAppUpdateDialog(
+          context,
+          release: result.release!,
+          installedVersion: result.installedVersion,
+          allowSkip: true,
+        );
+      }
+    } catch (_) {
+      // Safe no-op in standalone tests or offline environments.
+    }
   }
 
   Future<void> _runAutoLogRecurring() async {

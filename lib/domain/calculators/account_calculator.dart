@@ -44,6 +44,10 @@ class AccountCalculator {
           _matchesFrom(account, accountId, t)) {
         return sum + t.amount;
       }
+      if (t.type == TransactionType.balanceAdjustmentIn &&
+          _matchesFrom(account, accountId, t)) {
+        return sum + t.amount;
+      }
       if (t.type == TransactionType.transfer &&
           _matchesTo(account, accountId, t)) {
         return sum + t.amount;
@@ -67,6 +71,10 @@ class AccountCalculator {
         return sum + t.amount;
       }
       if (t.type == TransactionType.savingsDeposit &&
+          _matchesFrom(account, accountId, t)) {
+        return sum + t.amount;
+      }
+      if (t.type == TransactionType.balanceAdjustmentOut &&
           _matchesFrom(account, accountId, t)) {
         return sum + t.amount;
       }
@@ -155,8 +163,9 @@ class AccountCalculator {
         : DateTime(date.year, date.month, clamped);
   }
 
-  DateTime _dayStart(DateTime d) =>
-      d.isUtc ? DateTime.utc(d.year, d.month, d.day) : DateTime(d.year, d.month, d.day);
+  DateTime _dayStart(DateTime d) => d.isUtc
+      ? DateTime.utc(d.year, d.month, d.day)
+      : DateTime(d.year, d.month, d.day);
 
   // ---- Main Bank Account resolution & canonical ordering ----
 
@@ -228,12 +237,13 @@ class AccountCalculator {
       case TransactionType.savingsDeposit:
       case TransactionType.savingsWithdrawal:
       case TransactionType.transfer:
+      case TransactionType.balanceAdjustmentIn:
+      case TransactionType.balanceAdjustmentOut:
         return main ?? banks.firstOrNull ?? liquid.firstOrNull;
       case TransactionType.expense:
         final cashLike = sorted.where(
           (a) =>
-              a.type == AccountType.cash ||
-              a.type == AccountType.mobileWallet,
+              a.type == AccountType.cash || a.type == AccountType.mobileWallet,
         );
         return cashLike.firstOrNull ??
             main ??
@@ -273,10 +283,12 @@ class AccountCalculator {
       switch (t.type) {
         case TransactionType.income:
         case TransactionType.savingsWithdrawal:
+        case TransactionType.balanceAdjustmentIn:
           if (from != null) moneyIn[from.id] = moneyIn[from.id]! + t.amount;
         case TransactionType.expense:
         case TransactionType.debtPayment:
         case TransactionType.savingsDeposit:
+        case TransactionType.balanceAdjustmentOut:
           if (from != null) moneyOut[from.id] = moneyOut[from.id]! + t.amount;
         case TransactionType.transfer:
           if (from != null) moneyOut[from.id] = moneyOut[from.id]! + t.amount;

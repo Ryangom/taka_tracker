@@ -332,8 +332,7 @@ class CsvImportService {
         continue;
       }
 
-      final description =
-          (_cellAt(row, mapping.descriptionCol) ?? '').trim();
+      final description = (_cellAt(row, mapping.descriptionCol) ?? '').trim();
       final rawCategory = (_cellAt(row, mapping.categoryCol) ?? '').trim();
       final category = rawCategory.isNotEmpty
           ? rawCategory
@@ -344,8 +343,10 @@ class CsvImportService {
               TransactionType.transfer => 'Transfer',
               TransactionType.expense ||
               TransactionType.debtPayment ||
-              TransactionType.savingsDeposit =>
+              TransactionType.savingsDeposit ||
+              TransactionType.balanceAdjustmentOut =>
                 defaultExpenseCategory,
+              TransactionType.balanceAdjustmentIn => defaultIncomeCategory,
             };
 
       parsedRows.add(
@@ -599,10 +600,8 @@ class CsvImportService {
     }
 
     final resolvedDateCol = dateCol ?? 0;
-    final resolvedAmountCol = amountCol ??
-        debitCol ??
-        creditCol ??
-        (headers.length > 1 ? 1 : 0);
+    final resolvedAmountCol =
+        amountCol ?? debitCol ?? creditCol ?? (headers.length > 1 ? 1 : 0);
 
     return CsvColumnMapping(
       dateCol: resolvedDateCol,

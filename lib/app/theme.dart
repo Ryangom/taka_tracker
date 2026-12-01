@@ -19,6 +19,9 @@ class AppColors {
   static const Color expense = red;
   static const Color debt = amber;
   static const Color savings = teal;
+
+  /// Muted slate used for hands-off balance reconciliation adjustments.
+  static const Color adjustment = Color(0xFF5B6B7C);
 }
 
 /// Brand gradients (Hero Net Position card, headers).
@@ -38,7 +41,7 @@ class AppGradients {
   );
 }
 
- ThemeData lightTheme() {
+ThemeData lightTheme() {
   final scheme = ColorScheme.fromSeed(
     seedColor: AppColors.teal,
     brightness: Brightness.light,

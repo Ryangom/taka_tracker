@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taka_tracker/data/seed/seed_data_builder.dart';
+import 'package:taka_tracker/domain/calculators/account_calculator.dart';
 import 'package:taka_tracker/domain/calculators/report_calculator.dart';
 import 'package:taka_tracker/domain/entities/entities.dart';
 
@@ -73,7 +74,8 @@ void main() {
     expect(nov.income, 0, reason: 'Transfers never count as income/expense');
   });
 
-  test('categoryBreakdown sorts descending, sums shares to 1.0, excludes transfers',
+  test(
+      'categoryBreakdown sorts descending, sums shares to 1.0, excludes transfers',
       () {
     final monthTxns = [
       _txn(
@@ -167,5 +169,69 @@ void main() {
     expect(points[1].netWorth, -4997200);
     // Dec: paying 8,000 EMI reduces cash by 8k AND reduces EMI liability by 8k -> same net worth
     expect(points[2].netWorth, -4997200);
+  });
+
+  test(
+      'balance adjustments move net worth in their month only and never count as income/expense',
+      () {
+    final accounts = <AccountView>[
+      const AccountView(
+        id: 'cash',
+        name: 'Cash',
+        type: AccountType.cash,
+        openingBalance: 100000,
+      ),
+    ];
+    final txns = <TxnView>[
+      _txn(
+        id: 'adj-in',
+        date: DateTime.utc(2026, 12, 5),
+        type: TransactionType.balanceAdjustmentIn,
+        category: 'Balance Adjustment',
+        amount: 25000,
+      ),
+      _txn(
+        id: 'adj-out',
+        date: DateTime.utc(2026, 12, 6),
+        type: TransactionType.balanceAdjustmentOut,
+        category: 'Balance Adjustment',
+        amount: 10000,
+      ),
+    ];
+
+    final points = calc.netWorthTrend(
+      accounts: accounts,
+      goals: const <SavingsGoalView>[],
+      loans: const <LoanView>[],
+      txns: txns,
+      trackingStart: DateTime.utc(2026, 10, 1),
+      endMonth: DateTime.utc(2026, 12, 1),
+      months: 3,
+    );
+
+    // October & November predate the adjustments and stay at opening balance.
+    expect(points[0].month, DateTime.utc(2026, 10, 1));
+    expect(points[0].netWorth, 100000);
+    expect(points[1].month, DateTime.utc(2026, 11, 1));
+    expect(points[1].netWorth, 100000);
+
+    // December reflects +25,000 then -10,000.
+    expect(points[2].month, DateTime.utc(2026, 12, 1));
+    expect(points[2].netWorth, 115000);
+
+    // Account balance agrees with the net-worth delta.
+    const accountCalc = AccountCalculator();
+    expect(
+      accountCalc.currentBalance(accounts.single, txns),
+      115000,
+    );
+
+    // Adjustments are neither income nor expenses, and are not categorised.
+    final decTxns = calc.txnsInMonth(txns, DateTime.utc(2026, 12, 1));
+    final monthly =
+        calc.monthlyTrend(decTxns, DateTime.utc(2026, 12, 1), months: 1);
+    expect(monthly.single.income, 0);
+    expect(monthly.single.expenses, 0);
+    expect(calc.categoryBreakdown(decTxns), isEmpty);
   });
 }

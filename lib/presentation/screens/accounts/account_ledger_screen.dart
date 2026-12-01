@@ -301,20 +301,19 @@ class AccountLedgerScreen extends ConsumerWidget {
       );
       return;
     }
-    // Adjust the opening balance directly so reports never absorb a fake
-    // income/expense row.
-    await ref.read(databaseProvider).accountsDao.upsert(
-          id: account.id,
-          name: account.name,
-          type: account.type.name,
-          openingBalance: account.openingBalance + delta,
-          creditLimit: account.creditLimit,
-          billingDay: account.billingDay,
-          dueDay: account.dueDay,
-          isArchived: account.isArchived,
-          includeInNetWorth: account.includeInNetWorth,
-          notes: account.notes,
-          updatedAt: DateTime.now().toUtc(),
+    // Record a dated balance-adjustment transaction rather than mutating the
+    // opening balance: historical ReportCalculator.netWorthTrend snapshots
+    // before today stay untouched, and no fake income/expense is introduced.
+    await ref.read(databaseProvider).transactionsDao.upsert(
+          date: DateTime.now().toUtc(),
+          type: delta > 0
+              ? TransactionType.balanceAdjustmentIn.name
+              : TransactionType.balanceAdjustmentOut.name,
+          category: 'Balance Adjustment',
+          description: 'Balance reconciliation',
+          accountFrom: account.name,
+          accountFromId: account.id,
+          amount: delta.abs(),
         );
     unawaited(ref.read(syncControllerProvider.notifier).syncNow());
     if (!context.mounted) return;
@@ -402,8 +401,7 @@ class _ReconcileDialogState extends State<_ReconcileDialog> {
         decoration: InputDecoration(
           prefixText: '৳ ',
           labelText: isCard
-              ? (l10n?.accountReconcileAmountOwed ??
-                  'Current amount owed (৳)')
+              ? (l10n?.accountReconcileAmountOwed ?? 'Current amount owed (৳)')
               : (l10n?.accountReconcileActualBalance ?? 'Actual balance'),
           hintText: l10n?.accountReconcileCurrent(
                 MoneyFormat.decimal(hintAmount),

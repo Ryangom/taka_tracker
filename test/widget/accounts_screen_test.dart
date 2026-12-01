@@ -13,7 +13,8 @@ import 'package:taka_tracker/presentation/screens/accounts/accounts_screen.dart'
 
 Future<AppDatabase> _seededDb() async {
   final db = AppDatabase.forTesting(NativeDatabase.memory());
-  await db.accountsDao.upsert(name: 'Cash', type: 'cash', openingBalance: 2900000);
+  await db.accountsDao
+      .upsert(name: 'Cash', type: 'cash', openingBalance: 2900000);
   await db.accountsDao.upsert(
     name: 'DBBL Gold',
     type: 'creditCard',
@@ -80,7 +81,8 @@ void main() {
     expect(find.byType(SnackBar), findsOneWidget);
   });
 
-  testWidgets('AccountLedgerScreen shows Edit button and renders Expense with -৳',
+  testWidgets(
+      'AccountLedgerScreen shows Edit button and renders Expense with -৳',
       (tester) async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
@@ -186,7 +188,8 @@ void main() {
     );
     expect(
       renamedTxns.any(
-        (t) => t.description == 'ATM Withdrawal' && t.accountTo == 'Cash Wallet',
+        (t) =>
+            t.description == 'ATM Withdrawal' && t.accountTo == 'Cash Wallet',
       ),
       isTrue,
     );
@@ -238,6 +241,55 @@ void main() {
     expect(find.text('UUID-linked lunch'), findsOneWidget);
     expect(find.text('Other account expense'), findsNothing);
   });
+
+  testWidgets(
+    'reconciliation records a dated balance adjustment without mutating openingBalance',
+    (tester) async {
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      final cashId = await db.accountsDao.upsert(
+        name: 'Cash',
+        type: 'cash',
+        openingBalance: 2900000,
+      );
+
+      await tester.pumpWidget(
+        _wrap(db, home: AccountLedgerScreen(accountId: cashId)),
+      );
+      await tester.pumpAndSettle();
+
+      final reconcileButton = find.widgetWithText(OutlinedButton, 'Reconcile');
+      expect(reconcileButton, findsOneWidget);
+      await tester.tap(reconcileButton);
+      await tester.pumpAndSettle();
+
+      // Raise the actual balance from ৳29,000 to ৳30,000 (+৳1,000).
+      await tester.enterText(find.byType(TextField), '30000');
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      final adjustments = (await db.transactionsDao.allRows())
+          .where(
+            (t) =>
+                t.type == TransactionType.balanceAdjustmentIn.name ||
+                t.type == TransactionType.balanceAdjustmentOut.name,
+          )
+          .toList();
+      expect(adjustments, hasLength(1));
+      final adjustment = adjustments.single;
+      expect(adjustment.type, TransactionType.balanceAdjustmentIn.name);
+      expect(adjustment.amount, 100000);
+      expect(adjustment.category, 'Balance Adjustment');
+      expect(adjustment.description, 'Balance reconciliation');
+      expect(adjustment.accountFromId, cashId);
+
+      // Opening balance is untouched; displayed balance rises via history.
+      final account = (await db.accountsDao.allRows()).single;
+      expect(account.openingBalance, 2900000);
+      expect(find.text('৳30,000'), findsOneWidget);
+    },
+  );
 
   testWidgets(
       'Add Account sheet lifts Opening Balance field above the keyboard',

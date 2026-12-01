@@ -49,7 +49,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         title: Text(l10n?.navActivity ?? 'Activity'),
         actions: [
           IconButton(
-            icon: Icon(_searchOpen ? Icons.close_rounded : Icons.search_rounded),
+            icon:
+                Icon(_searchOpen ? Icons.close_rounded : Icons.search_rounded),
             onPressed: () {
               setState(() => _searchOpen = !_searchOpen);
               if (!_searchOpen) _search.clear();
@@ -67,9 +68,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
             MonthSelectorBar(
               month: filter.month ?? ref.watch(selectedMonthProvider),
               allowAllTime: true,
-              onChanged: (m) => ref.read(transactionFilterProvider.notifier).set(
-                    filter.copyWith(month: m),
-                  ),
+              onChanged: (m) =>
+                  ref.read(transactionFilterProvider.notifier).set(
+                        filter.copyWith(month: m),
+                      ),
               onAllTime: () => ref.read(transactionFilterProvider.notifier).set(
                     filter.copyWith(clearMonth: true),
                   ),
@@ -251,6 +253,10 @@ class _FilterChips extends ConsumerWidget {
         return l10n?.txnSavingsPlus ?? 'Savings +';
       case TransactionType.savingsWithdrawal:
         return l10n?.txnSavingsMinus ?? 'Savings -';
+      case TransactionType.balanceAdjustmentIn:
+        return 'Adjustment (+)';
+      case TransactionType.balanceAdjustmentOut:
+        return 'Adjustment (−)';
     }
   }
 
@@ -464,8 +470,18 @@ class _DayHeader extends StatelessWidget {
       }
     }
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
@@ -483,6 +499,8 @@ class _DayHeader extends StatelessWidget {
         case TransactionType.savingsDeposit:
           return s - t.amount;
         case TransactionType.transfer:
+        case TransactionType.balanceAdjustmentIn:
+        case TransactionType.balanceAdjustmentOut:
           return s;
       }
     });
@@ -502,7 +520,8 @@ class _DayHeader extends StatelessWidget {
             paisa: net,
             showSign: true,
             colorizeBySign: true,
-            style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
+            style: theme.textTheme.labelMedium
+                ?.copyWith(fontWeight: FontWeight.w700),
           ),
         ],
       ),
@@ -524,7 +543,8 @@ class _TxnRow extends ConsumerWidget {
         color: theme.colorScheme.errorContainer,
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Icon(Icons.delete_outline_rounded, color: theme.colorScheme.error),
+        child:
+            Icon(Icons.delete_outline_rounded, color: theme.colorScheme.error),
       ),
       secondaryBackground: Container(
         color: theme.colorScheme.tertiaryContainer,

@@ -6,6 +6,7 @@
 ///
 /// - `income`, `savingsWithdrawal` → positive (green, showSign: true, colorizeBySign: true)
 /// - `expense`, `debtPayment`, `savingsDeposit` → negative (red/amber, showSign: true, colorizeBySign: true)
+/// - `balanceAdjustmentIn` → positive, `balanceAdjustmentOut` → negative
 /// - `transfer` → unsigned (neutral/teal, showSign: false, colorizeBySign: false)
 ({int signedPaisa, bool showSign, bool colorizeBySign}) signedAmountForType(
   TransactionType type,
@@ -15,13 +16,19 @@
   switch (type) {
     case TransactionType.income:
     case TransactionType.savingsWithdrawal:
+    case TransactionType.balanceAdjustmentIn:
       return (signedPaisa: amount, showSign: true, colorizeBySign: true);
     case TransactionType.expense:
     case TransactionType.debtPayment:
     case TransactionType.savingsDeposit:
+    case TransactionType.balanceAdjustmentOut:
       return (signedPaisa: -amount, showSign: true, colorizeBySign: true);
     case TransactionType.transfer:
-      return (signedPaisa: transferUnsigned ? amount : -amount, showSign: false, colorizeBySign: false);
+      return (
+        signedPaisa: transferUnsigned ? amount : -amount,
+        showSign: false,
+        colorizeBySign: false
+      );
   }
 }
 
@@ -33,7 +40,19 @@ enum TransactionType {
   debtPayment,
   transfer,
   savingsDeposit,
-  savingsWithdrawal;
+  savingsWithdrawal,
+
+  /// Hands-off balance reconciliation that increases the account balance
+  /// without counting as income.
+  balanceAdjustmentIn,
+
+  /// Hands-off balance reconciliation that decreases the account balance
+  /// without counting as an expense.
+  balanceAdjustmentOut;
+
+  bool get isBalanceAdjustment =>
+      this == TransactionType.balanceAdjustmentIn ||
+      this == TransactionType.balanceAdjustmentOut;
 
   static TransactionType fromName(String s) {
     final normalized = s.toLowerCase();

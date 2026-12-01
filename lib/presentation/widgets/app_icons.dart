@@ -61,6 +61,9 @@ class AppIcons {
         return Icons.savings_outlined;
       case TransactionType.savingsWithdrawal:
         return Icons.account_balance_wallet_outlined;
+      case TransactionType.balanceAdjustmentIn:
+      case TransactionType.balanceAdjustmentOut:
+        return Icons.tune_rounded;
     }
   }
 
@@ -77,6 +80,9 @@ class AppIcons {
       case TransactionType.savingsDeposit:
       case TransactionType.savingsWithdrawal:
         return AppColors.savings;
+      case TransactionType.balanceAdjustmentIn:
+      case TransactionType.balanceAdjustmentOut:
+        return AppColors.adjustment;
     }
   }
 

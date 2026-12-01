@@ -127,6 +127,10 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
       case TransactionType.savingsDeposit:
       case TransactionType.savingsWithdrawal:
         return l10n?.typeSavings ?? 'Save';
+      case TransactionType.balanceAdjustmentIn:
+        return 'Adjustment (+)';
+      case TransactionType.balanceAdjustmentOut:
+        return 'Adjustment (−)';
     }
   }
 
@@ -184,6 +188,8 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
       case TransactionType.transfer:
       case TransactionType.debtPayment:
       case TransactionType.savingsDeposit:
+      case TransactionType.balanceAdjustmentIn:
+      case TransactionType.balanceAdjustmentOut:
         return l10n?.quickAddFromAccount ?? 'From account';
     }
   }
@@ -320,6 +326,9 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
       case TransactionType.savingsDeposit:
       case TransactionType.savingsWithdrawal:
         preferred = 'Savings';
+      case TransactionType.balanceAdjustmentIn:
+      case TransactionType.balanceAdjustmentOut:
+        preferred = 'Balance Adjustment';
       case TransactionType.expense:
         preferred = 'Food & Groceries';
     }
@@ -335,7 +344,9 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
       lastDate: DateTime(2100),
     );
     if (picked != null) {
-      setState(() => _date = DateTime.utc(picked.year, picked.month, picked.day));
+      setState(() {
+        _date = DateTime.utc(picked.year, picked.month, picked.day);
+      });
     }
   }
 
@@ -386,9 +397,11 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     }
 
     final visibleCategories = categories
-        .where((c) =>
-            c.kind.accepts(_withdrawal ? TransactionType.expense : _type) ||
-            (c.kind == CategoryKind.both),)
+        .where(
+          (c) =>
+              c.kind.accepts(_withdrawal ? TransactionType.expense : _type) ||
+              (c.kind == CategoryKind.both),
+        )
         .toList();
 
     final displayedFrom = _isEditing
@@ -400,8 +413,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
         visibleCategories.any((c) => c.name == _category) ? _category : null;
     final safeLoan =
         activeLoans.any((l) => l.name == _linkedTo) ? _linkedTo : null;
-    final safeGoal =
-        goals.any((g) => g.name == _linkedTo) ? _linkedTo : null;
+    final safeGoal = goals.any((g) => g.name == _linkedTo) ? _linkedTo : null;
 
     final liveValidation = _validate(
       accounts: accounts,

@@ -40,8 +40,8 @@ class MoneyText extends ConsumerWidget {
     final banglaDigits = ref.watch(banglaDigitsProvider);
 
     final theme = Theme.of(context);
-    final baseStyle = (style ?? theme.textTheme.titleMedium ?? const TextStyle())
-        .copyWith(
+    final baseStyle =
+        (style ?? theme.textTheme.titleMedium ?? const TextStyle()).copyWith(
       fontFeatures: const [FontFeature.tabularFigures()],
     );
 
@@ -81,10 +81,12 @@ int signedPaisaFor(TxnView txn) {
   switch (txn.type) {
     case TransactionType.income:
     case TransactionType.savingsWithdrawal:
+    case TransactionType.balanceAdjustmentIn:
       return txn.amount;
     case TransactionType.expense:
     case TransactionType.debtPayment:
     case TransactionType.savingsDeposit:
+    case TransactionType.balanceAdjustmentOut:
       return -txn.amount;
     case TransactionType.transfer:
       return txn.amount;

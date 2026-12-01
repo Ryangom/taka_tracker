@@ -232,10 +232,16 @@ class _BackupExportScreenState extends ConsumerState<BackupExportScreen> {
 
     final db = ref.read(databaseProvider);
     final result = await _excelService.importWorkbook(db, bytes);
+    if (!mounted) return;
+    if (result.errors.isNotEmpty && result.rowsApplied == 0) {
+      _showSnackBar(
+        'Import aborted: ${result.errors.length} validation error(s) found.',
+      );
+      return;
+    }
     if (triggerSync) {
       unawaited(ref.read(syncControllerProvider.notifier).syncNow());
     }
-    if (!mounted) return;
     _showSnackBar(
       'Imported ${result.rowsApplied} rows (${result.conflicts} conflicts resolved)',
     );
@@ -920,6 +926,7 @@ class _ImportPreviewDialog extends StatelessWidget {
       ('Budget Lines', preview.budgetsCount),
       ('Categories', preview.categoriesCount),
       ('Recurring Rules', preview.recurringCount),
+      ('IOUs', preview.iousCount),
       ('Settings', preview.settingsCount),
     ];
 
@@ -996,7 +1003,9 @@ class _ImportPreviewDialog extends StatelessWidget {
           child: Text(l10n?.actionCancel ?? 'Cancel'),
         ),
         FilledButton(
-          onPressed: () => Navigator.of(context).pop(true),
+          onPressed: preview.hasErrors
+              ? null
+              : () => Navigator.of(context).pop(true),
           child: const Text('Merge into App'),
         ),
       ],

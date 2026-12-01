@@ -74,6 +74,8 @@ class ExcelBackupService {
   static const String recurringRulesSheet = 'RecurringRules';
   static const String iousSheet = 'Ious';
   static const String settingsSheet = 'Settings';
+  static const String metadataSheet = 'Metadata';
+  static const int currentFormatVersion = 1;
 
   static const SyncMerger _merger = SyncMerger();
 
@@ -345,6 +347,25 @@ class ExcelBackupService {
       ]);
     }
 
+    // 10. Metadata (format + schema versions and export timestamp)
+    final metaSheet = excel[metadataSheet];
+    metaSheet.appendRow(<CellValue?>[
+      TextCellValue('key'),
+      TextCellValue('value'),
+    ]);
+    metaSheet.appendRow(<CellValue?>[
+      TextCellValue('formatVersion'),
+      TextCellValue('$currentFormatVersion'),
+    ]);
+    metaSheet.appendRow(<CellValue?>[
+      TextCellValue('dbSchemaVersion'),
+      TextCellValue('${db.schemaVersion}'),
+    ]);
+    metaSheet.appendRow(<CellValue?>[
+      TextCellValue('exportedAtUtc'),
+      TextCellValue(DateTime.now().toUtc().toIso8601String()),
+    ]);
+
     excel.setDefaultSheet(transactionsSheet);
     if (excel.tables.containsKey('Sheet1')) {
       excel.delete('Sheet1');
@@ -377,11 +398,23 @@ class ExcelBackupService {
 
   /// Parses [bytes] and merges valid rows with [db] using [SyncMerger]
   /// (newest `updatedAt` wins, tombstones persist) inside a single transaction.
+  ///
+  /// Fails closed: when any parse error is present, the database is left
+  /// untouched unless [allowPartialOnErrors] is `true`.
   Future<ExcelImportResult> importWorkbook(
     AppDatabase db,
-    Uint8List bytes,
-  ) async {
+    Uint8List bytes, {
+    bool allowPartialOnErrors = false,
+  }) async {
     final parsed = _parseInternal(bytes);
+
+    if (parsed.errors.isNotEmpty && !allowPartialOnErrors) {
+      return ExcelImportResult(
+        rowsApplied: 0,
+        conflicts: 0,
+        errors: List<String>.unmodifiable(parsed.errors),
+      );
+    }
 
     var rowsApplied = 0;
     var conflicts = 0;
@@ -639,6 +672,7 @@ class ExcelBackupService {
     final recurring = _parseRecurring(sheets[recurringRulesSheet], errors);
     final ious = _parseIous(sheets[iousSheet], errors);
     final settings = _parseSettings(sheets[settingsSheet], errors);
+    _validateMetadata(sheets[metadataSheet], errors);
 
     return _ParsedWorkbook(
       transactions: transactions,
@@ -1364,6 +1398,35 @@ class ExcelBackupService {
       }
     }
     return result;
+  }
+
+  void _validateMetadata(Sheet? sheet, List<String> errors) {
+    if (sheet == null || sheet.rows.isEmpty) return;
+    final headers = _headerMap(sheet.rows.first);
+    if (!headers.containsKey('key') || !headers.containsKey('value')) return;
+
+    final meta = <String, String>{};
+    for (var i = 1; i < sheet.rows.length; i++) {
+      final row = sheet.rows[i];
+      if (_isBlankRow(row)) continue;
+      final key = _optString(row, headers, 'key');
+      if (key == null) continue;
+      meta[key] = _cellAsString(_cellAt(row, headers, 'value'))?.trim() ?? '';
+    }
+
+    final raw = meta['formatVersion'];
+    final version = raw == null ? null : int.tryParse(raw);
+    if (version == null) {
+      errors.add(
+        '$metadataSheet: missing or invalid formatVersion '
+        '"${raw ?? ''}" (backup format version unsupported)',
+      );
+    } else if (version < 1 || version > currentFormatVersion) {
+      errors.add(
+        '$metadataSheet: unsupported backup format version $version '
+        '(supported: 1..$currentFormatVersion)',
+      );
+    }
   }
 
   static List<T> _diffToApply<T extends VersionedRow>(

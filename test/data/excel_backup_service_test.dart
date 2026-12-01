@@ -165,7 +165,7 @@ void main() {
 
       final bytes = await service.exportWorkbookBytes(db1);
 
-      // Verify workbook sheets (9 expected sheets, no default Sheet1).
+      // Verify workbook sheets (10 expected sheets, no default Sheet1).
       final decoded = Excel.decodeBytes(bytes);
       expect(decoded.tables.containsKey('Sheet1'), isFalse);
       expect(
@@ -180,8 +180,23 @@ void main() {
           'RecurringRules',
           'Ious',
           'Settings',
+          'Metadata',
         }),
       );
+
+      // Verify Metadata sheet contents.
+      final metaSheet = decoded[ExcelBackupService.metadataSheet];
+      final meta = <String, String>{};
+      for (var i = 1; i < metaSheet.rows.length; i++) {
+        final row = metaSheet.rows[i];
+        if (row.isEmpty) continue;
+        final key = row[0]?.value?.toString();
+        if (key == null) continue;
+        meta[key] = row[1]?.value?.toString() ?? '';
+      }
+      expect(meta['formatVersion'], '1');
+      expect(meta['dbSchemaVersion'], '${db1.schemaVersion}');
+      expect(meta['exportedAtUtc'], isNotEmpty);
 
       // Preview before importing.
       final preview = service.parseWorkbook(bytes);
@@ -586,7 +601,23 @@ void main() {
 
       final result = await service.importWorkbook(db2, bytes);
       expect(result.errors, equals(preview.errors));
-      expect(result.rowsApplied, 3);
+      expect(result.rowsApplied, 0);
+
+      // Default import fails closed and leaves the database untouched.
+      expect(await db2.transactionsDao.allRows(), isEmpty);
+      final untouchedAcc = (await db2.accountsDao.allRows()).single;
+      expect(untouchedAcc.id, 'acc-existing');
+      expect(untouchedAcc.openingBalance, 50000);
+      expect(await db2.settingsDao.getAll(), isEmpty);
+
+      // Explicit opt-in still imports the valid rows while reporting errors.
+      final partial = await service.importWorkbook(
+        db2,
+        bytes,
+        allowPartialOnErrors: true,
+      );
+      expect(partial.errors, equals(preview.errors));
+      expect(partial.rowsApplied, 3);
 
       final importedTxns = {
         for (final t in await db2.transactionsDao.allRows()) t.id: t,
@@ -605,6 +636,126 @@ void main() {
       expect(settings, {'themeMode': 'light'});
     },
   );
+
+  test(
+    'unsupported future formatVersion is rejected without mutating the DB',
+    () async {
+      final excel = Excel.createExcel();
+      final txSheet = excel['Transactions'];
+      txSheet.appendRow(<CellValue?>[
+        TextCellValue('id'),
+        TextCellValue('date'),
+        TextCellValue('type'),
+        TextCellValue('category'),
+        TextCellValue('description'),
+        TextCellValue('accountFrom'),
+        TextCellValue('amountPaisa'),
+        TextCellValue('accountTo'),
+        TextCellValue('linkedTo'),
+        TextCellValue('notes'),
+        TextCellValue('updatedAt'),
+        TextCellValue('deleted'),
+      ]);
+      txSheet.appendRow(<CellValue?>[
+        TextCellValue('tx-future'),
+        TextCellValue('2026-11-20T10:00:00Z'),
+        TextCellValue('expense'),
+        TextCellValue('Food'),
+        TextCellValue('Lunch'),
+        TextCellValue('Cash'),
+        const IntCellValue(35000),
+        null,
+        null,
+        null,
+        TextCellValue('2026-11-20T10:05:00Z'),
+        const BoolCellValue(false),
+      ]);
+
+      final metaSheet = excel['Metadata'];
+      metaSheet.appendRow(<CellValue?>[
+        TextCellValue('key'),
+        TextCellValue('value'),
+      ]);
+      metaSheet.appendRow(<CellValue?>[
+        TextCellValue('formatVersion'),
+        TextCellValue('999'),
+      ]);
+
+      excel.setDefaultSheet('Transactions');
+      if (excel.tables.containsKey('Sheet1')) {
+        excel.delete('Sheet1');
+      }
+      final bytes = Uint8List.fromList(excel.encode()!);
+
+      await db2.accountsDao.upsert(
+        id: 'acc-existing',
+        name: 'Existing Cash',
+        type: 'cash',
+        openingBalance: 50000,
+        updatedAt: DateTime.utc(2026, 11, 1),
+      );
+
+      final preview = service.parseWorkbook(bytes);
+      expect(preview.hasErrors, isTrue);
+      expect(preview.errors.single, contains('format version'));
+
+      final result = await service.importWorkbook(db2, bytes);
+      expect(result.rowsApplied, 0);
+      expect(result.errors, isNotEmpty);
+      expect(await db2.transactionsDao.allRows(), isEmpty);
+      final acc = (await db2.accountsDao.allRows()).single;
+      expect(acc.id, 'acc-existing');
+      expect(acc.openingBalance, 50000);
+    },
+  );
+
+  test('legacy workbook without a Metadata sheet still imports cleanly', () async {
+    final excel = Excel.createExcel();
+    final txSheet = excel['Transactions'];
+    txSheet.appendRow(<CellValue?>[
+      TextCellValue('id'),
+      TextCellValue('date'),
+      TextCellValue('type'),
+      TextCellValue('category'),
+      TextCellValue('description'),
+      TextCellValue('accountFrom'),
+      TextCellValue('amountPaisa'),
+      TextCellValue('accountTo'),
+      TextCellValue('linkedTo'),
+      TextCellValue('notes'),
+      TextCellValue('updatedAt'),
+      TextCellValue('deleted'),
+    ]);
+    txSheet.appendRow(<CellValue?>[
+      TextCellValue('tx-legacy'),
+      TextCellValue('2026-11-20T10:00:00Z'),
+      TextCellValue('expense'),
+      TextCellValue('Food'),
+      TextCellValue('Lunch'),
+      TextCellValue('Cash'),
+      const IntCellValue(35000),
+      null,
+      null,
+      null,
+      TextCellValue('2026-11-20T10:05:00Z'),
+      const BoolCellValue(false),
+    ]);
+
+    excel.setDefaultSheet('Transactions');
+    if (excel.tables.containsKey('Sheet1')) {
+      excel.delete('Sheet1');
+    }
+    final bytes = Uint8List.fromList(excel.encode()!);
+
+    expect(service.parseWorkbook(bytes).hasErrors, isFalse);
+
+    final result = await service.importWorkbook(db2, bytes);
+    expect(result.errors, isEmpty);
+    expect(result.rowsApplied, 1);
+    final importedTxns = await db2.transactionsDao.allRows();
+    expect(importedTxns.single.id, 'tx-legacy');
+    expect(importedTxns.single.amount, 35000);
+  });
 
   test(
     'corrupt non-xlsx bytes return error without throwing',

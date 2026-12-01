@@ -325,6 +325,25 @@
   "accountReconcile": "Reconcile",
   "accountNoActivity": "This account has no activity yet.",
   "accountEditTooltip": "Edit account",
+  "accountNotFound": "Account not found",
+  "accountNotFoundMessage": "It may have been deleted.",
+  "accountHistoryTitle": "History ({count})",
+  "@accountHistoryTitle": { "placeholders": { "count": { "type": "int" } } },
+  "accountRestored": "Restored {name}.",
+  "@accountRestored": { "placeholders": { "name": { "type": "String" } } },
+  "accountBalanceMatches": "Balance already matches — no change.",
+  "accountReconciledSyncing": "Balance reconciled & syncing",
+  "accountReconcileTitle": "Reconcile balance",
+  "accountReconcileAmountOwed": "Current amount owed (৳)",
+  "accountReconcileActualBalance": "Actual balance",
+  "accountReconcileCurrent": "Current: {amount}",
+  "@accountReconcileCurrent": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "accountReconcileOwedHelper": "Enter what the statement says you owe (0 or more)",
+  "accountReconcileZeroHelper": "You can also enter 0",
+  "accountReconcileInvalidAmount": "Enter a valid amount.",
+  "accountReconcileNegativeOwed": "Enter 0 or a positive amount owed.",
 
   "categoriesEmptyTitle": "No categories",
   "categoriesEmptyMessage": "Add a category to organize transactions.",
@@ -371,6 +390,18 @@
   "onboardingBudgetStarter": "Monthly Budget Starter",
 
   "assumptionsHeading": "How Taka Tracker Calculates Your Numbers",
+  "assumptionsIntro": "Every figure is derived deterministically from your accounts, loans, goals, and transactions. Active tracking start date: {date}.",
+  "@assumptionsIntro": {
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "assumptionsEmiTitle": "Monthly EMIs",
+  "assumptionsEmiBody": "Each loan is treated as a monthly EMI installment. Remaining installments decrease by 1 for each linked Debt Payment transaction on or after your Tracking Start Date. If an EMI amount actually covers several months, edit the loan to record the correct monthly installment.",
+  "assumptionsCycleTitle": "Cycle Obligations vs Historical Expenses",
+  "assumptionsCycleBody": "Safe-to-Spend deducts upcoming next-cycle obligations (credit card owed, EMIs due within 30 days, and recurring bills due within 30 days) from your liquid Cash & Bank balance. That next-cycle total is separate from historical monthly expenses shown in Activity, Budget, and Reports.",
+  "assumptionsTrackingTitle": "Tracking Start Date & Opening Balances",
+  "assumptionsTrackingBody": "Each account starts from its Opening Balance on the Tracking Start Date (credit cards use a negative opening balance for amount currently owed). Current balances, loan installments paid, and dashboard snapshots reconcile from that anchor forward.",
+  "assumptionsTransferTitle": "Transfer Neutrality",
+  "assumptionsTransferBody": "Transfers between your own accounts (such as Bank → Cash, Bank → mobile wallet, or paying off a Credit Card bill from Bank) adjust both account balances accurately without inflating monthly Income or Expense totals.",
   "assumptionsEditLoans": "Edit Loans",
   "assumptionsEditAccounts": "Edit Accounts",
   "assumptionsChangeStartDate": "Change Start Date"

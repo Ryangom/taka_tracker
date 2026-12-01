@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:taka_tracker/data/database/database.dart';
 import 'package:taka_tracker/l10n/app_localizations.dart';
 import 'package:taka_tracker/presentation/providers.dart';
+import 'package:taka_tracker/presentation/screens/more/assumptions_screen.dart';
 import 'package:taka_tracker/presentation/screens/more/settings_screen.dart';
 
 void main() {
@@ -212,6 +213,131 @@ void main() {
         expect(bn.transactionsEmpty, isNot(en.transactionsEmpty));
         expect(bn.assumptionEmiMonthly, isNot(en.assumptionEmiMonthly));
         expect(bn.assumptionTotalExpenses, isNot(en.assumptionTotalExpenses));
+
+        // Account ledger & reconciliation
+        expect(en.accountNotFound, 'Account not found');
+        expect(en.accountNotFoundMessage, 'It may have been deleted.');
+        expect(en.accountHistoryTitle(3), 'History (3)');
+        expect(en.accountRestored('Cash'), 'Restored Cash.');
+        expect(en.accountBalanceMatches, 'Balance already matches — no change.');
+        expect(en.accountReconciledSyncing, 'Balance reconciled & syncing');
+        expect(en.accountReconcileTitle, 'Reconcile balance');
+        expect(en.accountReconcileAmountOwed, 'Current amount owed (৳)');
+        expect(en.accountReconcileActualBalance, 'Actual balance');
+        expect(en.accountReconcileCurrent('৳1,000'), 'Current: ৳1,000');
+        expect(
+          en.accountReconcileOwedHelper,
+          'Enter what the statement says you owe (0 or more)',
+        );
+        expect(en.accountReconcileZeroHelper, 'You can also enter 0');
+        expect(en.accountReconcileInvalidAmount, 'Enter a valid amount.');
+        expect(
+          en.accountReconcileNegativeOwed,
+          'Enter 0 or a positive amount owed.',
+        );
+        expect(bn.accountNotFound, isNot(en.accountNotFound));
+        expect(bn.accountNotFoundMessage, isNot(en.accountNotFoundMessage));
+        expect(bn.accountHistoryTitle(3), isNot(en.accountHistoryTitle(3)));
+        expect(bn.accountRestored('Cash'), isNot(en.accountRestored('Cash')));
+        expect(bn.accountBalanceMatches, isNot(en.accountBalanceMatches));
+        expect(bn.accountReconciledSyncing, isNot(en.accountReconciledSyncing));
+        expect(bn.accountReconcileTitle, isNot(en.accountReconcileTitle));
+        expect(
+          bn.accountReconcileAmountOwed,
+          isNot(en.accountReconcileAmountOwed),
+        );
+        expect(
+          bn.accountReconcileActualBalance,
+          isNot(en.accountReconcileActualBalance),
+        );
+        expect(
+          bn.accountReconcileCurrent('৳1,000'),
+          isNot(en.accountReconcileCurrent('৳1,000')),
+        );
+        expect(
+          bn.accountReconcileOwedHelper,
+          isNot(en.accountReconcileOwedHelper),
+        );
+        expect(
+          bn.accountReconcileZeroHelper,
+          isNot(en.accountReconcileZeroHelper),
+        );
+        expect(
+          bn.accountReconcileInvalidAmount,
+          isNot(en.accountReconcileInvalidAmount),
+        );
+        expect(
+          bn.accountReconcileNegativeOwed,
+          isNot(en.accountReconcileNegativeOwed),
+        );
+
+        // Assumptions
+        expect(
+          en.assumptionsIntro('1 Jan 2026'),
+          'Every figure is derived deterministically from your accounts, loans, '
+          'goals, and transactions. Active tracking start date: 1 Jan 2026.',
+        );
+        expect(en.assumptionsEmiTitle, 'Monthly EMIs');
+        expect(
+          en.assumptionsCycleTitle,
+          'Cycle Obligations vs Historical Expenses',
+        );
+        expect(
+          en.assumptionsTrackingTitle,
+          'Tracking Start Date & Opening Balances',
+        );
+        expect(en.assumptionsTransferTitle, 'Transfer Neutrality');
+        expect(en.assumptionsEmiBody, contains('an EMI amount'));
+        expect(
+          bn.assumptionsIntro('১ জানুয়ারি ২০২৬'),
+          isNot(en.assumptionsIntro('1 Jan 2026')),
+        );
+        expect(bn.assumptionsEmiTitle, isNot(en.assumptionsEmiTitle));
+        expect(bn.assumptionsEmiBody, isNot(en.assumptionsEmiBody));
+        expect(bn.assumptionsCycleTitle, isNot(en.assumptionsCycleTitle));
+        expect(bn.assumptionsCycleBody, isNot(en.assumptionsCycleBody));
+        expect(bn.assumptionsTrackingTitle, isNot(en.assumptionsTrackingTitle));
+        expect(bn.assumptionsTrackingBody, isNot(en.assumptionsTrackingBody));
+        expect(bn.assumptionsTransferTitle, isNot(en.assumptionsTransferTitle));
+        expect(bn.assumptionsTransferBody, isNot(en.assumptionsTransferBody));
+      },
+    );
+
+    testWidgets(
+      'AssumptionsScreen localizes copy and contains no seeded sample names',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1200, 2600);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final db = AppDatabase.forTesting(NativeDatabase.memory());
+        addTearDown(db.close);
+
+        Future<void> pumpScreen(Locale locale) async {
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: [databaseProvider.overrideWithValue(db)],
+              child: MaterialApp(
+                locale: locale,
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                home: const AssumptionsScreen(),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+        }
+
+        await pumpScreen(const Locale('en'));
+        expect(find.text('Monthly EMIs'), findsOneWidget);
+        expect(find.textContaining('Meghna'), findsNothing);
+        expect(find.textContaining('bKash'), findsNothing);
+
+        await pumpScreen(const Locale('bn'));
+        expect(find.text('মাসিক ইএমআই'), findsOneWidget);
+        expect(find.text('Monthly EMIs'), findsNothing);
+        expect(find.textContaining('Meghna'), findsNothing);
+        expect(find.textContaining('bKash'), findsNothing);
       },
     );
 

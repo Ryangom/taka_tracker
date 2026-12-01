@@ -1910,6 +1910,90 @@ abstract class AppLocalizations {
   /// **'Edit account'**
   String get accountEditTooltip;
 
+  /// No description provided for @accountNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Account not found'**
+  String get accountNotFound;
+
+  /// No description provided for @accountNotFoundMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'It may have been deleted.'**
+  String get accountNotFoundMessage;
+
+  /// No description provided for @accountHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'History ({count})'**
+  String accountHistoryTitle(int count);
+
+  /// No description provided for @accountRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored {name}.'**
+  String accountRestored(String name);
+
+  /// No description provided for @accountBalanceMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance already matches — no change.'**
+  String get accountBalanceMatches;
+
+  /// No description provided for @accountReconciledSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance reconciled & syncing'**
+  String get accountReconciledSyncing;
+
+  /// No description provided for @accountReconcileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconcile balance'**
+  String get accountReconcileTitle;
+
+  /// No description provided for @accountReconcileAmountOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'Current amount owed (৳)'**
+  String get accountReconcileAmountOwed;
+
+  /// No description provided for @accountReconcileActualBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Actual balance'**
+  String get accountReconcileActualBalance;
+
+  /// No description provided for @accountReconcileCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current: {amount}'**
+  String accountReconcileCurrent(String amount);
+
+  /// No description provided for @accountReconcileOwedHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter what the statement says you owe (0 or more)'**
+  String get accountReconcileOwedHelper;
+
+  /// No description provided for @accountReconcileZeroHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'You can also enter 0'**
+  String get accountReconcileZeroHelper;
+
+  /// No description provided for @accountReconcileInvalidAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid amount.'**
+  String get accountReconcileInvalidAmount;
+
+  /// No description provided for @accountReconcileNegativeOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 0 or a positive amount owed.'**
+  String get accountReconcileNegativeOwed;
+
   /// No description provided for @categoriesEmptyTitle.
   ///
   /// In en, this message translates to:
@@ -2143,6 +2227,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'How Taka Tracker Calculates Your Numbers'**
   String get assumptionsHeading;
+
+  /// No description provided for @assumptionsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Every figure is derived deterministically from your accounts, loans, goals, and transactions. Active tracking start date: {date}.'**
+  String assumptionsIntro(String date);
+
+  /// No description provided for @assumptionsEmiTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly EMIs'**
+  String get assumptionsEmiTitle;
+
+  /// No description provided for @assumptionsEmiBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Each loan is treated as a monthly EMI installment. Remaining installments decrease by 1 for each linked Debt Payment transaction on or after your Tracking Start Date. If an EMI amount actually covers several months, edit the loan to record the correct monthly installment.'**
+  String get assumptionsEmiBody;
+
+  /// No description provided for @assumptionsCycleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cycle Obligations vs Historical Expenses'**
+  String get assumptionsCycleTitle;
+
+  /// No description provided for @assumptionsCycleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe-to-Spend deducts upcoming next-cycle obligations (credit card owed, EMIs due within 30 days, and recurring bills due within 30 days) from your liquid Cash & Bank balance. That next-cycle total is separate from historical monthly expenses shown in Activity, Budget, and Reports.'**
+  String get assumptionsCycleBody;
+
+  /// No description provided for @assumptionsTrackingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracking Start Date & Opening Balances'**
+  String get assumptionsTrackingTitle;
+
+  /// No description provided for @assumptionsTrackingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Each account starts from its Opening Balance on the Tracking Start Date (credit cards use a negative opening balance for amount currently owed). Current balances, loan installments paid, and dashboard snapshots reconcile from that anchor forward.'**
+  String get assumptionsTrackingBody;
+
+  /// No description provided for @assumptionsTransferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer Neutrality'**
+  String get assumptionsTransferTitle;
+
+  /// No description provided for @assumptionsTransferBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfers between your own accounts (such as Bank → Cash, Bank → mobile wallet, or paying off a Credit Card bill from Bank) adjust both account balances accurately without inflating monthly Income or Expense totals.'**
+  String get assumptionsTransferBody;
 
   /// No description provided for @assumptionsEditLoans.
   ///

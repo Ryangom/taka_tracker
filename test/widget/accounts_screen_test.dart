@@ -196,6 +196,50 @@ void main() {
   });
 
   testWidgets(
+      'AccountLedgerScreen filters transactions by account UUID before legacy '
+      'display name', (tester) async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final cashId = await db.accountsDao.upsert(
+      name: 'Cash',
+      type: 'cash',
+      openingBalance: 2900000,
+    );
+    final bankId = await db.accountsDao.upsert(
+      name: 'Bank',
+      type: 'bank',
+      openingBalance: 5000000,
+    );
+    await db.transactionsDao.upsert(
+      date: DateTime.utc(2026, 11, 20),
+      type: 'expense',
+      category: 'Food',
+      accountFrom: 'Cash Wallet',
+      accountFromId: cashId,
+      amount: 50000,
+      description: 'UUID-linked lunch',
+    );
+    await db.transactionsDao.upsert(
+      date: DateTime.utc(2026, 11, 21),
+      type: 'expense',
+      category: 'Food',
+      accountFrom: 'Cash',
+      accountFromId: bankId,
+      amount: 70000,
+      description: 'Other account expense',
+    );
+
+    await tester.pumpWidget(
+      _wrap(db, home: AccountLedgerScreen(accountId: cashId)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('History (1)'), findsOneWidget);
+    expect(find.text('UUID-linked lunch'), findsOneWidget);
+    expect(find.text('Other account expense'), findsNothing);
+  });
+
+  testWidgets(
       'Add Account sheet lifts Opening Balance field above the keyboard',
       (tester) async {
     tester.view.physicalSize = const Size(400, 800);

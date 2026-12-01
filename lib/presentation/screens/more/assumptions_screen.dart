@@ -62,9 +62,10 @@ class AssumptionsScreen extends ConsumerWidget {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Every figure is derived deterministically from your '
-                            'accounts, loans, goals, and transactions. Active '
-                            'tracking start date: $startLabel.',
+                            l10n?.assumptionsIntro(startLabel) ??
+                                'Every figure is derived deterministically from '
+                                'your accounts, loans, goals, and transactions. '
+                                'Active tracking start date: $startLabel.',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
@@ -87,52 +88,56 @@ class AssumptionsScreen extends ConsumerWidget {
                 _AssumptionCard(
                   icon: Icons.credit_card_outlined,
                   accent: AppColors.amber,
-                  title: 'Monthly EMIs',
-                  body:
-                      'Both ৳8,000 (Meghna) and ৳4,920 (bKash) are treated as '
-                      'monthly EMI installments. Remaining installments decrease by 1 '
-                      'for each Debt Payment transaction linked to that loan on or '
-                      'after your Tracking Start Date. If a seeded figure represents '
-                      'a multi-month total instead of a monthly EMI, edit the loan.',
+                  title: l10n?.assumptionsEmiTitle ?? 'Monthly EMIs',
+                  body: l10n?.assumptionsEmiBody ??
+                      'Each loan is treated as a monthly EMI installment. '
+                          'Remaining installments decrease by 1 for each linked '
+                          'Debt Payment transaction on or after your Tracking '
+                          'Start Date. If an EMI amount actually covers several '
+                          'months, edit the loan to record the correct monthly '
+                          'installment.',
                   actionLabel: l10n?.assumptionsEditLoans ?? 'Edit Loans',
                   onAction: () => context.push('/loans'),
                 ),
-                const _AssumptionCard(
+                _AssumptionCard(
                   icon: Icons.calendar_month_outlined,
                   accent: AppColors.teal,
-                  title: 'Cycle Obligations vs Historical Expenses',
-                  body:
+                  title: l10n?.assumptionsCycleTitle ??
+                      'Cycle Obligations vs Historical Expenses',
+                  body: l10n?.assumptionsCycleBody ??
                       'Safe-to-Spend deducts upcoming next-cycle obligations '
-                      '(credit card owed, EMIs due within 30 days, and recurring '
-                      'bills due within 30 days) from your liquid Cash & Bank '
-                      'balance. That next-cycle total is separate from historical '
-                      'monthly expenses shown in Activity, Budget, and Reports.',
+                          '(credit card owed, EMIs due within 30 days, and '
+                          'recurring bills due within 30 days) from your liquid '
+                          'Cash & Bank balance. That next-cycle total is separate '
+                          'from historical monthly expenses shown in Activity, '
+                          'Budget, and Reports.',
                 ),
                 _AssumptionCard(
                   icon: Icons.flag_outlined,
                   accent: AppColors.navy,
-                  title: 'Tracking Start Date & Opening Balances',
-                  body:
+                  title: l10n?.assumptionsTrackingTitle ??
+                      'Tracking Start Date & Opening Balances',
+                  body: l10n?.assumptionsTrackingBody ??
                       'Each account starts from its Opening Balance on the '
-                      'Tracking Start Date (credit cards use a negative opening '
-                      'balance for amount currently owed). Current balances, loan '
-                      'installments paid, and dashboard snapshots reconcile from '
-                      'that anchor forward.',
+                          'Tracking Start Date (credit cards use a negative '
+                          'opening balance for amount currently owed). Current '
+                          'balances, loan installments paid, and dashboard '
+                          'snapshots reconcile from that anchor forward.',
                   actionLabel: l10n?.assumptionsEditAccounts ?? 'Edit Accounts',
                   onAction: () => context.push('/accounts'),
                   secondaryActionLabel:
                       l10n?.assumptionsChangeStartDate ?? 'Change Start Date',
                   onSecondaryAction: () => context.push('/settings'),
                 ),
-                const _AssumptionCard(
+                _AssumptionCard(
                   icon: Icons.swap_horiz_rounded,
                   accent: AppColors.green,
-                  title: 'Transfer Neutrality',
-                  body:
+                  title: l10n?.assumptionsTransferTitle ?? 'Transfer Neutrality',
+                  body: l10n?.assumptionsTransferBody ??
                       'Transfers between your own accounts (such as Bank → Cash, '
-                      'Bank → bKash, or paying off a Credit Card bill from Bank) '
-                      'adjust both account balances accurately without inflating '
-                      'monthly Income or Expense totals.',
+                          'Bank → mobile wallet, or paying off a Credit Card bill '
+                          'from Bank) adjust both account balances accurately '
+                          'without inflating monthly Income or Expense totals.',
                 ),
               ],
             ),

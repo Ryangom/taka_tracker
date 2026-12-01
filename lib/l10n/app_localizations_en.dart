@@ -934,6 +934,56 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountEditTooltip => 'Edit account';
 
   @override
+  String get accountNotFound => 'Account not found';
+
+  @override
+  String get accountNotFoundMessage => 'It may have been deleted.';
+
+  @override
+  String accountHistoryTitle(int count) {
+    return 'History ($count)';
+  }
+
+  @override
+  String accountRestored(String name) {
+    return 'Restored $name.';
+  }
+
+  @override
+  String get accountBalanceMatches => 'Balance already matches — no change.';
+
+  @override
+  String get accountReconciledSyncing => 'Balance reconciled & syncing';
+
+  @override
+  String get accountReconcileTitle => 'Reconcile balance';
+
+  @override
+  String get accountReconcileAmountOwed => 'Current amount owed (৳)';
+
+  @override
+  String get accountReconcileActualBalance => 'Actual balance';
+
+  @override
+  String accountReconcileCurrent(String amount) {
+    return 'Current: $amount';
+  }
+
+  @override
+  String get accountReconcileOwedHelper =>
+      'Enter what the statement says you owe (0 or more)';
+
+  @override
+  String get accountReconcileZeroHelper => 'You can also enter 0';
+
+  @override
+  String get accountReconcileInvalidAmount => 'Enter a valid amount.';
+
+  @override
+  String get accountReconcileNegativeOwed =>
+      'Enter 0 or a positive amount owed.';
+
+  @override
   String get categoriesEmptyTitle => 'No categories';
 
   @override
@@ -1053,6 +1103,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assumptionsHeading => 'How Taka Tracker Calculates Your Numbers';
+
+  @override
+  String assumptionsIntro(String date) {
+    return 'Every figure is derived deterministically from your accounts, loans, goals, and transactions. Active tracking start date: $date.';
+  }
+
+  @override
+  String get assumptionsEmiTitle => 'Monthly EMIs';
+
+  @override
+  String get assumptionsEmiBody =>
+      'Each loan is treated as a monthly EMI installment. Remaining installments decrease by 1 for each linked Debt Payment transaction on or after your Tracking Start Date. If an EMI amount actually covers several months, edit the loan to record the correct monthly installment.';
+
+  @override
+  String get assumptionsCycleTitle =>
+      'Cycle Obligations vs Historical Expenses';
+
+  @override
+  String get assumptionsCycleBody =>
+      'Safe-to-Spend deducts upcoming next-cycle obligations (credit card owed, EMIs due within 30 days, and recurring bills due within 30 days) from your liquid Cash & Bank balance. That next-cycle total is separate from historical monthly expenses shown in Activity, Budget, and Reports.';
+
+  @override
+  String get assumptionsTrackingTitle =>
+      'Tracking Start Date & Opening Balances';
+
+  @override
+  String get assumptionsTrackingBody =>
+      'Each account starts from its Opening Balance on the Tracking Start Date (credit cards use a negative opening balance for amount currently owed). Current balances, loan installments paid, and dashboard snapshots reconcile from that anchor forward.';
+
+  @override
+  String get assumptionsTransferTitle => 'Transfer Neutrality';
+
+  @override
+  String get assumptionsTransferBody =>
+      'Transfers between your own accounts (such as Bank → Cash, Bank → mobile wallet, or paying off a Credit Card bill from Bank) adjust both account balances accurately without inflating monthly Income or Expense totals.';
 
   @override
   String get assumptionsEditLoans => 'Edit Loans';

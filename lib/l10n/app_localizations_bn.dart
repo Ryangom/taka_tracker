@@ -943,6 +943,58 @@ class AppLocalizationsBn extends AppLocalizations {
   String get accountEditTooltip => 'অ্যাকাউন্ট সম্পাদনা';
 
   @override
+  String get accountNotFound => 'অ্যাকাউন্ট পাওয়া যায়নি';
+
+  @override
+  String get accountNotFoundMessage => 'সম্ভবত এটি মুছে ফেলা হয়েছে।';
+
+  @override
+  String accountHistoryTitle(int count) {
+    return 'ইতিহাস ($count)';
+  }
+
+  @override
+  String accountRestored(String name) {
+    return '$name পুনরুদ্ধার করা হয়েছে।';
+  }
+
+  @override
+  String get accountBalanceMatches =>
+      'ব্যালেন্স মিলে গেছে — কোনো পরিবর্তন নেই।';
+
+  @override
+  String get accountReconciledSyncing =>
+      'ব্যালেন্স সমন্বিত হয়েছে ও সিঙ্ক হচ্ছে';
+
+  @override
+  String get accountReconcileTitle => 'ব্যালেন্স সমন্বয় করুন';
+
+  @override
+  String get accountReconcileAmountOwed => 'বর্তমানে প্রদেয় পরিমাণ (৳)';
+
+  @override
+  String get accountReconcileActualBalance => 'প্রকৃত ব্যালেন্স';
+
+  @override
+  String accountReconcileCurrent(String amount) {
+    return 'বর্তমান: $amount';
+  }
+
+  @override
+  String get accountReconcileOwedHelper =>
+      'স্টেটমেন্ট অনুযায়ী আপনি যা পাওনা তা লিখুন (০ বা ততোধিক)';
+
+  @override
+  String get accountReconcileZeroHelper => 'আপনি ০-ও লিখতে পারেন';
+
+  @override
+  String get accountReconcileInvalidAmount => 'সঠিক পরিমাণ লিখুন।';
+
+  @override
+  String get accountReconcileNegativeOwed =>
+      '০ বা ধনাত্মক প্রদেয় পরিমাণ লিখুন।';
+
+  @override
   String get categoriesEmptyTitle => 'কোনো ক্যাটাগরি নেই';
 
   @override
@@ -1061,6 +1113,40 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get assumptionsHeading => 'টাকা ট্র্যাকার যেভাবে আপনার হিসাব করে';
+
+  @override
+  String assumptionsIntro(String date) {
+    return 'প্রতিটি সংখ্যা আপনার অ্যাকাউন্ট, ঋণ, লক্ষ্য ও লেনদেন থেকে নির্দিষ্টভাবে নির্ণয় করা হয়। সক্রিয় হিসাব শুরুর তারিখ: $date।';
+  }
+
+  @override
+  String get assumptionsEmiTitle => 'মাসিক ইএমআই';
+
+  @override
+  String get assumptionsEmiBody =>
+      'প্রতিটি ঋণ মাসিক ইএমআই কিস্তি হিসেবে ধরা হয়। হিসাব শুরুর তারিখে বা তার পরে প্রতিটি সংযুক্ত ঋণ পরিশোধ লেনদেনের জন্য অবশিষ্ট কিস্তি ১ করে কমে। কোনো ইএমআই-এর অঙ্ক যদি আসলে কয়েক মাসের মোট হয়, তবে সঠিক মাসিক কিস্তি লিখতে ঋণটি সম্পাদনা করুন।';
+
+  @override
+  String get assumptionsCycleTitle => 'আসন্ন দায় বনাম অতীতের খরচ';
+
+  @override
+  String get assumptionsCycleBody =>
+      'নিরাপদে খরচযোগ্য পরিমাণ থেকে আসন্ন পরবর্তী চক্রের দায় (ক্রেডিট কার্ড বকেয়া, ৩০ দিনের মধ্যে প্রদেয় ইএমআই এবং ৩০ দিনের মধ্যে প্রদেয় নিয়মিত বিল) আপনার নগদ ও ব্যাংক ব্যালেন্স থেকে বাদ দেওয়া হয়। এই পরবর্তী চক্রের মোট হিসাব লেনদেন, বাজেট ও রিপোর্টে দেখানো অতীতের মাসিক খরচ থেকে আলাদা।';
+
+  @override
+  String get assumptionsTrackingTitle =>
+      'হিসাব শুরুর তারিখ ও প্রারম্ভিক ব্যালেন্স';
+
+  @override
+  String get assumptionsTrackingBody =>
+      'প্রতিটি অ্যাকাউন্ট হিসাব শুরুর তারিখে তার প্রারম্ভিক ব্যালেন্স থেকে শুরু হয় (ক্রেডিট কার্ডে বর্তমানে প্রদেয় পরিমাণের জন্য ঋণাত্মক প্রারম্ভিক ব্যালেন্স ব্যবহৃত হয়)। বর্তমান ব্যালেন্স, পরিশোধিত ঋণের কিস্তি এবং ড্যাশবোর্ডের সারসংক্ষেপ সেই ভিত্তি থেকে হিসাব করা হয়।';
+
+  @override
+  String get assumptionsTransferTitle => 'স্থানান্তরের নিরপেক্ষতা';
+
+  @override
+  String get assumptionsTransferBody =>
+      'আপনার নিজের অ্যাকাউন্টগুলোর মধ্যে স্থানান্তর (যেমন ব্যাংক → নগদ, ব্যাংক → মোবাইল ওয়ালেট, বা ব্যাংক থেকে ক্রেডিট কার্ড বিল পরিশোধ) উভয় অ্যাকাউন্টের ব্যালেন্স সঠিকভাবে সমন্বয় করে, কিন্তু মাসিক আয় বা খরচের মোট বাড়ায় না।';
 
   @override
   String get assumptionsEditLoans => 'ঋণ সম্পাদনা';

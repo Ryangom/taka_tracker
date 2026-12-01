@@ -48,10 +48,10 @@ class AccountLedgerScreen extends ConsumerWidget {
     if (acc == null) {
       return Scaffold(
         appBar: AppBar(title: Text(l10n?.txnAccountFilter ?? 'Account')),
-        body: const EmptyStateView(
+        body: EmptyStateView(
           icon: Icons.account_balance_wallet_outlined,
-          title: 'Account not found',
-          message: 'It may have been deleted.',
+          title: l10n?.accountNotFound ?? 'Account not found',
+          message: l10n?.accountNotFoundMessage ?? 'It may have been deleted.',
         ),
       );
     }
@@ -59,7 +59,7 @@ class AccountLedgerScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final txnsAsync = ref.watch(txnViewsProvider);
     final txns = (txnsAsync.asData?.value ?? const <TxnView>[])
-        .where((t) => t.accountFrom == acc.name || t.accountTo == acc.name)
+        .where((t) => _matchesFrom(acc, t) || _matchesTo(acc, t))
         .toList();
     const calc = AccountCalculator();
     final balance = calc.currentBalance(acc, txns);
@@ -199,7 +199,10 @@ class AccountLedgerScreen extends ConsumerWidget {
                 ),
               ),
             ),
-            SectionHeader(title: 'History (${txns.length})'),
+            SectionHeader(
+              title: l10n?.accountHistoryTitle(txns.length) ??
+                  'History (${txns.length})',
+            ),
             if (txns.isEmpty)
               EmptyStateView(
                 icon: Icons.receipt_long_outlined,
@@ -219,7 +222,7 @@ class AccountLedgerScreen extends ConsumerWidget {
                       Text(t.description.isEmpty ? t.category : t.description),
                   subtitle: Text(
                     '${t.category} • ${DateFormat('d MMM yyyy').format(t.date.toLocal())}'
-                    '${t.type == TransactionType.transfer ? '  ${t.accountFrom == acc.name ? '→ ${t.accountTo ?? ''}' : '← ${t.accountFrom}'}' : ''}',
+                    '${t.type == TransactionType.transfer ? '  ${_matchesFrom(acc, t) ? '→ ${t.accountTo ?? ''}' : '← ${t.accountFrom}'}' : ''}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -235,6 +238,18 @@ class AccountLedgerScreen extends ConsumerWidget {
     );
   }
 
+  static bool _matchesFrom(AccountView acc, TxnView t) {
+    return t.accountFromId != null
+        ? t.accountFromId == acc.id
+        : t.accountFrom == acc.name;
+  }
+
+  static bool _matchesTo(AccountView acc, TxnView t) {
+    return t.accountToId != null
+        ? t.accountToId == acc.id
+        : t.accountTo == acc.name;
+  }
+
   Future<void> _restore(
     BuildContext context,
     WidgetRef ref,
@@ -246,8 +261,13 @@ class AccountLedgerScreen extends ConsumerWidget {
         .setArchived(account.id, archived: false);
     unawaited(ref.read(syncControllerProvider.notifier).syncNow());
     if (!context.mounted) return;
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Restored ${account.name}.')),
+      SnackBar(
+        content: Text(
+          l10n?.accountRestored(account.name) ?? 'Restored ${account.name}.',
+        ),
+      ),
     );
   }
 
@@ -271,7 +291,13 @@ class AccountLedgerScreen extends ConsumerWidget {
     final delta = parsed - currentBalance;
     if (delta == 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Balance already matches — no change.')),
+        SnackBar(
+          content: Text(
+            Localizations.of<AppLocalizations>(context, AppLocalizations)
+                    ?.accountBalanceMatches ??
+                'Balance already matches — no change.',
+          ),
+        ),
       );
       return;
     }
@@ -293,7 +319,13 @@ class AccountLedgerScreen extends ConsumerWidget {
     unawaited(ref.read(syncControllerProvider.notifier).syncNow());
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Balance reconciled & syncing')),
+      SnackBar(
+        content: Text(
+          Localizations.of<AppLocalizations>(context, AppLocalizations)
+                  ?.accountReconciledSyncing ??
+              'Balance reconciled & syncing',
+        ),
+      ),
     );
   }
 }
@@ -330,13 +362,20 @@ class _ReconcileDialogState extends State<_ReconcileDialog> {
   }
 
   void _submit() {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final parsed = AmountParser.tryParseSignedOrZeroPaisa(_controller.text);
     if (parsed == null) {
-      setState(() => _error = 'Enter a valid amount.');
+      setState(
+        () => _error =
+            l10n?.accountReconcileInvalidAmount ?? 'Enter a valid amount.',
+      );
       return;
     }
     if (widget.isCard && parsed < 0) {
-      setState(() => _error = 'Enter 0 or a positive amount owed.');
+      setState(
+        () => _error = l10n?.accountReconcileNegativeOwed ??
+            'Enter 0 or a positive amount owed.',
+      );
       return;
     }
     Navigator.of(context).pop(widget.isCard ? -parsed.abs() : parsed);
@@ -348,7 +387,7 @@ class _ReconcileDialogState extends State<_ReconcileDialog> {
     final isCard = widget.isCard;
     final hintAmount = isCard ? widget.cardOwed : widget.currentBalance;
     return AlertDialog(
-      title: const Text('Reconcile balance'),
+      title: Text(l10n?.accountReconcileTitle ?? 'Reconcile balance'),
       content: TextField(
         controller: _controller,
         keyboardType: TextInputType.numberWithOptions(
@@ -362,11 +401,18 @@ class _ReconcileDialogState extends State<_ReconcileDialog> {
         onSubmitted: (_) => _submit(),
         decoration: InputDecoration(
           prefixText: '৳ ',
-          labelText: isCard ? 'Current amount owed (৳)' : 'Actual balance',
-          hintText: 'Current: ${MoneyFormat.decimal(hintAmount)}',
+          labelText: isCard
+              ? (l10n?.accountReconcileAmountOwed ??
+                  'Current amount owed (৳)')
+              : (l10n?.accountReconcileActualBalance ?? 'Actual balance'),
+          hintText: l10n?.accountReconcileCurrent(
+                MoneyFormat.decimal(hintAmount),
+              ) ??
+              'Current: ${MoneyFormat.decimal(hintAmount)}',
           helperText: isCard
-              ? 'Enter what the statement says you owe (0 or more)'
-              : 'You can also enter 0',
+              ? (l10n?.accountReconcileOwedHelper ??
+                  'Enter what the statement says you owe (0 or more)')
+              : (l10n?.accountReconcileZeroHelper ?? 'You can also enter 0'),
           errorText: _error,
         ),
       ),

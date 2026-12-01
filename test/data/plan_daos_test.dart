@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taka_tracker/data/database/database.dart';
@@ -274,6 +275,134 @@ void main() {
       final rows = await db.budgetDao.activeLines();
       expect(rows.length, 1);
       expect(rows.single.category, 'Transport');
+    });
+  });
+
+  group('RecurringDao.processAutoLogDueRules', () {
+    Future<String> seedAutoLogRule(
+      AppDatabase database, {
+      String id = 'rule-1',
+      DateTime? nextDueDate,
+    }) async {
+      await database.accountsDao.upsert(
+        name: 'Cash',
+        type: 'cash',
+        openingBalance: 1000000,
+      );
+      return database.recurringDao.upsert(
+        id: id,
+        title: 'Internet Bill',
+        type: 'expense',
+        category: 'Mobile & Internet',
+        accountFrom: 'Cash',
+        amount: 120000,
+        frequency: 'monthly',
+        dayOfMonth: 5,
+        nextDueDate: nextDueDate ?? DateTime.utc(2026, 11, 5),
+        autoLog: true,
+      );
+    }
+
+    test('running twice for the same date creates only one transaction',
+        () async {
+      final ruleId = await seedAutoLogRule(db);
+      final nowDate = DateTime.utc(2026, 11, 20);
+
+      final first = await db.recurringDao.processAutoLogDueRules(now: nowDate);
+      final second = await db.recurringDao.processAutoLogDueRules(now: nowDate);
+
+      expect(first, 1);
+      expect(second, 0);
+      final txns = await db.transactionsDao.watchAllActive();
+      expect(txns.length, 1);
+      expect(txns.single.description, 'Internet Bill');
+      expect(txns.single.id, isNotEmpty);
+      expect(ruleId, isNotEmpty);
+    });
+
+    test('deterministic id matches across two independent databases',
+        () async {
+      // Two separate in-memory executors simulate two synced devices.
+      driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+      addTearDown(
+        () => driftRuntimeOptions.dontWarnAboutMultipleDatabases = false,
+      );
+      final db2 = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db2.close);
+
+      await seedAutoLogRule(db);
+      await seedAutoLogRule(db2);
+
+      final now = DateTime.utc(2026, 11, 20);
+      await db.recurringDao.processAutoLogDueRules(now: now);
+      await db2.recurringDao.processAutoLogDueRules(now: now);
+
+      final id1 = (await db.transactionsDao.allRows()).single.id;
+      final id2 = (await db2.transactionsDao.allRows()).single.id;
+      expect(id1, id2);
+    });
+
+    test('soft-deleted auto-logged transaction is not resurrected', () async {
+      final ruleId = await seedAutoLogRule(db);
+      final now = DateTime.utc(2026, 11, 20);
+
+      await db.recurringDao.processAutoLogDueRules(now: now);
+      final txnId = (await db.transactionsDao.allRows()).single.id;
+      await db.transactionsDao.softDelete(txnId);
+
+      // Simulate a crash/retry or sync pull that rewinds the rule's due date:
+      // the tombstoned occurrence is still due and must stay deleted.
+      await db.recurringDao.upsert(
+        id: ruleId,
+        title: 'Internet Bill',
+        type: 'expense',
+        category: 'Mobile & Internet',
+        accountFrom: 'Cash',
+        amount: 120000,
+        frequency: 'monthly',
+        dayOfMonth: 5,
+        nextDueDate: DateTime.utc(2026, 11, 5),
+        autoLog: true,
+      );
+
+      final posted = await db.recurringDao.processAutoLogDueRules(now: now);
+
+      expect(posted, 0);
+      final all = await db.transactionsDao.allRows();
+      expect(all.length, 1);
+      expect(all.single.id, txnId);
+      expect(all.single.deleted, isTrue);
+      expect(await db.transactionsDao.watchAllActive(), isEmpty);
+    });
+
+    test('multi-cycle catch-up posts distinct ids and advances nextDueDate',
+        () async {
+      final ruleId = await seedAutoLogRule(
+        db,
+        nextDueDate: DateTime.utc(2026, 9, 5),
+      );
+      final now = DateTime.utc(2026, 11, 20);
+
+      final posted = await db.recurringDao.processAutoLogDueRules(now: now);
+
+      expect(posted, 3);
+      final txns = await db.transactionsDao.watchAllActive();
+      expect(txns.length, 3);
+      final ids = txns.map((t) => t.id).toSet();
+      expect(ids.length, 3);
+
+      final rule = await db.recurringDao.byId(ruleId);
+      expect(rule, isNotNull);
+      expect(rule!.nextDueDate.toUtc(), DateTime.utc(2026, 12, 5));
+
+      // Re-running is a no-op: same ids, no advance, nothing posted.
+      final again = await db.recurringDao.processAutoLogDueRules(now: now);
+      expect(again, 0);
+      expect((await db.transactionsDao.watchAllActive()).length, 3);
+      expect(
+        (await db.recurringDao.byId(ruleId))!.nextDueDate.toUtc(),
+        DateTime.utc(2026, 12, 5),
+      );
     });
   });
 }

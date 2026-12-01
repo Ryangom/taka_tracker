@@ -62,6 +62,18 @@ class SyncDao extends DatabaseAccessor<AppDatabase> with _$SyncDaoMixin {
         .go();
   }
 
+  /// Returns all outbox rows with `id <= maxId`, ordered oldest-first.
+  ///
+  /// Snapshotting the outbox at the same watermark used by
+  /// [clearOutboxUpTo] lets an incremental push target exactly the entities
+  /// that were dirty when the round started.
+  Future<List<SyncOutboxData>> entriesUpTo(int maxId) async {
+    return (select(syncOutbox)
+          ..where((o) => o.id.isSmallerOrEqualValue(maxId))
+          ..orderBy([(o) => OrderingTerm.asc(o.id)]))
+        .get();
+  }
+
   /// Watches the most recent sync log entries ordered newest-first.
   Stream<List<SyncLog>> watchRecentLogs({int limit = 50}) {
     return (select(syncLogs)

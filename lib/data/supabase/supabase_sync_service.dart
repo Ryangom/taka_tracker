@@ -21,7 +21,7 @@ class SupabaseSyncService {
 
   bool _syncing = false;
 
-  Future<SyncRoundResult> syncNow() async {
+  Future<SyncRoundResult> syncNow({bool forceFullSync = false}) async {
     final user = _client.auth.currentUser;
     if (user == null) {
       return const SyncRoundResult(
@@ -54,6 +54,15 @@ class SupabaseSyncService {
       }
       await _db.settingsDao.put('syncUserId', userId, queueOutbox: false);
 
+      // Decide incremental vs full. Recorded after the user-switch clear so a
+      // freshly cleared local DB (lastSyncAt null) always does a full sync.
+      final lastSyncAt = await _db.settingsDao.getDate('lastSyncAt');
+      final isIncremental = !forceFullSync && lastSyncAt != null;
+      final pullSince = isIncremental
+          ? lastSyncAt.subtract(const Duration(seconds: 5))
+          : null;
+      final syncStartedAt = DateTime.now().toUtc();
+
       // Ensure the user's profile row exists in Supabase (in case it was
       // cleared manually or created before the profile trigger existed).
       final fullName =
@@ -68,16 +77,18 @@ class SupabaseSyncService {
         onConflict: 'id',
       );
 
-      // Pull remote tables in parallel.
+      // Pull remote tables in parallel. Entity tables use an `updated_at`
+      // lower bound on incremental rounds; user_settings stays a full fetch
+      // (a handful of keys, and avoids null-timestamp edge cases).
       final remoteFutures = await Future.wait<List<Map<String, dynamic>>>([
-        _fetchTable('accounts'),
-        _fetchTable('transactions'),
-        _fetchTable('loans'),
-        _fetchTable('savings_goals'),
-        _fetchTable('budget_lines'),
-        _fetchTable('categories'),
-        _fetchTable('recurring_rules'),
-        _fetchTable('ious'),
+        _fetchTable('accounts', since: pullSince),
+        _fetchTable('transactions', since: pullSince),
+        _fetchTable('loans', since: pullSince),
+        _fetchTable('savings_goals', since: pullSince),
+        _fetchTable('budget_lines', since: pullSince),
+        _fetchTable('categories', since: pullSince),
+        _fetchTable('recurring_rules', since: pullSince),
+        _fetchTable('ious', since: pullSince),
         _fetchTable('user_settings'),
       ]);
 
@@ -98,45 +109,130 @@ class SupabaseSyncService {
           .where((s) => SettingsDao.syncedSettingKeys.contains(s.key))
           .toList();
 
-      // If this is a brand-new user with no accounts in cloud or locally,
-      // seed the default starter snapshot locally first so it gets pushed up.
-      final existingLocalAccounts = await _db.accountsDao.allRows();
-      if (existingLocalAccounts.isEmpty && remoteAccounts.isEmpty) {
-        await seedIfEmpty(_db);
-        await _db.settingsDao.put('syncUserId', userId, queueOutbox: false);
-      }
+      // Only seed on full syncs: an incremental round that returns no remote
+      // changes must never re-seed (e.g. after the user intentionally emptied
+      // their data).
+      if (!isIncremental) {
+        // If this is a brand-new user with no accounts in cloud or locally,
+        // seed the default starter snapshot locally first so it gets pushed up.
+        final existingLocalAccounts = await _db.accountsDao.allRows();
+        if (existingLocalAccounts.isEmpty && remoteAccounts.isEmpty) {
+          await seedIfEmpty(_db);
+          await _db.settingsDao.put('syncUserId', userId, queueOutbox: false);
+        }
 
-      // Ensure new or upgraded users always have categories locally and synced.
-      final existingLocalCategories = await _db.categoriesDao.allRows();
-      if (existingLocalCategories.isEmpty && remoteCategories.isEmpty) {
-        await _db.categoriesDao.seedDefaultsIfEmpty();
+        // Ensure new or upgraded users always have categories locally/synced.
+        final existingLocalCategories = await _db.categoriesDao.allRows();
+        if (existingLocalCategories.isEmpty && remoteCategories.isEmpty) {
+          await _db.categoriesDao.seedDefaultsIfEmpty();
+        }
       }
 
       // Capture the outbox high-water mark right before reading local tables.
       // Any local write queued while we await network I/O keeps a larger id
       // and stays queued for the next sync instead of being acknowledged here.
       final outboxWatermark = await _db.syncDao.latestOutboxId();
+      final dirtyIdsByEntity = <String, Set<String>>{};
+      if (isIncremental && outboxWatermark != null) {
+        final entries = await _db.syncDao.entriesUpTo(outboxWatermark);
+        for (final entry in entries) {
+          dirtyIdsByEntity.putIfAbsent(entry.entity, () => <String>{}).add(
+                entry.entityId,
+              );
+        }
+      }
 
       // Read local rows (including tombstones).
-      final localAccounts =
+      final allLocalAccounts =
           (await _db.accountsDao.allRows()).map(_AccountRow.fromDrift).toList();
-      final localTxns =
+      final allLocalTxns =
           (await _db.transactionsDao.allRows()).map(_TxnRow.fromDrift).toList();
-      final localLoans =
+      final allLocalLoans =
           (await _db.loansDao.allRows()).map(_LoanRow.fromDrift).toList();
-      final localGoals =
+      final allLocalGoals =
           (await _db.savingsDao.allRows()).map(_GoalRow.fromDrift).toList();
-      final localBudgets =
+      final allLocalBudgets =
           (await _db.budgetDao.allRows()).map(_BudgetRow.fromDrift).toList();
-      final localCategories = (await _db.categoriesDao.allRows())
+      final allLocalCategories = (await _db.categoriesDao.allRows())
           .map(_CategoryRow.fromDrift)
           .toList();
-      final localRecurring = (await _db.recurringDao.allRows())
+      final allLocalRecurring = (await _db.recurringDao.allRows())
           .map(_RecurringRow.fromDrift)
           .toList();
-      final localIous =
+      final allLocalIous =
           (await _db.select(_db.ious).get()).map(_IouRow.fromDrift).toList();
       final localSettingRows = await _db.settingsDao.getAllRows();
+
+      // Incremental rounds only consider local rows that are remote-backed,
+      // dirty in the outbox, or touched at/after `pullSince`. Unchanged
+      // local-only rows are excluded so they are not re-pushed every round.
+      final localAccounts = isIncremental
+          ? _merger.selectIncrementalLocalCandidates<_AccountRow>(
+              local: allLocalAccounts,
+              remote: remoteAccounts,
+              dirtyLocalIds: dirtyIdsByEntity['account'] ?? const <String>{},
+              since: pullSince!,
+            )
+          : allLocalAccounts;
+      final localTxns = isIncremental
+          ? _merger.selectIncrementalLocalCandidates<_TxnRow>(
+              local: allLocalTxns,
+              remote: remoteTxns,
+              dirtyLocalIds:
+                  dirtyIdsByEntity['transaction'] ?? const <String>{},
+              since: pullSince!,
+            )
+          : allLocalTxns;
+      final localLoans = isIncremental
+          ? _merger.selectIncrementalLocalCandidates<_LoanRow>(
+              local: allLocalLoans,
+              remote: remoteLoans,
+              dirtyLocalIds: dirtyIdsByEntity['loan'] ?? const <String>{},
+              since: pullSince!,
+            )
+          : allLocalLoans;
+      final localGoals = isIncremental
+          ? _merger.selectIncrementalLocalCandidates<_GoalRow>(
+              local: allLocalGoals,
+              remote: remoteGoals,
+              dirtyLocalIds:
+                  dirtyIdsByEntity['savingsGoal'] ?? const <String>{},
+              since: pullSince!,
+            )
+          : allLocalGoals;
+      final localBudgets = isIncremental
+          ? _merger.selectIncrementalLocalCandidates<_BudgetRow>(
+              local: allLocalBudgets,
+              remote: remoteBudgets,
+              dirtyLocalIds: dirtyIdsByEntity['budgetLine'] ?? const <String>{},
+              since: pullSince!,
+            )
+          : allLocalBudgets;
+      final localCategories = isIncremental
+          ? _merger.selectIncrementalLocalCandidates<_CategoryRow>(
+              local: allLocalCategories,
+              remote: remoteCategories,
+              dirtyLocalIds: dirtyIdsByEntity['category'] ?? const <String>{},
+              since: pullSince!,
+            )
+          : allLocalCategories;
+      final localRecurring = isIncremental
+          ? _merger.selectIncrementalLocalCandidates<_RecurringRow>(
+              local: allLocalRecurring,
+              remote: remoteRecurring,
+              dirtyLocalIds:
+                  dirtyIdsByEntity['recurringRule'] ?? const <String>{},
+              since: pullSince!,
+            )
+          : allLocalRecurring;
+      final localIous = isIncremental
+          ? _merger.selectIncrementalLocalCandidates<_IouRow>(
+              local: allLocalIous,
+              remote: remoteIous,
+              dirtyLocalIds: dirtyIdsByEntity['iou'] ?? const <String>{},
+              since: pullSince!,
+            )
+          : allLocalIous;
 
       // Compute conflicts & merged sets.
       final conflicts = _merger.conflictCount(localAccounts, remoteAccounts) +
@@ -569,7 +665,7 @@ class SupabaseSyncService {
           iousToPush.length +
           settingsToPush.length;
 
-      final now = DateTime.now().toUtc();
+      final now = syncStartedAt;
       await _db.settingsDao.putDate('lastSyncAt', now, queueOutbox: false);
       await _db.recordSyncLog(
         result: conflicts > 0 ? 'conflict' : 'ok',
@@ -611,13 +707,19 @@ class SupabaseSyncService {
     }
   }
 
-  Future<List<Map<String, dynamic>>> _fetchTable(String table) async {
+  Future<List<Map<String, dynamic>>> _fetchTable(
+    String table, {
+    DateTime? since,
+  }) async {
     const pageSize = 1000;
     final allRows = <Map<String, dynamic>>[];
     var from = 0;
     while (true) {
-      final page =
-          await _client.from(table).select().range(from, from + pageSize - 1);
+      var query = _client.from(table).select();
+      if (since != null) {
+        query = query.gte('updated_at', since.toUtc().toIso8601String());
+      }
+      final page = await query.range(from, from + pageSize - 1);
       final batch = List<Map<String, dynamic>>.from(page);
       allRows.addAll(batch);
       if (batch.length < pageSize) {

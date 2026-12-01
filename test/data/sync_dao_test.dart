@@ -201,6 +201,106 @@ void main() {
     expect(await db.syncDao.latestOutboxId(), greaterThan(watermark));
   });
 
+  test('entriesUpTo returns only entries at or before the watermark', () async {
+    await db.syncDao.enqueue(entity: 'transaction', entityId: 'tx-1');
+    await db.syncDao.enqueue(entity: 'account', entityId: 'acc-1');
+    final watermark = await db.syncDao.latestOutboxId();
+    expect(watermark, isNotNull);
+
+    // Queued after the watermark (e.g. during in-flight network I/O).
+    await db.syncDao.enqueue(entity: 'loan', entityId: 'loan-1');
+    await db.syncDao.enqueue(entity: 'iou', entityId: 'iou-1');
+
+    final entries = await db.syncDao.entriesUpTo(watermark!);
+    expect(entries.map((e) => e.entity).toList(), ['transaction', 'account']);
+    expect(
+      entries.map((e) => e.entityId).toList(),
+      ['tx-1', 'acc-1'],
+    );
+    expect(entries.every((e) => e.id <= watermark), isTrue);
+  });
+
+  test(
+      'SyncMerger incremental candidates handle unchanged, dirty, remote, and conflict cases',
+      () {
+    const merger = SyncMerger();
+    final since = DateTime.utc(2026, 12, 1, 12, 0, 0);
+    final old = DateTime.utc(2026, 12, 1, 10, 0, 0);
+    final recent = DateTime.utc(2026, 12, 1, 11, 59, 0);
+    final newer = DateTime.utc(2026, 12, 1, 12, 30, 0);
+
+    final local = <_PayloadRow>[
+      // 1. unchanged local-only, older than `since`.
+      _PayloadRow('unchanged', old, false, 'local-unchanged'),
+      // 2. locally dirty, not in remote.
+      _PayloadRow('dirty-local', recent, false, 'dirty-payload'),
+      // 3. remote-backed row; remote payload is newer.
+      _PayloadRow('remote-updated', old, false, 'stale-local'),
+      // 4. two-sided conflict; local is newest.
+      _PayloadRow('conflict', newer, false, 'local-wins'),
+    ];
+    final remote = <_PayloadRow>[
+      // 3. remote wins (newer than local).
+      _PayloadRow(
+        'remote-updated',
+        recent.add(const Duration(minutes: 1)),
+        false,
+        'fresh-remote',
+      ),
+      // 4. conflicting remote payload (older than local).
+      _PayloadRow('conflict', old, false, 'remote-loses'),
+    ];
+    final dirtyLocalIds = <String>{'dirty-local', 'conflict'};
+
+    final candidates = merger.selectIncrementalLocalCandidates<_PayloadRow>(
+      local: local,
+      remote: remote,
+      dirtyLocalIds: dirtyLocalIds,
+      since: since,
+    );
+
+    // Unchanged local-only row is excluded; the other three participate.
+    expect(
+      candidates.map((r) => r.id).toSet(),
+      {'dirty-local', 'remote-updated', 'conflict'},
+    );
+
+    final merged = merger.merge(candidates, remote);
+    final toPull = merger.diffToApply(
+      candidates,
+      merged,
+      sameContent: (a, b) => a.contentEquals(b),
+    );
+    final toPush = merger.diffToApply(
+      remote,
+      merged,
+      sameContent: (a, b) => a.contentEquals(b),
+    );
+
+    // 1. Unchanged row: neither pulled nor pushed.
+    expect(toPull.any((r) => r.id == 'unchanged'), isFalse);
+    expect(toPush.any((r) => r.id == 'unchanged'), isFalse);
+
+    // 2. Dirty local row: pushed, not pulled.
+    expect(toPush.map((r) => r.id), contains('dirty-local'));
+    expect(toPull.any((r) => r.id == 'dirty-local'), isFalse);
+
+    // 3. Remotely updated row: pulled, not pushed.
+    expect(toPull.map((r) => r.id), contains('remote-updated'));
+    expect(
+      toPull.singleWhere((r) => r.id == 'remote-updated').payload,
+      'fresh-remote',
+    );
+    expect(toPush.any((r) => r.id == 'remote-updated'), isFalse);
+
+    // 4. Conflict: newest (local) wins, only the remote side is updated.
+    expect(
+      toPush.singleWhere((r) => r.id == 'conflict').payload,
+      'local-wins',
+    );
+    expect(toPull.any((r) => r.id == 'conflict'), isFalse);
+  });
+
   test(
       'SyncMerger.diffToApply applies equal-timestamp rows only when content differs',
       () {

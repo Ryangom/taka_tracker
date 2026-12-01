@@ -80,6 +80,27 @@ class SyncMerger {
       return m.deleted != existing.deleted || m != existing;
     }).toList();
   }
+
+  /// Selects the local rows that must participate in an incremental sync.
+  ///
+  /// A row is retained when it exists remotely (so remote updates and
+  /// two-sided conflicts are merged), was locally queued as dirty, or was
+  /// touched at/after [since]. Unchanged local-only rows are omitted so they
+  /// are never re-pushed on every incremental round.
+  List<T> selectIncrementalLocalCandidates<T extends VersionedRow>({
+    required Iterable<T> local,
+    required Iterable<T> remote,
+    required Set<String> dirtyLocalIds,
+    required DateTime since,
+  }) {
+    final remoteById = <String, T>{for (final r in remote) r.id: r};
+    final sinceUtc = since.toUtc();
+    return local.where((row) {
+      if (remoteById.containsKey(row.id)) return true;
+      if (dirtyLocalIds.contains(row.id)) return true;
+      return !row.updatedAt.toUtc().isBefore(sinceUtc);
+    }).toList();
+  }
 }
 
 /// Result of a sync round, for the Sync log screen.

@@ -21,6 +21,10 @@ class AccountPickerField extends StatelessWidget {
     this.excludeAccountName,
     this.showArchivedWarning = false,
     this.validator,
+    this.helperText,
+    this.helperMaxLines = 2,
+    this.hintText,
+    this.suffixIcon,
   });
 
   final List<AccountView> accounts;
@@ -37,6 +41,18 @@ class AccountPickerField extends StatelessWidget {
   final bool showArchivedWarning;
 
   final String? Function(String?)? validator;
+
+  /// Muted guidance shown under the field.
+  final String? helperText;
+
+  /// Maximum lines for [helperText] before ellipsis.
+  final int? helperMaxLines;
+
+  /// Placeholder shown when nothing is selected.
+  final String? hintText;
+
+  /// Optional trailing affordance inside the field (e.g. an info button).
+  final Widget? suffixIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -64,6 +80,10 @@ class AccountPickerField extends StatelessWidget {
           isExpanded: true,
           decoration: InputDecoration(
             labelText: label,
+            helperText: helperText,
+            helperMaxLines: helperMaxLines,
+            hintText: hintText,
+            suffixIcon: suffixIcon,
           ),
           items: [
             for (final account in visibleAccounts)

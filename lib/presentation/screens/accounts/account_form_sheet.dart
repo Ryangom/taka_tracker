@@ -10,6 +10,7 @@ import '../../../domain/entities/entities.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../widgets/app_icons.dart';
+import '../../widgets/form_help.dart';
 
 /// Add / edit / archive an account, with credit-card specific fields, an
 /// optional notes field, and a "Set as Main Bank Account" switch for banks.
@@ -50,17 +51,12 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
     _includeInNetWorth = e?.includeInNetWorth ?? true;
     final bal = e?.openingBalance ?? 0;
     _balance = TextEditingController(
-      text: bal == 0
-          ? ''
-          : MoneyFormat.decimal(_isCard ? bal.abs() : bal),
+      text: bal == 0 ? '' : MoneyFormat.decimal(_isCard ? bal.abs() : bal),
     );
     _creditLimit = TextEditingController(
-      text: e?.creditLimit == null
-          ? ''
-          : MoneyFormat.decimal(e!.creditLimit!),
+      text: e?.creditLimit == null ? '' : MoneyFormat.decimal(e!.creditLimit!),
     );
-    _billingDay =
-        TextEditingController(text: e?.billingDay?.toString() ?? '');
+    _billingDay = TextEditingController(text: e?.billingDay?.toString() ?? '');
     _dueDay = TextEditingController(text: e?.dueDay?.toString() ?? '');
     _notes = TextEditingController(text: e?.notes ?? '');
   }
@@ -293,184 +289,290 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
+  String _typeHelper(AppLocalizations? l10n) {
+    switch (_type) {
+      case AccountType.cash:
+        return l10n?.accountFormTypeCashHelper ??
+            'Liquid cash in hand. Counts toward Cash & Bank.';
+      case AccountType.bank:
+        return l10n?.accountFormTypeBankHelper ??
+            'Liquid money in a bank account. Counts toward Cash & Bank.';
+      case AccountType.mobileWallet:
+        return l10n?.accountFormTypeWalletHelper ??
+            'Liquid money in a mobile wallet. Counts toward Cash & Bank.';
+      case AccountType.creditCard:
+        return l10n?.accountFormTypeCardHelper ??
+            'Tracks the amount you owe, credit limit and payment reminders. '
+                'Never auto-picked as a default.';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final mainBankLabel = l10n?.mainBankAccount ?? 'Main Bank Account';
     return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              widget.editing == null ? 'Add Account' : 'Edit Account',
-              style: theme.textTheme.titleLarge,
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _name,
-              decoration: const InputDecoration(
-                labelText: 'Name',
-                prefixIcon: Icon(Icons.badge_outlined),
-              ),
-            ),
-            const SizedBox(height: 10),
-            DropdownButtonFormField<AccountType>(
-              initialValue: _type,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Type',
-                prefixIcon: Icon(Icons.account_balance_wallet_outlined),
-              ),
-              items: AccountType.values
-                  .map(
-                    (t) => DropdownMenuItem(
-                      value: t,
-                      child: Row(
-                        children: [
-                          Icon(
-                            AppIcons.forAccountType(t),
-                            size: 18,
-                            color: AppIcons.colorForAccountType(t),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(AppIcons.labelForAccountType(t)),
-                        ],
-                      ),
-                    ),
-                  )
-                  .toList(),
-              onChanged: (v) => setState(() {
-                _type = v ?? _type;
-                _balanceError = null;
-              }),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _balance,
-              keyboardType: TextInputType.numberWithOptions(
-                decimal: true,
-                signed: !_isCard,
-              ),
-              onChanged: (_) {
-                if (_balanceError != null) {
-                  setState(() => _balanceError = null);
-                }
-              },
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.payments_outlined),
-                prefixText: '৳ ',
-                labelText: _isCard ? 'Amount Currently Owed' : 'Opening Balance',
-                helperText: _isCard
-                    ? 'What you currently owe on this card'
-                    : 'Signed — negative for an overdraft',
-                errorText: _balanceError,
-              ),
-            ),
-            if (_isCard) ...[
-              const SizedBox(height: 10),
-              TextField(
-                controller: _creditLimit,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.credit_score_outlined),
-                  prefixText: '৳ ',
-                  labelText: 'Credit Limit (optional)',
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _billingDay,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Statement Day',
-                        prefixIcon: Icon(Icons.calendar_today_outlined),
-                      ),
+                  FormSheetHeader(
+                    title: widget.editing == null
+                        ? (l10n?.accountFormAddTitle ?? 'Add Account')
+                        : (l10n?.accountFormEditTitle ?? 'Edit Account'),
+                    subtitle: l10n?.accountFormSubtitle ??
+                        'Balance = Opening Balance + Money In − Money Out',
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: _name,
+                    decoration: InputDecoration(
+                      labelText: 'Name',
+                      prefixIcon: const Icon(Icons.badge_outlined),
+                      hintText: l10n?.accountFormNameHint ??
+                          'e.g. BRAC Bank, Cash, bKash',
+                      helperText: widget.editing == null
+                          ? (l10n?.accountFormNameHelperAdd ??
+                              "Use a clear name you'll recognize in pickers.")
+                          : (l10n?.accountFormNameHelperEdit ??
+                              'Renaming automatically updates linked transactions.'),
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextField(
-                      controller: _dueDay,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Payment Due Day',
-                        prefixIcon: Icon(Icons.calendar_today_outlined),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<AccountType>(
+                    initialValue: _type,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: 'Type',
+                      prefixIcon:
+                          const Icon(Icons.account_balance_wallet_outlined),
+                      helperText: _typeHelper(l10n),
+                    ),
+                    items: AccountType.values
+                        .map(
+                          (t) => DropdownMenuItem(
+                            value: t,
+                            child: Row(
+                              children: [
+                                Icon(
+                                  AppIcons.forAccountType(t),
+                                  size: 18,
+                                  color: AppIcons.colorForAccountType(t),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(AppIcons.labelForAccountType(t)),
+                              ],
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) => setState(() {
+                      _type = v ?? _type;
+                      _balanceError = null;
+                    }),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _balance,
+                    keyboardType: TextInputType.numberWithOptions(
+                      decimal: true,
+                      signed: !_isCard,
+                    ),
+                    onChanged: (_) {
+                      if (_balanceError != null) {
+                        setState(() => _balanceError = null);
+                      }
+                    },
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.payments_outlined),
+                      prefixText: '৳ ',
+                      labelText:
+                          _isCard ? 'Amount Currently Owed' : 'Opening Balance',
+                      helperText: _isCard
+                          ? (l10n?.accountFormCardOwedHelper ??
+                              'What you currently owe on this card; enter a '
+                                  'positive amount.')
+                          : (l10n?.accountFormOpeningBalanceHelper ??
+                              'Starting balance on your Tracking Start Date; '
+                                  'negative means overdraft.'),
+                      suffixIcon: FieldInfoButton(
+                        title: _isCard
+                            ? (l10n?.accountFormCardInfoTitle ??
+                                'Credit Card Amount Owed')
+                            : (l10n?.accountFormBalanceInfoTitle ??
+                                'Opening Balance & Tracking Start Date'),
+                        body: _isCard
+                            ? (l10n?.accountFormCardInfoBody ??
+                                'Enter the positive amount you currently owe. It is '
+                                    'stored as a negative balance, reducing Net '
+                                    'Position and Safe-to-Spend.')
+                            : (l10n?.accountFormBalanceInfoBody ??
+                                "This is the account's balance on your Tracking "
+                                    'Start Date. Enter a negative amount if the '
+                                    'account was overdrawn.'),
+                        example: _isCard
+                            ? (l10n?.accountFormCardInfoExample ??
+                                'You owe ৳18,212 → enter 18212.')
+                            : (l10n?.accountFormBalanceInfoExample ??
+                                'Tracking starts 1 Jan with ৳5,000 in the bank → '
+                                    'enter 5000.'),
                       ),
+                      errorText: _balanceError,
+                    ),
+                  ),
+                  if (_isCard) ...[
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: _creditLimit,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: InputDecoration(
+                        prefixIcon: const Icon(Icons.credit_score_outlined),
+                        prefixText: '৳ ',
+                        labelText: 'Credit Limit (optional)',
+                        hintText:
+                            l10n?.accountFormCreditLimitHint ?? 'e.g. 150000',
+                        helperText: l10n?.accountFormCreditLimitHelper ??
+                            'Unlocks Credit Utilization % and Available Credit.',
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _billingDay,
+                            keyboardType: TextInputType.number,
+                            decoration: InputDecoration(
+                              labelText: 'Statement Day',
+                              prefixIcon:
+                                  const Icon(Icons.calendar_today_outlined),
+                              hintText: '1–31',
+                              helperText: l10n?.accountFormStatementDayHelper ??
+                                  'Bill closing day for this card.',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: TextField(
+                            controller: _dueDay,
+                            keyboardType: TextInputType.number,
+                            decoration: InputDecoration(
+                              labelText: 'Payment Due Day',
+                              prefixIcon:
+                                  const Icon(Icons.calendar_today_outlined),
+                              hintText: '1–31',
+                              helperText: l10n?.accountFormDueDayHelper ??
+                                  'Triggers card-due reminders and Safe-to-Spend '
+                                      'alerts.',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _notes,
+                    maxLines: 1,
+                    decoration: InputDecoration(
+                      labelText: 'Notes (optional)',
+                      prefixIcon: const Icon(Icons.sticky_note_2_outlined),
+                      hintText: l10n?.accountFormNotesHint ??
+                          'e.g. Last 4 digits, branch, or note',
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  SwitchListTile(
+                    dense: true,
+                    visualDensity: VisualDensity.compact,
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Include in Net Worth'),
+                    subtitle: Text(
+                      _includeInNetWorth
+                          ? 'Counts toward Net Position & Safe to Spend'
+                          : 'Excluded from Net Position & Safe to Spend',
+                    ),
+                    value: _includeInNetWorth,
+                    onChanged: (v) => setState(() => _includeInNetWorth = v),
+                  ),
+                  if (_type == AccountType.bank) ...[
+                    const SizedBox(height: 4),
+                    SwitchListTile(
+                      dense: true,
+                      visualDensity: VisualDensity.compact,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('Set as $mainBankLabel'),
+                      subtitle: Text(
+                        _isMainBank
+                            ? 'Used as the default source for income, EMI and savings'
+                            : 'The default source account for most new transactions',
+                      ),
+                      value: _isMainBank,
+                      onChanged: (v) => setState(() => _isMainBank = v),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(
+                  color: theme.colorScheme.outlineVariant.withValues(
+                    alpha: 0.6,
+                  ),
+                ),
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_isCard) ...[
+                  FormImpactBanner(
+                    icon: Icons.credit_card_rounded,
+                    accentColor: theme.colorScheme.error,
+                    text: l10n?.accountFormCardImpact ??
+                        'Owed balance reduces Net Position and Safe-to-Spend.',
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                FilledButton.icon(
+                  onPressed: _saving ? null : _save,
+                  icon: const Icon(Icons.check_rounded),
+                  label: const Text('Save'),
+                ),
+                if (widget.editing != null && !widget.editing!.isArchived) ...[
+                  const SizedBox(height: 4),
+                  TextButton.icon(
+                    onPressed: _saving ? null : _archive,
+                    icon: Icon(
+                      Icons.archive_outlined,
+                      color: theme.colorScheme.error,
+                      size: 18,
+                    ),
+                    label: Text(
+                      'Archive',
+                      style: TextStyle(color: theme.colorScheme.error),
                     ),
                   ),
                 ],
-              ),
-            ],
-            const SizedBox(height: 10),
-            TextField(
-              controller: _notes,
-              maxLines: 1,
-              decoration: const InputDecoration(
-                labelText: 'Notes (optional)',
-                prefixIcon: Icon(Icons.sticky_note_2_outlined),
-              ),
+              ],
             ),
-            const SizedBox(height: 4),
-            SwitchListTile(
-              dense: true,
-              visualDensity: VisualDensity.compact,
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Include in Net Worth'),
-              subtitle: Text(
-                _includeInNetWorth
-                    ? 'Counts toward Net Position & Safe to Spend'
-                    : 'Excluded from Net Position & Safe to Spend',
-              ),
-              value: _includeInNetWorth,
-              onChanged: (v) => setState(() => _includeInNetWorth = v),
-            ),
-            if (_type == AccountType.bank) ...[
-              const SizedBox(height: 4),
-              SwitchListTile(
-                dense: true,
-                visualDensity: VisualDensity.compact,
-                contentPadding: EdgeInsets.zero,
-                title: Text('Set as $mainBankLabel'),
-                subtitle: Text(
-                  _isMainBank
-                      ? 'Used as the default source for income, EMI and savings'
-                      : 'The default source account for most new transactions',
-                ),
-                value: _isMainBank,
-                onChanged: (v) => setState(() => _isMainBank = v),
-              ),
-            ],
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              onPressed: _saving ? null : _save,
-              icon: const Icon(Icons.check_rounded),
-              label: const Text('Save'),
-            ),
-            if (widget.editing != null && !widget.editing!.isArchived) ...[
-              const SizedBox(height: 6),
-              TextButton.icon(
-                onPressed: _saving ? null : _archive,
-                icon: Icon(
-                  Icons.archive_outlined,
-                  color: theme.colorScheme.error,
-                  size: 18,
-                ),
-                label: Text(
-                  'Archive',
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
-              ),
-            ],
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

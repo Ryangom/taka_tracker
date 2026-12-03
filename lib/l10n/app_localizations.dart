@@ -968,6 +968,18 @@ abstract class AppLocalizations {
   /// **'Confirm'**
   String get actionConfirm;
 
+  /// No description provided for @actionMoreInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'More info'**
+  String get actionMoreInfo;
+
+  /// No description provided for @actionGotIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get actionGotIt;
+
   /// No description provided for @labelAll.
   ///
   /// In en, this message translates to:
@@ -2473,6 +2485,350 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'If prompted, allow Taka Tracker to install apps from this source.'**
   String get updateInstallPermissionHint;
+
+  /// No description provided for @quickAddSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a transaction and instantly update your account balances.'**
+  String get quickAddSubtitle;
+
+  /// No description provided for @quickAddTypeHelpExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Deducts from your account and counts toward monthly spending & budgets.'**
+  String get quickAddTypeHelpExpense;
+
+  /// No description provided for @quickAddTypeHelpIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds to your account and counts toward monthly income.'**
+  String get quickAddTypeHelpIncome;
+
+  /// No description provided for @quickAddTypeHelpTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Moves money between your accounts without changing monthly income or expense.'**
+  String get quickAddTypeHelpTransfer;
+
+  /// No description provided for @quickAddTypeHelpEmi.
+  ///
+  /// In en, this message translates to:
+  /// **'Deducts from your account and counts as 1 paid installment on the linked loan.'**
+  String get quickAddTypeHelpEmi;
+
+  /// No description provided for @quickAddTypeHelpSavings.
+  ///
+  /// In en, this message translates to:
+  /// **'Moves money between your account and a savings goal (earmarked out of Safe-to-Spend).'**
+  String get quickAddTypeHelpSavings;
+
+  /// No description provided for @quickAddAmountHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'+৳ chips add to the current amount; typing or tapping updates the live preview.'**
+  String get quickAddAmountHelper;
+
+  /// No description provided for @quickAddFromAccountHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Money leaves this account.'**
+  String get quickAddFromAccountHelper;
+
+  /// No description provided for @quickAddToAccountHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Money arrives in this account.'**
+  String get quickAddToAccountHelper;
+
+  /// No description provided for @quickAddTransferFromHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'The transfer leaves this account.'**
+  String get quickAddTransferFromHelper;
+
+  /// No description provided for @quickAddTransferToHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'The transfer arrives in this account.'**
+  String get quickAddTransferToHelper;
+
+  /// No description provided for @quickAddCategoryHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Powers your monthly Budgets and Reports.'**
+  String get quickAddCategoryHelper;
+
+  /// No description provided for @quickAddLoanHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-fills the monthly EMI and counts as 1 paid installment.'**
+  String get quickAddLoanHelper;
+
+  /// No description provided for @quickAddSavingsHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposit earmarks savings from Safe-to-Spend; Withdraw returns money to your account.'**
+  String get quickAddSavingsHelper;
+
+  /// No description provided for @quickAddSavingsGoalHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings for this goal are earmarked out of Safe-to-Spend.'**
+  String get quickAddSavingsGoalHelper;
+
+  /// No description provided for @quickAddTransactionDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction Date'**
+  String get quickAddTransactionDate;
+
+  /// No description provided for @quickAddDateHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Decides which month\'s budget and report this entry belongs to; EMIs count on or after your Tracking Start Date.'**
+  String get quickAddDateHelper;
+
+  /// No description provided for @quickAddDescriptionHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave blank to show the Category, or <Loan> EMI for loan payments.'**
+  String get quickAddDescriptionHelper;
+
+  /// No description provided for @quickAddNotesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Receipt #, shop name, or memo'**
+  String get quickAddNotesHint;
+
+  /// No description provided for @quickAddNotesHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Searchable in Activity.'**
+  String get quickAddNotesHelper;
+
+  /// No description provided for @quickAddImpactEnterAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount to preview how this entry changes your balances.'**
+  String get quickAddImpactEnterAmount;
+
+  /// No description provided for @quickAddImpactChooseAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an account to preview how this entry changes your balances.'**
+  String get quickAddImpactChooseAccount;
+
+  /// No description provided for @quickAddImpactChooseToAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a destination account to preview the transfer.'**
+  String get quickAddImpactChooseToAccount;
+
+  /// No description provided for @quickAddImpactExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'{account} -{amount} • counts toward {category}'**
+  String quickAddImpactExpense(String account, String amount, String category);
+
+  /// No description provided for @quickAddImpactExpenseNoCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'{account} -{amount} • counts toward monthly spending'**
+  String quickAddImpactExpenseNoCategory(String account, String amount);
+
+  /// No description provided for @quickAddImpactIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'{account} +{amount} • counts toward monthly income'**
+  String quickAddImpactIncome(String account, String amount);
+
+  /// No description provided for @quickAddImpactTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} -{amount} → {to} +{amount} • neutral to monthly spend'**
+  String quickAddImpactTransfer(String from, String amount, String to);
+
+  /// No description provided for @quickAddImpactEmi.
+  ///
+  /// In en, this message translates to:
+  /// **'{account} -{amount} • 1 paid installment on {loan}'**
+  String quickAddImpactEmi(String account, String amount, String loan);
+
+  /// No description provided for @quickAddImpactEmiNoLoan.
+  ///
+  /// In en, this message translates to:
+  /// **'{account} -{amount} • counts as 1 paid installment'**
+  String quickAddImpactEmiNoLoan(String account, String amount);
+
+  /// No description provided for @quickAddImpactSavingsDeposit.
+  ///
+  /// In en, this message translates to:
+  /// **'{account} -{amount} → {goal} • earmarked out of Safe-to-Spend'**
+  String quickAddImpactSavingsDeposit(
+      String account, String amount, String goal);
+
+  /// No description provided for @quickAddImpactSavingsDepositNoGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'{account} -{amount} • earmarked out of Safe-to-Spend'**
+  String quickAddImpactSavingsDepositNoGoal(String account, String amount);
+
+  /// No description provided for @quickAddImpactSavingsWithdrawal.
+  ///
+  /// In en, this message translates to:
+  /// **'{account} +{amount} ← {goal} • returns to Safe-to-Spend'**
+  String quickAddImpactSavingsWithdrawal(
+      String account, String amount, String goal);
+
+  /// No description provided for @quickAddImpactSavingsWithdrawalNoGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'{account} +{amount} • returns to Safe-to-Spend'**
+  String quickAddImpactSavingsWithdrawalNoGoal(String account, String amount);
+
+  /// No description provided for @accountFormAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Account'**
+  String get accountFormAddTitle;
+
+  /// No description provided for @accountFormEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Account'**
+  String get accountFormEditTitle;
+
+  /// No description provided for @accountFormSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance = Opening Balance + Money In − Money Out'**
+  String get accountFormSubtitle;
+
+  /// No description provided for @accountFormNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. BRAC Bank, Cash, bKash'**
+  String get accountFormNameHint;
+
+  /// No description provided for @accountFormNameHelperAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a clear name you\'ll recognize in pickers.'**
+  String get accountFormNameHelperAdd;
+
+  /// No description provided for @accountFormNameHelperEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Renaming automatically updates linked transactions.'**
+  String get accountFormNameHelperEdit;
+
+  /// No description provided for @accountFormTypeCashHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Liquid cash in hand. Counts toward Cash & Bank.'**
+  String get accountFormTypeCashHelper;
+
+  /// No description provided for @accountFormTypeBankHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Liquid money in a bank account. Counts toward Cash & Bank.'**
+  String get accountFormTypeBankHelper;
+
+  /// No description provided for @accountFormTypeWalletHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Liquid money in a mobile wallet. Counts toward Cash & Bank.'**
+  String get accountFormTypeWalletHelper;
+
+  /// No description provided for @accountFormTypeCardHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracks the amount you owe, credit limit and payment reminders. Never auto-picked as a default.'**
+  String get accountFormTypeCardHelper;
+
+  /// No description provided for @accountFormOpeningBalanceHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting balance on your Tracking Start Date; negative means overdraft.'**
+  String get accountFormOpeningBalanceHelper;
+
+  /// No description provided for @accountFormCardOwedHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'What you currently owe on this card; enter a positive amount.'**
+  String get accountFormCardOwedHelper;
+
+  /// No description provided for @accountFormBalanceInfoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening Balance & Tracking Start Date'**
+  String get accountFormBalanceInfoTitle;
+
+  /// No description provided for @accountFormBalanceInfoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the account\'s balance on your Tracking Start Date. Enter a negative amount if the account was overdrawn.'**
+  String get accountFormBalanceInfoBody;
+
+  /// No description provided for @accountFormBalanceInfoExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracking starts 1 Jan with ৳5,000 in the bank → enter 5000.'**
+  String get accountFormBalanceInfoExample;
+
+  /// No description provided for @accountFormCardInfoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit Card Amount Owed'**
+  String get accountFormCardInfoTitle;
+
+  /// No description provided for @accountFormCardInfoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the positive amount you currently owe. It is stored as a negative balance, reducing Net Position and Safe-to-Spend.'**
+  String get accountFormCardInfoBody;
+
+  /// No description provided for @accountFormCardInfoExample.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe ৳18,212 → enter 18212.'**
+  String get accountFormCardInfoExample;
+
+  /// No description provided for @accountFormCreditLimitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 150000'**
+  String get accountFormCreditLimitHint;
+
+  /// No description provided for @accountFormCreditLimitHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlocks Credit Utilization % and Available Credit.'**
+  String get accountFormCreditLimitHelper;
+
+  /// No description provided for @accountFormStatementDayHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill closing day for this card.'**
+  String get accountFormStatementDayHelper;
+
+  /// No description provided for @accountFormDueDayHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Triggers card-due reminders and Safe-to-Spend alerts.'**
+  String get accountFormDueDayHelper;
+
+  /// No description provided for @accountFormNotesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Last 4 digits, branch, or note'**
+  String get accountFormNotesHint;
+
+  /// No description provided for @accountFormCardImpact.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed balance reduces Net Position and Safe-to-Spend.'**
+  String get accountFormCardImpact;
 }
 
 class _AppLocalizationsDelegate

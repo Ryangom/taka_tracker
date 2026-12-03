@@ -155,6 +155,8 @@
   "actionNext": "Next",
   "actionClose": "Close",
   "actionConfirm": "Confirm",
+  "actionMoreInfo": "More info",
+  "actionGotIt": "Got it",
   "labelAll": "All",
   "labelAllStatus": "All Status",
   "labelToday": "Today",
@@ -448,5 +450,129 @@
   "updateReadyToInstall": "Download complete. Tap Install if the prompt didn't open.",
   "updateButtonInstall": "Install",
   "updateButtonRetry": "Retry",
-  "updateInstallPermissionHint": "If prompted, allow Taka Tracker to install apps from this source."
+  "updateInstallPermissionHint": "If prompted, allow Taka Tracker to install apps from this source.",
+
+  "quickAddSubtitle": "Record a transaction and instantly update your account balances.",
+  "quickAddTypeHelpExpense": "Deducts from your account and counts toward monthly spending & budgets.",
+  "quickAddTypeHelpIncome": "Adds to your account and counts toward monthly income.",
+  "quickAddTypeHelpTransfer": "Moves money between your accounts without changing monthly income or expense.",
+  "quickAddTypeHelpEmi": "Deducts from your account and counts as 1 paid installment on the linked loan.",
+  "quickAddTypeHelpSavings": "Moves money between your account and a savings goal (earmarked out of Safe-to-Spend).",
+  "quickAddAmountHelper": "+৳ chips add to the current amount; typing or tapping updates the live preview.",
+  "quickAddFromAccountHelper": "Money leaves this account.",
+  "quickAddToAccountHelper": "Money arrives in this account.",
+  "quickAddTransferFromHelper": "The transfer leaves this account.",
+  "quickAddTransferToHelper": "The transfer arrives in this account.",
+  "quickAddCategoryHelper": "Powers your monthly Budgets and Reports.",
+  "quickAddLoanHelper": "Auto-fills the monthly EMI and counts as 1 paid installment.",
+  "quickAddSavingsHelper": "Deposit earmarks savings from Safe-to-Spend; Withdraw returns money to your account.",
+  "quickAddSavingsGoalHelper": "Savings for this goal are earmarked out of Safe-to-Spend.",
+  "quickAddTransactionDate": "Transaction Date",
+  "quickAddDateHelper": "Decides which month's budget and report this entry belongs to; EMIs count on or after your Tracking Start Date.",
+  "quickAddDescriptionHelper": "Leave blank to show the Category, or <Loan> EMI for loan payments.",
+  "quickAddNotesHint": "e.g. Receipt #, shop name, or memo",
+  "quickAddNotesHelper": "Searchable in Activity.",
+  "quickAddImpactEnterAmount": "Enter an amount to preview how this entry changes your balances.",
+  "quickAddImpactChooseAccount": "Pick an account to preview how this entry changes your balances.",
+  "quickAddImpactChooseToAccount": "Pick a destination account to preview the transfer.",
+  "quickAddImpactExpense": "{account} -{amount} • counts toward {category}",
+  "@quickAddImpactExpense": {
+    "placeholders": {
+      "account": { "type": "String" },
+      "amount": { "type": "String" },
+      "category": { "type": "String" }
+    }
+  },
+  "quickAddImpactExpenseNoCategory": "{account} -{amount} • counts toward monthly spending",
+  "@quickAddImpactExpenseNoCategory": {
+    "placeholders": {
+      "account": { "type": "String" },
+      "amount": { "type": "String" }
+    }
+  },
+  "quickAddImpactIncome": "{account} +{amount} • counts toward monthly income",
+  "@quickAddImpactIncome": {
+    "placeholders": {
+      "account": { "type": "String" },
+      "amount": { "type": "String" }
+    }
+  },
+  "quickAddImpactTransfer": "{from} -{amount} → {to} +{amount} • neutral to monthly spend",
+  "@quickAddImpactTransfer": {
+    "placeholders": {
+      "from": { "type": "String" },
+      "amount": { "type": "String" },
+      "to": { "type": "String" }
+    }
+  },
+  "quickAddImpactEmi": "{account} -{amount} • 1 paid installment on {loan}",
+  "@quickAddImpactEmi": {
+    "placeholders": {
+      "account": { "type": "String" },
+      "amount": { "type": "String" },
+      "loan": { "type": "String" }
+    }
+  },
+  "quickAddImpactEmiNoLoan": "{account} -{amount} • counts as 1 paid installment",
+  "@quickAddImpactEmiNoLoan": {
+    "placeholders": {
+      "account": { "type": "String" },
+      "amount": { "type": "String" }
+    }
+  },
+  "quickAddImpactSavingsDeposit": "{account} -{amount} → {goal} • earmarked out of Safe-to-Spend",
+  "@quickAddImpactSavingsDeposit": {
+    "placeholders": {
+      "account": { "type": "String" },
+      "amount": { "type": "String" },
+      "goal": { "type": "String" }
+    }
+  },
+  "quickAddImpactSavingsDepositNoGoal": "{account} -{amount} • earmarked out of Safe-to-Spend",
+  "@quickAddImpactSavingsDepositNoGoal": {
+    "placeholders": {
+      "account": { "type": "String" },
+      "amount": { "type": "String" }
+    }
+  },
+  "quickAddImpactSavingsWithdrawal": "{account} +{amount} ← {goal} • returns to Safe-to-Spend",
+  "@quickAddImpactSavingsWithdrawal": {
+    "placeholders": {
+      "account": { "type": "String" },
+      "amount": { "type": "String" },
+      "goal": { "type": "String" }
+    }
+  },
+  "quickAddImpactSavingsWithdrawalNoGoal": "{account} +{amount} • returns to Safe-to-Spend",
+  "@quickAddImpactSavingsWithdrawalNoGoal": {
+    "placeholders": {
+      "account": { "type": "String" },
+      "amount": { "type": "String" }
+    }
+  },
+
+  "accountFormAddTitle": "Add Account",
+  "accountFormEditTitle": "Edit Account",
+  "accountFormSubtitle": "Balance = Opening Balance + Money In − Money Out",
+  "accountFormNameHint": "e.g. BRAC Bank, Cash, bKash",
+  "accountFormNameHelperAdd": "Use a clear name you'll recognize in pickers.",
+  "accountFormNameHelperEdit": "Renaming automatically updates linked transactions.",
+  "accountFormTypeCashHelper": "Liquid cash in hand. Counts toward Cash & Bank.",
+  "accountFormTypeBankHelper": "Liquid money in a bank account. Counts toward Cash & Bank.",
+  "accountFormTypeWalletHelper": "Liquid money in a mobile wallet. Counts toward Cash & Bank.",
+  "accountFormTypeCardHelper": "Tracks the amount you owe, credit limit and payment reminders. Never auto-picked as a default.",
+  "accountFormOpeningBalanceHelper": "Starting balance on your Tracking Start Date; negative means overdraft.",
+  "accountFormCardOwedHelper": "What you currently owe on this card; enter a positive amount.",
+  "accountFormBalanceInfoTitle": "Opening Balance & Tracking Start Date",
+  "accountFormBalanceInfoBody": "This is the account's balance on your Tracking Start Date. Enter a negative amount if the account was overdrawn.",
+  "accountFormBalanceInfoExample": "Tracking starts 1 Jan with ৳5,000 in the bank → enter 5000.",
+  "accountFormCardInfoTitle": "Credit Card Amount Owed",
+  "accountFormCardInfoBody": "Enter the positive amount you currently owe. It is stored as a negative balance, reducing Net Position and Safe-to-Spend.",
+  "accountFormCardInfoExample": "You owe ৳18,212 → enter 18212.",
+  "accountFormCreditLimitHint": "e.g. 150000",
+  "accountFormCreditLimitHelper": "Unlocks Credit Utilization % and Available Credit.",
+  "accountFormStatementDayHelper": "Bill closing day for this card.",
+  "accountFormDueDayHelper": "Triggers card-due reminders and Safe-to-Spend alerts.",
+  "accountFormNotesHint": "e.g. Last 4 digits, branch, or note",
+  "accountFormCardImpact": "Owed balance reduces Net Position and Safe-to-Spend."
 }

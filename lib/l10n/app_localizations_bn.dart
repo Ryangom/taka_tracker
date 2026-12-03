@@ -450,6 +450,12 @@ class AppLocalizationsBn extends AppLocalizations {
   String get actionConfirm => 'নিশ্চিত করুন';
 
   @override
+  String get actionMoreInfo => 'আরও তথ্য';
+
+  @override
+  String get actionGotIt => 'বুঝেছি';
+
+  @override
   String get labelAll => 'সব';
 
   @override
@@ -1255,4 +1261,231 @@ class AppLocalizationsBn extends AppLocalizations {
   @override
   String get updateInstallPermissionHint =>
       'অনুরোধ করা হলে, এই উৎস থেকে অ্যাপ ইনস্টল করার অনুমতি দিন।';
+
+  @override
+  String get quickAddSubtitle =>
+      'একটি লেনদেন রেকর্ড করুন এবং আপনার অ্যাকাউন্টের ব্যালেন্স সাথে সাথে হালনাগাদ হবে।';
+
+  @override
+  String get quickAddTypeHelpExpense =>
+      'আপনার অ্যাকাউন্ট থেকে কেটে নেয় এবং মাসিক খরচ ও বাজেটে যোগ হয়।';
+
+  @override
+  String get quickAddTypeHelpIncome =>
+      'আপনার অ্যাকাউন্টে যোগ করে এবং মাসিক আয়ে যোগ হয়।';
+
+  @override
+  String get quickAddTypeHelpTransfer =>
+      'মাসিক আয় বা খরচ না বাড়িয়ে আপনার অ্যাকাউন্টগুলোর মধ্যে টাকা স্থানান্তর করে।';
+
+  @override
+  String get quickAddTypeHelpEmi =>
+      'আপনার অ্যাকাউন্ট থেকে কেটে নেয় এবং সংযুক্ত ঋণে ১টি পরিশোধিত কিস্তি হিসেবে গণনা হয়।';
+
+  @override
+  String get quickAddTypeHelpSavings =>
+      'আপনার অ্যাকাউন্ট ও একটি সঞ্চয় লক্ষ্যের মধ্যে টাকা সরায় (নিরাপদে খরচযোগ্য থেকে আলাদা রাখা হয়)।';
+
+  @override
+  String get quickAddAmountHelper =>
+      '+৳ চিপ বর্তমান পরিমাণে যোগ করে; টাইপ বা ট্যাপ করলে লাইভ প্রিভিউ হালনাগাদ হয়।';
+
+  @override
+  String get quickAddFromAccountHelper => 'এই অ্যাকাউন্ট থেকে টাকা বের হয়।';
+
+  @override
+  String get quickAddToAccountHelper => 'এই অ্যাকাউন্টে টাকা আসে।';
+
+  @override
+  String get quickAddTransferFromHelper =>
+      'স্থানান্তর এই অ্যাকাউন্ট থেকে বের হয়।';
+
+  @override
+  String get quickAddTransferToHelper => 'স্থানান্তর এই অ্যাকাউন্টে আসে।';
+
+  @override
+  String get quickAddCategoryHelper =>
+      'আপনার মাসিক বাজেট ও রিপোর্ট তৈরি করতে ব্যবহার হয়।';
+
+  @override
+  String get quickAddLoanHelper =>
+      'মাসিক ইএমআই স্বয়ংক্রিয়ভাবে পূরণ করে এবং ১টি পরিশোধিত কিস্তি হিসেবে গণনা হয়।';
+
+  @override
+  String get quickAddSavingsHelper =>
+      'জমা নিরাপদে খরচযোগ্য থেকে সঞ্চয় আলাদা রাখে; উত্তোলন আপনার অ্যাকাউন্টে টাকা ফেরায়।';
+
+  @override
+  String get quickAddSavingsGoalHelper =>
+      'এই লক্ষ্যের সঞ্চয় নিরাপদে খরচযোগ্য থেকে আলাদা রাখা হয়।';
+
+  @override
+  String get quickAddTransactionDate => 'লেনদেনের তারিখ';
+
+  @override
+  String get quickAddDateHelper =>
+      'এই এন্ট্রি কোন মাসের বাজেট ও রিপোর্টে যাবে তা নির্ধারণ করে; হিসাব শুরুর তারিখে বা তার পরে ইএমআই গণনা হয়।';
+
+  @override
+  String get quickAddDescriptionHelper =>
+      'খালি রাখলে ক্যাটাগরি দেখাবে, ঋণ পরিশোধে <ঋণ> ইএমআই দেখাবে।';
+
+  @override
+  String get quickAddNotesHint => 'যেমন: রসিদ নম্বর, দোকানের নাম বা মেমো';
+
+  @override
+  String get quickAddNotesHelper => 'লেনদেন তালিকায় খোঁজা যাবে।';
+
+  @override
+  String get quickAddImpactEnterAmount =>
+      'আপনার ব্যালেন্সে এই এন্ট্রির প্রভাব দেখতে একটি পরিমাণ লিখুন।';
+
+  @override
+  String get quickAddImpactChooseAccount =>
+      'আপনার ব্যালেন্সে এই এন্ট্রির প্রভাব দেখতে একটি অ্যাকাউন্ট বেছে নিন।';
+
+  @override
+  String get quickAddImpactChooseToAccount =>
+      'স্থানান্তরের প্রিভিউ দেখতে গন্তব্য অ্যাকাউন্ট বেছে নিন।';
+
+  @override
+  String quickAddImpactExpense(String account, String amount, String category) {
+    return '$account -$amount • $category-এ গণনা হয়';
+  }
+
+  @override
+  String quickAddImpactExpenseNoCategory(String account, String amount) {
+    return '$account -$amount • মাসিক খরচে গণনা হয়';
+  }
+
+  @override
+  String quickAddImpactIncome(String account, String amount) {
+    return '$account +$amount • মাসিক আয়ে গণনা হয়';
+  }
+
+  @override
+  String quickAddImpactTransfer(String from, String amount, String to) {
+    return '$from -$amount → $to +$amount • মাসিক খরচে নিরপেক্ষ';
+  }
+
+  @override
+  String quickAddImpactEmi(String account, String amount, String loan) {
+    return '$account -$amount • $loan-এ ১টি পরিশোধিত কিস্তি';
+  }
+
+  @override
+  String quickAddImpactEmiNoLoan(String account, String amount) {
+    return '$account -$amount • ১টি পরিশোধিত কিস্তি হিসেবে গণনা হয়';
+  }
+
+  @override
+  String quickAddImpactSavingsDeposit(
+      String account, String amount, String goal) {
+    return '$account -$amount → $goal • নিরাপদে খরচযোগ্য থেকে আলাদা';
+  }
+
+  @override
+  String quickAddImpactSavingsDepositNoGoal(String account, String amount) {
+    return '$account -$amount • নিরাপদে খরচযোগ্য থেকে আলাদা';
+  }
+
+  @override
+  String quickAddImpactSavingsWithdrawal(
+      String account, String amount, String goal) {
+    return '$account +$amount ← $goal • নিরাপদে খরচযোগ্যে ফেরে';
+  }
+
+  @override
+  String quickAddImpactSavingsWithdrawalNoGoal(String account, String amount) {
+    return '$account +$amount • নিরাপদে খরচযোগ্যে ফেরে';
+  }
+
+  @override
+  String get accountFormAddTitle => 'অ্যাকাউন্ট যোগ করুন';
+
+  @override
+  String get accountFormEditTitle => 'অ্যাকাউন্ট সম্পাদনা';
+
+  @override
+  String get accountFormSubtitle =>
+      'ব্যালেন্স = প্রারম্ভিক ব্যালেন্স + অর্থ আসা − অর্থ ব্যয়';
+
+  @override
+  String get accountFormNameHint => 'যেমন: ব্র্যাক ব্যাংক, নগদ, বিকাশ';
+
+  @override
+  String get accountFormNameHelperAdd =>
+      'পিকারগুলোতে সহজে চেনা যায় এমন স্পষ্ট নাম দিন।';
+
+  @override
+  String get accountFormNameHelperEdit =>
+      'নাম পরিবর্তন করলে সংযুক্ত লেনদেন স্বয়ংক্রিয়ভাবে হালনাগাদ হয়।';
+
+  @override
+  String get accountFormTypeCashHelper =>
+      'হাতে থাকা নগদ। নগদ ও ব্যাংকে গণনা হয়।';
+
+  @override
+  String get accountFormTypeBankHelper =>
+      'ব্যাংক অ্যাকাউন্টের নগদ। নগদ ও ব্যাংকে গণনা হয়।';
+
+  @override
+  String get accountFormTypeWalletHelper =>
+      'মোবাইল ওয়ালেটের নগদ। নগদ ও ব্যাংকে গণনা হয়।';
+
+  @override
+  String get accountFormTypeCardHelper =>
+      'আপনার বকেয়া, ক্রেডিট সীমা ও পরিশোধের রিমাইন্ডার ট্র্যাক করে। কখনো ডিফল্ট হিসেবে স্বয়ংক্রিয়ভাবে বেছে নেওয়া হয় না।';
+
+  @override
+  String get accountFormOpeningBalanceHelper =>
+      'হিসাব শুরুর তারিখে প্রারম্ভিক ব্যালেন্স; ঋণাত্মক মানে ওভারড্রাফট।';
+
+  @override
+  String get accountFormCardOwedHelper =>
+      'এই কার্ডে আপনার বর্তমান বকেয়া; ধনাত্মক পরিমাণ লিখুন।';
+
+  @override
+  String get accountFormBalanceInfoTitle =>
+      'প্রারম্ভিক ব্যালেন্স ও হিসাব শুরুর তারিখ';
+
+  @override
+  String get accountFormBalanceInfoBody =>
+      'এটি হিসাব শুরুর তারিখে অ্যাকাউন্টের ব্যালেন্স। অ্যাকাউন্টে টাকা বেশি তোলা থাকলে ঋণাত্মক পরিমাণ লিখুন।';
+
+  @override
+  String get accountFormBalanceInfoExample =>
+      '১ জানুয়ারি হিসাব শুরু, ব্যাংকে ৳৫,০০০ → ৫০০০ লিখুন।';
+
+  @override
+  String get accountFormCardInfoTitle => 'ক্রেডিট কার্ড বকেয়া পরিমাণ';
+
+  @override
+  String get accountFormCardInfoBody =>
+      'আপনার বর্তমান বকেয়া ধনাত্মক পরিমাণে লিখুন। এটি ঋণাত্মক ব্যালেন্স হিসেবে সংরক্ষিত হয়, যা নিট অবস্থান ও নিরাপদে খরচযোগ্য কমায়।';
+
+  @override
+  String get accountFormCardInfoExample =>
+      'আপনার বকেয়া ৳১৮,২১২ → ১৮২১২ লিখুন।';
+
+  @override
+  String get accountFormCreditLimitHint => 'যেমন: ১৫০০০০';
+
+  @override
+  String get accountFormCreditLimitHelper =>
+      'ক্রেডিট ব্যবহারের হার % ও উপলব্ধ ক্রেডিট দেখায়।';
+
+  @override
+  String get accountFormStatementDayHelper => 'এই কার্ডের বিল বন্ধ হওয়ার দিন।';
+
+  @override
+  String get accountFormDueDayHelper =>
+      'কার্ড পরিশোধের রিমাইন্ডার ও নিরাপদে খরচযোগ্য সতর্কতা চালু করে।';
+
+  @override
+  String get accountFormNotesHint => 'যেমন: শেষ ৪ অঙ্ক, শাখা বা নোট';
+
+  @override
+  String get accountFormCardImpact =>
+      'বকেয়া ব্যালেন্স নিট অবস্থান ও নিরাপদে খরচযোগ্য কমায়।';
 }

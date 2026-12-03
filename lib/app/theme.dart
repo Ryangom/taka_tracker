@@ -116,6 +116,11 @@ ThemeData _base(ColorScheme scheme) {
         horizontal: 14,
         vertical: 14,
       ),
+      helperMaxLines: 2,
+      errorMaxLines: 2,
+      helperStyle: base.textTheme.bodySmall?.copyWith(
+        color: scheme.onSurfaceVariant,
+      ),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(

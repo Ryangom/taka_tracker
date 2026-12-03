@@ -448,6 +448,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionConfirm => 'Confirm';
 
   @override
+  String get actionMoreInfo => 'More info';
+
+  @override
+  String get actionGotIt => 'Got it';
+
+  @override
   String get labelAll => 'All';
 
   @override
@@ -1246,4 +1252,230 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get updateInstallPermissionHint =>
       'If prompted, allow Taka Tracker to install apps from this source.';
+
+  @override
+  String get quickAddSubtitle =>
+      'Record a transaction and instantly update your account balances.';
+
+  @override
+  String get quickAddTypeHelpExpense =>
+      'Deducts from your account and counts toward monthly spending & budgets.';
+
+  @override
+  String get quickAddTypeHelpIncome =>
+      'Adds to your account and counts toward monthly income.';
+
+  @override
+  String get quickAddTypeHelpTransfer =>
+      'Moves money between your accounts without changing monthly income or expense.';
+
+  @override
+  String get quickAddTypeHelpEmi =>
+      'Deducts from your account and counts as 1 paid installment on the linked loan.';
+
+  @override
+  String get quickAddTypeHelpSavings =>
+      'Moves money between your account and a savings goal (earmarked out of Safe-to-Spend).';
+
+  @override
+  String get quickAddAmountHelper =>
+      '+৳ chips add to the current amount; typing or tapping updates the live preview.';
+
+  @override
+  String get quickAddFromAccountHelper => 'Money leaves this account.';
+
+  @override
+  String get quickAddToAccountHelper => 'Money arrives in this account.';
+
+  @override
+  String get quickAddTransferFromHelper => 'The transfer leaves this account.';
+
+  @override
+  String get quickAddTransferToHelper =>
+      'The transfer arrives in this account.';
+
+  @override
+  String get quickAddCategoryHelper =>
+      'Powers your monthly Budgets and Reports.';
+
+  @override
+  String get quickAddLoanHelper =>
+      'Auto-fills the monthly EMI and counts as 1 paid installment.';
+
+  @override
+  String get quickAddSavingsHelper =>
+      'Deposit earmarks savings from Safe-to-Spend; Withdraw returns money to your account.';
+
+  @override
+  String get quickAddSavingsGoalHelper =>
+      'Savings for this goal are earmarked out of Safe-to-Spend.';
+
+  @override
+  String get quickAddTransactionDate => 'Transaction Date';
+
+  @override
+  String get quickAddDateHelper =>
+      'Decides which month\'s budget and report this entry belongs to; EMIs count on or after your Tracking Start Date.';
+
+  @override
+  String get quickAddDescriptionHelper =>
+      'Leave blank to show the Category, or <Loan> EMI for loan payments.';
+
+  @override
+  String get quickAddNotesHint => 'e.g. Receipt #, shop name, or memo';
+
+  @override
+  String get quickAddNotesHelper => 'Searchable in Activity.';
+
+  @override
+  String get quickAddImpactEnterAmount =>
+      'Enter an amount to preview how this entry changes your balances.';
+
+  @override
+  String get quickAddImpactChooseAccount =>
+      'Pick an account to preview how this entry changes your balances.';
+
+  @override
+  String get quickAddImpactChooseToAccount =>
+      'Pick a destination account to preview the transfer.';
+
+  @override
+  String quickAddImpactExpense(String account, String amount, String category) {
+    return '$account -$amount • counts toward $category';
+  }
+
+  @override
+  String quickAddImpactExpenseNoCategory(String account, String amount) {
+    return '$account -$amount • counts toward monthly spending';
+  }
+
+  @override
+  String quickAddImpactIncome(String account, String amount) {
+    return '$account +$amount • counts toward monthly income';
+  }
+
+  @override
+  String quickAddImpactTransfer(String from, String amount, String to) {
+    return '$from -$amount → $to +$amount • neutral to monthly spend';
+  }
+
+  @override
+  String quickAddImpactEmi(String account, String amount, String loan) {
+    return '$account -$amount • 1 paid installment on $loan';
+  }
+
+  @override
+  String quickAddImpactEmiNoLoan(String account, String amount) {
+    return '$account -$amount • counts as 1 paid installment';
+  }
+
+  @override
+  String quickAddImpactSavingsDeposit(
+      String account, String amount, String goal) {
+    return '$account -$amount → $goal • earmarked out of Safe-to-Spend';
+  }
+
+  @override
+  String quickAddImpactSavingsDepositNoGoal(String account, String amount) {
+    return '$account -$amount • earmarked out of Safe-to-Spend';
+  }
+
+  @override
+  String quickAddImpactSavingsWithdrawal(
+      String account, String amount, String goal) {
+    return '$account +$amount ← $goal • returns to Safe-to-Spend';
+  }
+
+  @override
+  String quickAddImpactSavingsWithdrawalNoGoal(String account, String amount) {
+    return '$account +$amount • returns to Safe-to-Spend';
+  }
+
+  @override
+  String get accountFormAddTitle => 'Add Account';
+
+  @override
+  String get accountFormEditTitle => 'Edit Account';
+
+  @override
+  String get accountFormSubtitle =>
+      'Balance = Opening Balance + Money In − Money Out';
+
+  @override
+  String get accountFormNameHint => 'e.g. BRAC Bank, Cash, bKash';
+
+  @override
+  String get accountFormNameHelperAdd =>
+      'Use a clear name you\'ll recognize in pickers.';
+
+  @override
+  String get accountFormNameHelperEdit =>
+      'Renaming automatically updates linked transactions.';
+
+  @override
+  String get accountFormTypeCashHelper =>
+      'Liquid cash in hand. Counts toward Cash & Bank.';
+
+  @override
+  String get accountFormTypeBankHelper =>
+      'Liquid money in a bank account. Counts toward Cash & Bank.';
+
+  @override
+  String get accountFormTypeWalletHelper =>
+      'Liquid money in a mobile wallet. Counts toward Cash & Bank.';
+
+  @override
+  String get accountFormTypeCardHelper =>
+      'Tracks the amount you owe, credit limit and payment reminders. Never auto-picked as a default.';
+
+  @override
+  String get accountFormOpeningBalanceHelper =>
+      'Starting balance on your Tracking Start Date; negative means overdraft.';
+
+  @override
+  String get accountFormCardOwedHelper =>
+      'What you currently owe on this card; enter a positive amount.';
+
+  @override
+  String get accountFormBalanceInfoTitle =>
+      'Opening Balance & Tracking Start Date';
+
+  @override
+  String get accountFormBalanceInfoBody =>
+      'This is the account\'s balance on your Tracking Start Date. Enter a negative amount if the account was overdrawn.';
+
+  @override
+  String get accountFormBalanceInfoExample =>
+      'Tracking starts 1 Jan with ৳5,000 in the bank → enter 5000.';
+
+  @override
+  String get accountFormCardInfoTitle => 'Credit Card Amount Owed';
+
+  @override
+  String get accountFormCardInfoBody =>
+      'Enter the positive amount you currently owe. It is stored as a negative balance, reducing Net Position and Safe-to-Spend.';
+
+  @override
+  String get accountFormCardInfoExample => 'You owe ৳18,212 → enter 18212.';
+
+  @override
+  String get accountFormCreditLimitHint => 'e.g. 150000';
+
+  @override
+  String get accountFormCreditLimitHelper =>
+      'Unlocks Credit Utilization % and Available Credit.';
+
+  @override
+  String get accountFormStatementDayHelper => 'Bill closing day for this card.';
+
+  @override
+  String get accountFormDueDayHelper =>
+      'Triggers card-due reminders and Safe-to-Spend alerts.';
+
+  @override
+  String get accountFormNotesHint => 'e.g. Last 4 digits, branch, or note';
+
+  @override
+  String get accountFormCardImpact =>
+      'Owed balance reduces Net Position and Safe-to-Spend.';
 }

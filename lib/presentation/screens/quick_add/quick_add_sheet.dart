@@ -13,6 +13,7 @@ import '../../providers.dart';
 import '../../widgets/account_picker_field.dart';
 import '../../widgets/app_icons.dart';
 import '../../widgets/category_badge.dart';
+import '../../widgets/form_help.dart';
 
 /// Pre-fill payload for the Quick Add sheet.
 class QuickAddPrefill {
@@ -194,6 +195,129 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     }
   }
 
+  String _typeHelp(AppLocalizations? l10n) {
+    switch (_effectiveType) {
+      case TransactionType.income:
+        return l10n?.quickAddTypeHelpIncome ??
+            'Adds to your account and counts toward monthly income.';
+      case TransactionType.transfer:
+        return l10n?.quickAddTypeHelpTransfer ??
+            'Moves money between your accounts without changing monthly '
+                'income or expense.';
+      case TransactionType.debtPayment:
+        return l10n?.quickAddTypeHelpEmi ??
+            'Deducts from your account and counts as 1 paid installment on '
+                'the linked loan.';
+      case TransactionType.savingsDeposit:
+      case TransactionType.savingsWithdrawal:
+        return l10n?.quickAddTypeHelpSavings ??
+            'Moves money between your account and a savings goal (earmarked '
+                'out of Safe-to-Spend).';
+      case TransactionType.expense:
+      case TransactionType.balanceAdjustmentIn:
+      case TransactionType.balanceAdjustmentOut:
+        return l10n?.quickAddTypeHelpExpense ??
+            'Deducts from your account and counts toward monthly spending & '
+                'budgets.';
+    }
+  }
+
+  String _accountFromHelper(AppLocalizations? l10n) {
+    switch (_effectiveType) {
+      case TransactionType.income:
+      case TransactionType.savingsWithdrawal:
+        return l10n?.quickAddToAccountHelper ??
+            'Money arrives in this account.';
+      case TransactionType.transfer:
+        return l10n?.quickAddTransferFromHelper ??
+            'The transfer leaves this account.';
+      case TransactionType.expense:
+      case TransactionType.debtPayment:
+      case TransactionType.savingsDeposit:
+      case TransactionType.balanceAdjustmentIn:
+      case TransactionType.balanceAdjustmentOut:
+        return l10n?.quickAddFromAccountHelper ?? 'Money leaves this account.';
+    }
+  }
+
+  String _impactText(
+    AppLocalizations? l10n, {
+    required String? account,
+    required String? toAccount,
+    required String? category,
+    required String? loan,
+    required String? goal,
+    required int amountPaisa,
+    required String grouping,
+    required bool banglaDigits,
+  }) {
+    if (account == null || account.isEmpty) {
+      return l10n?.quickAddImpactChooseAccount ??
+          'Pick an account to preview how this entry changes your balances.';
+    }
+    if (amountPaisa <= 0) {
+      return l10n?.quickAddImpactEnterAmount ??
+          'Enter an amount to preview how this entry changes your balances.';
+    }
+    final amount = amountPaisa % 100 == 0
+        ? MoneyFormat.takaWhole(
+            amountPaisa,
+            grouping: grouping,
+            banglaDigits: banglaDigits,
+          )
+        : MoneyFormat.taka(
+            amountPaisa,
+            grouping: grouping,
+            banglaDigits: banglaDigits,
+          );
+    switch (_effectiveType) {
+      case TransactionType.income:
+        return l10n?.quickAddImpactIncome(account, amount) ??
+            '$account +$amount • counts toward monthly income';
+      case TransactionType.transfer:
+        if (toAccount == null || toAccount.isEmpty) {
+          return l10n?.quickAddImpactChooseToAccount ??
+              'Pick a destination account to preview the transfer.';
+        }
+        return l10n?.quickAddImpactTransfer(account, amount, toAccount) ??
+            '$account -$amount → $toAccount +$amount • neutral to monthly spend';
+      case TransactionType.debtPayment:
+        if (loan != null && loan.isNotEmpty) {
+          return l10n?.quickAddImpactEmi(account, amount, loan) ??
+              '$account -$amount • 1 paid installment on $loan';
+        }
+        return l10n?.quickAddImpactEmiNoLoan(account, amount) ??
+            '$account -$amount • counts as 1 paid installment';
+      case TransactionType.savingsDeposit:
+        if (goal != null && goal.isNotEmpty) {
+          return l10n?.quickAddImpactSavingsDeposit(account, amount, goal) ??
+              '$account -$amount → $goal • earmarked out of Safe-to-Spend';
+        }
+        return l10n?.quickAddImpactSavingsDepositNoGoal(account, amount) ??
+            '$account -$amount • earmarked out of Safe-to-Spend';
+      case TransactionType.savingsWithdrawal:
+        if (goal != null && goal.isNotEmpty) {
+          return l10n?.quickAddImpactSavingsWithdrawal(
+                account,
+                amount,
+                goal,
+              ) ??
+              '$account +$amount ← $goal • returns to Safe-to-Spend';
+        }
+        return l10n?.quickAddImpactSavingsWithdrawalNoGoal(account, amount) ??
+            '$account +$amount • returns to Safe-to-Spend';
+      case TransactionType.expense:
+      case TransactionType.balanceAdjustmentIn:
+      case TransactionType.balanceAdjustmentOut:
+        if (category != null && category.isNotEmpty) {
+          return l10n?.quickAddImpactExpense(account, amount, category) ??
+              '$account -$amount • counts toward $category';
+        }
+        return l10n?.quickAddImpactExpenseNoCategory(account, amount) ??
+            '$account -$amount • counts toward monthly spending';
+    }
+  }
+
   Future<void> _save({required bool keepOpen}) async {
     if (_saving) return;
     final paisa = AmountParser.tryParsePaisa(_amount.text);
@@ -359,6 +483,8 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
     final loanProgressAsync = ref.watch(upcomingLoansProvider);
     final goalsAsync = ref.watch(savingsViewsProvider);
     final categoriesAsync = ref.watch(categoryViewsProvider);
+    final numberGrouping = ref.watch(numberGroupingProvider);
+    final banglaDigits = ref.watch(banglaDigitsProvider);
 
     final accounts = accountsAsync.asData?.value ?? const <AccountView>[];
     final loans = loansAsync.asData?.value ?? const <LoanView>[];
@@ -434,22 +560,13 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 12),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.outlineVariant,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              Text(
-                _isEditing
+              FormSheetHeader(
+                title: _isEditing
                     ? (l10n?.quickAddEditTitle ?? 'Edit Transaction')
                     : (l10n?.quickAddTitle ?? 'Quick Add'),
-                style: theme.textTheme.titleLarge,
+                subtitle: l10n?.quickAddSubtitle ??
+                    'Record a transaction and instantly update your account '
+                        'balances.',
               ),
               const SizedBox(height: 12),
               SingleChildScrollView(
@@ -477,15 +594,28 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                   ],
                 ),
               ),
+              const SizedBox(height: 8),
+              Text(
+                _typeHelp(l10n),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
               const SizedBox(height: 16),
               TextField(
                 controller: _amount,
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
+                onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   prefixText: '৳ ',
                   labelText: l10n?.quickAddAmount ?? 'Amount',
                   hintText: '0',
+                  helperText: l10n?.quickAddAmountHelper ??
+                      '+৳ chips add to the current amount; typing or tapping '
+                          'updates the live preview.',
                 ),
               ),
               const SizedBox(height: 8),
@@ -500,7 +630,9 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                         final current =
                             AmountParser.tryParsePaisa(_amount.text) ?? 0;
                         final next = current + add * 100;
-                        _amount.text = MoneyFormat.decimal(next);
+                        setState(() {
+                          _amount.text = MoneyFormat.decimal(next);
+                        });
                       },
                     ),
                 ],
@@ -519,6 +651,7 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                 }),
                 label: _accountFromLabel(l10n),
                 showArchivedWarning: true,
+                helperText: _accountFromHelper(l10n),
               ),
               if (liveValidation.warnings.isNotEmpty) ...[
                 const SizedBox(height: 8),
@@ -563,6 +696,8 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                   label: l10n?.quickAddToAccount ?? 'To account',
                   excludeAccountName: displayedFrom,
                   showArchivedWarning: true,
+                  helperText: l10n?.quickAddTransferToHelper ??
+                      'The transfer arrives in this account.',
                 ),
               ],
               if (_type == TransactionType.expense ||
@@ -575,6 +710,8 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                   decoration: InputDecoration(
                     labelText: l10n?.quickAddCategory ?? 'Category',
                     prefixIcon: const Icon(Icons.category_outlined),
+                    helperText: l10n?.quickAddCategoryHelper ??
+                        'Powers your monthly Budgets and Reports.',
                   ),
                   items: visibleCategories
                       .map(
@@ -639,6 +776,9 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                     decoration: InputDecoration(
                       labelText: l10n?.quickAddLoan ?? 'Loan',
                       prefixIcon: const Icon(Icons.event_repeat_rounded),
+                      helperText: l10n?.quickAddLoanHelper ??
+                          'Auto-fills the monthly EMI and counts as 1 paid '
+                              'installment.',
                     ),
                     items: activeLoans
                         .map(
@@ -652,7 +792,6 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                         )
                         .toList(),
                     onChanged: (v) {
-                      setState(() => _linkedTo = v);
                       if (v != null) {
                         final match =
                             activeLoans.where((l) => l.name == v).firstOrNull;
@@ -661,32 +800,43 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                         final shouldAutofill = _amount.text.trim().isEmpty ||
                             (_autoFilledLoanEmi != null &&
                                 currentPaisa == _autoFilledLoanEmi);
-                        if (match != null &&
-                            match.monthlyEmi > 0 &&
-                            shouldAutofill) {
-                          _amount.text = MoneyFormat.decimal(match.monthlyEmi);
-                          _autoFilledLoanEmi = match.monthlyEmi;
-                        }
+                        setState(() {
+                          _linkedTo = v;
+                          if (match != null &&
+                              match.monthlyEmi > 0 &&
+                              shouldAutofill) {
+                            _amount.text =
+                                MoneyFormat.decimal(match.monthlyEmi);
+                            _autoFilledLoanEmi = match.monthlyEmi;
+                          }
+                        });
+                      } else {
+                        setState(() => _linkedTo = v);
                       }
                     },
                   ),
               ],
               if (_type == TransactionType.savingsDeposit) ...[
                 const SizedBox(height: 12),
-                SegmentedButton<bool>(
-                  segments: [
-                    ButtonSegment(
-                      value: false,
-                      label: Text(l10n?.actionDeposit ?? 'Deposit'),
-                    ),
-                    ButtonSegment(
-                      value: true,
-                      label: Text(l10n?.actionWithdraw ?? 'Withdraw'),
-                    ),
-                  ],
-                  selected: {_withdrawal},
-                  onSelectionChanged: (s) =>
-                      setState(() => _withdrawal = s.first),
+                FormFieldCaption(
+                  helper: l10n?.quickAddSavingsHelper ??
+                      'Deposit earmarks savings from Safe-to-Spend; Withdraw '
+                          'returns money to your account.',
+                  child: SegmentedButton<bool>(
+                    segments: [
+                      ButtonSegment(
+                        value: false,
+                        label: Text(l10n?.actionDeposit ?? 'Deposit'),
+                      ),
+                      ButtonSegment(
+                        value: true,
+                        label: Text(l10n?.actionWithdraw ?? 'Withdraw'),
+                      ),
+                    ],
+                    selected: {_withdrawal},
+                    onSelectionChanged: (s) =>
+                        setState(() => _withdrawal = s.first),
+                  ),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
@@ -696,6 +846,9 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                   decoration: InputDecoration(
                     labelText: l10n?.quickAddSavingsGoal ?? 'Savings goal',
                     prefixIcon: const Icon(Icons.savings_outlined),
+                    helperText: l10n?.quickAddSavingsGoalHelper ??
+                        'Savings for this goal are earmarked out of '
+                            'Safe-to-Spend.',
                   ),
                   items: goals
                       .map(
@@ -712,18 +865,25 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                 ),
               ],
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _pickDate,
-                      icon: const Icon(Icons.event_rounded, size: 18),
-                      label: Text(
-                        '${_date.toLocal().year}-${_date.toLocal().month.toString().padLeft(2, '0')}-${_date.toLocal().day.toString().padLeft(2, '0')}',
+              FormFieldCaption(
+                label: l10n?.quickAddTransactionDate ?? 'Transaction Date',
+                helper: l10n?.quickAddDateHelper ??
+                    "Decides which month's budget and report this entry "
+                        'belongs to; EMIs count on or after your Tracking '
+                        'Start Date.',
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _pickDate,
+                        icon: const Icon(Icons.event_rounded, size: 18),
+                        label: Text(
+                          '${_date.toLocal().year}-${_date.toLocal().month.toString().padLeft(2, '0')}-${_date.toLocal().day.toString().padLeft(2, '0')}',
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -735,6 +895,9 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                   hintText: l10n?.quickAddDescriptionHint ??
                       'Lunch, rickshaw, salary…',
                   prefixIcon: const Icon(Icons.notes_outlined),
+                  helperText: l10n?.quickAddDescriptionHelper ??
+                      'Leave blank to show the Category, or <Loan> EMI for '
+                          'loan payments.',
                 ),
               ),
               const SizedBox(height: 8),
@@ -756,9 +919,29 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
                   decoration: InputDecoration(
                     labelText: l10n?.quickAddNotes ?? 'Notes',
                     prefixIcon: const Icon(Icons.sticky_note_2_outlined),
+                    hintText: l10n?.quickAddNotesHint ??
+                        'e.g. Receipt #, shop name, or memo',
+                    helperText:
+                        l10n?.quickAddNotesHelper ?? 'Searchable in Activity.',
                   ),
                 ),
               const SizedBox(height: 16),
+              FormImpactBanner(
+                icon: AppIcons.forTransactionType(_effectiveType),
+                accentColor: AppIcons.colorForTransactionType(_effectiveType),
+                text: _impactText(
+                  l10n,
+                  account: displayedFrom,
+                  toAccount: displayedTo,
+                  category: safeCategory,
+                  loan: safeLoan,
+                  goal: safeGoal,
+                  amountPaisa: AmountParser.tryParsePaisa(_amount.text) ?? 0,
+                  grouping: numberGrouping,
+                  banglaDigits: banglaDigits,
+                ),
+              ),
+              const SizedBox(height: 12),
               FilledButton.icon(
                 icon: const Icon(Icons.check_rounded),
                 label: Text(

@@ -6,7 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../domain/calculators/amount_parser.dart';
 import '../../../domain/calculators/money_format.dart';
 import '../../../domain/entities/entities.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
+import '../../widgets/form_help.dart';
 
 /// Add / edit a budget line (category + monthly limit).
 class BudgetFormSheet extends ConsumerStatefulWidget {
@@ -77,11 +79,11 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final categories = ref.watch(categoryViewsProvider).asData?.value ??
         const <CategoryView>[];
-    final expenseCats = categories
-        .where((c) => c.kind != CategoryKind.income)
-        .toList();
+    final expenseCats =
+        categories.where((c) => c.kind != CategoryKind.income).toList();
     final safeCategory =
         expenseCats.any((c) => c.name == _category) ? _category : null;
     return SafeArea(
@@ -91,18 +93,24 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              widget.editing == null ? 'Add Budget Line' : 'Edit Budget Line',
-              style: theme.textTheme.titleLarge,
+            FormSheetHeader(
+              title: widget.editing == null
+                  ? 'Add Budget Line'
+                  : 'Edit Budget Line',
+              subtitle: l10n?.budgetFormSubtitle ??
+                  'Set a monthly spending cap per expense category; it resets '
+                      'on the 1st of every month.',
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               key: ValueKey(safeCategory),
               initialValue: safeCategory,
               isExpanded: true,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Category',
-                prefixIcon: Icon(Icons.category_outlined),
+                prefixIcon: const Icon(Icons.category_outlined),
+                helperText: l10n?.budgetFormCategoryHelper ??
+                    'One budget cap per expense category, across all accounts.',
               ),
               items: expenseCats
                   .map(
@@ -119,10 +127,14 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
               controller: _budget,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.pie_chart_outline_rounded),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.pie_chart_outline_rounded),
                 prefixText: '৳ ',
                 labelText: 'Monthly budget',
+                hintText: l10n?.budgetFormAmountHint ?? 'e.g. 15000',
+                helperText: l10n?.budgetFormAmountHelper ??
+                    'Drives monthly progress bars and OK / Watch / Over status '
+                        'alerts.',
               ),
             ),
             const SizedBox(height: 20),
@@ -141,10 +153,15 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
                       .softDelete(widget.editing!.id);
                   if (context.mounted) Navigator.of(context).pop();
                 },
-                icon: Icon(Icons.delete_outline_rounded,
-                    color: theme.colorScheme.error, size: 18,),
-                label: Text('Delete',
-                    style: TextStyle(color: theme.colorScheme.error),),
+                icon: Icon(
+                  Icons.delete_outline_rounded,
+                  color: theme.colorScheme.error,
+                  size: 18,
+                ),
+                label: Text(
+                  'Delete',
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
               ),
             ],
           ],

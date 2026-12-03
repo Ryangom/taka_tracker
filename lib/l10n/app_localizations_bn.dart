@@ -1488,4 +1488,321 @@ class AppLocalizationsBn extends AppLocalizations {
   @override
   String get accountFormCardImpact =>
       'বকেয়া ব্যালেন্স নিট অবস্থান ও নিরাপদে খরচযোগ্য কমায়।';
+
+  @override
+  String get loanFormSubtitle =>
+      'মাসিক ইএমআই ট্র্যাক করুন; পেমেন্ট লগ করলে টাকা ট্র্যাকার কিস্তি স্বয়ংক্রিয়ভাবে কমিয়ে দেবে।';
+
+  @override
+  String get loanFormNameHint => 'যেমন: কার লোন, আইফোন ইএমআই, বিকাশ লোন';
+
+  @override
+  String get loanFormNameHelper =>
+      'ইএমআই লেনদেন লিংক করতে ব্যবহৃত হয়; নাম বদলালে সংযুক্ত পেমেন্টও হালনাগাদ হয়।';
+
+  @override
+  String get loanFormEmiHint => 'যেমন: ৮০০০';
+
+  @override
+  String get loanFormEmiHelper =>
+      'এটি এক মাসের কিস্তি (মোট মূলধন নয়) এবং দ্রুত যোগে ইএমআই স্বয়ংক্রিয়ভাবে পূরণ করে।';
+
+  @override
+  String get loanFormInstallmentsHelper =>
+      'আপনার হিসাব শুরুর তারিখের উপর নির্ভর করে এবং সংযুক্ত ইএমআই লেনদেন লগ করলে স্বয়ংক্রিয়ভাবে ১ করে কমে।';
+
+  @override
+  String get loanFormInstallmentsInfoTitle => 'অবশিষ্ট কিস্তি';
+
+  @override
+  String get loanFormInstallmentsInfoBody =>
+      'এই গণনা আপনার হিসাব শুরুর তারিখ থেকে শুরু হয়। দ্রুত যোগে লগ করা প্রতিটি সংযুক্ত ইএমআই পেমেন্ট এটি স্বয়ংক্রিয়ভাবে ১ কমায়, তাই পেমেন্টের পর নিজে থেকে কমাবেন না।';
+
+  @override
+  String get loanFormInstallmentsInfoExample =>
+      '১২ কিস্তি বাকি, প্রতি ইএমআই পেমেন্টে ১ কমে → ৩টি পেমেন্টের পর ৯ দেখাবে।';
+
+  @override
+  String get loanFormFinalDueLabel => 'শেষ কিস্তির তারিখ';
+
+  @override
+  String get loanFormFirstDueLabel => 'প্রথম কিস্তির তারিখ';
+
+  @override
+  String get loanFormFirstDueCaption =>
+      'পরবর্তী কিস্তির তারিখ মাসিকভাবে এগোয় (মাসের শেষ দিনে সীমাবদ্ধ) এবং শীঘ্রই/মেয়াদোত্তীর্ণ রিমাইন্ডার চালায়।';
+
+  @override
+  String get loanFormNotesHint =>
+      'যেমন: ব্যাংক/ঋণদাতার নাম, ঋণ অ্যাকাউন্ট নম্বর বা শর্তাবলি';
+
+  @override
+  String get recurringFormAddTitle => 'নিয়মিত নিয়ম যোগ করুন';
+
+  @override
+  String get recurringFormEditTitle => 'নিয়মিত নিয়ম সম্পাদনা';
+
+  @override
+  String get recurringFormSubtitle =>
+      'নিয়মিত বিল ও বেতন স্বয়ংক্রিয় করুন — এক ট্যাপে লগ হবে, বা নির্ধারিত তারিখে নিজে থেকেই।';
+
+  @override
+  String get recurringFormTypeLabel => 'নিয়মের ধরন';
+
+  @override
+  String get recurringFormTypeExpenseHelper =>
+      '৩০ দিনের মধ্যে প্রদেয় খরচের নিয়ম নিরাপদে খরচযোগ্য কমায়।';
+
+  @override
+  String get recurringFormTypeIncomeHelper =>
+      'আয়ের নিয়ম প্রত্যাশিত বেতন ও অন্যান্য আয় ট্র্যাক করে।';
+
+  @override
+  String get recurringFormTitleHint => 'যেমন: বাড়ি ভাড়া, ইন্টারনেট বিল, বেতন';
+
+  @override
+  String get recurringFormTitleHelper =>
+      'লগ করার সময় লেনদেনের বিবরণ হিসেবে ব্যবহৃত হয়।';
+
+  @override
+  String get recurringFormAmountHint => 'যেমন: ১৫০০০';
+
+  @override
+  String get recurringFormAmountHelper =>
+      'প্রতিটি চক্রে যে ডিফল্ট পরিমাণ লগ হবে।';
+
+  @override
+  String get recurringFormCategoryHelper =>
+      'খরচ/আয় অনুযায়ী স্বয়ংক্রিয়ভাবে ফিল্টার হয় এবং লগে প্রয়োগ হয়।';
+
+  @override
+  String get recurringFormFromAccount => 'উৎস অ্যাকাউন্ট';
+
+  @override
+  String get recurringFormToAccount => 'গন্তব্য অ্যাকাউন্ট';
+
+  @override
+  String get recurringFormAccountExpenseHelper =>
+      'নিয়ম লগ করার সময় এই অ্যাকাউন্ট থেকে টাকা কাটা হবে।';
+
+  @override
+  String get recurringFormAccountIncomeHelper =>
+      'নিয়ম লগ করার সময় এই অ্যাকাউন্টে টাকা যোগ হবে।';
+
+  @override
+  String get recurringFormFrequencyHelper =>
+      'সাপ্তাহিক = +৭ দিন, মাসিক = +১ মাস, বার্ষিক = +১ বছর।';
+
+  @override
+  String get recurringFormDayOfMonthHint => '১–৩১';
+
+  @override
+  String get recurringFormDayOfMonthHelper =>
+      'ঐচ্ছিক নির্দিষ্ট দিন; মাসিক ও বার্ষিক নিয়ম স্থানচ্যুত হওয়া থেকে রক্ষা করে।';
+
+  @override
+  String get recurringFormDayInfoTitle => 'মাসের দিন (অ্যাঙ্করিং)';
+
+  @override
+  String get recurringFormDayInfoBody =>
+      'এই দিনটি প্রতি চক্রে নিয়মটি একই তারিখে রাখে। ছোট মাসে দিন সীমাবদ্ধ হয়, পরের মাসে আবার মূল দিনে ফিরে আসে।';
+
+  @override
+  String get recurringFormDayInfoExample =>
+      'দিন ৩১ → ৩১ জানু, ২৮ ফেব, ৩১ মার্চ — স্থায়ীভাবে স্থানচ্যুত হয় না।';
+
+  @override
+  String get recurringFormNextDueLabel => 'পরবর্তী প্রদেয় তারিখ';
+
+  @override
+  String get recurringFormNextDueHelper =>
+      'এই নিয়ম পরবর্তী যে তারিখে লগ হবে; প্রতিবার লগের পর স্বয়ংক্রিয়ভাবে এগিয়ে যায়।';
+
+  @override
+  String get recurringFormAutoLog => 'নির্ধারিত হলে স্বয়ংক্রিয় লগ';
+
+  @override
+  String get recurringFormAutoLogOnSubtitle =>
+      'নির্ধারিত তারিখে বা তার পরে অ্যাপ খুললে লেনদেন স্বয়ংক্রিয়ভাবে লগ হয়।';
+
+  @override
+  String get recurringFormAutoLogOffSubtitle =>
+      'পরিবর্তে করণীয়তে এক-ট্যাপের লগ বোতাম দেখায়।';
+
+  @override
+  String get recurringFormImpactEnterDetails =>
+      'এই সূচির প্রিভিউ দেখতে পরিমাণ ও অ্যাকাউন্ট লিখুন।';
+
+  @override
+  String get recurringFormImpactExpense =>
+      '<date>-এ <account> থেকে <amount> যাবে, তারপর <frequency> পুনরাবৃত্তি হবে।';
+
+  @override
+  String get recurringFormImpactIncome =>
+      '<date>-এ <account>-এ <amount> আসবে, তারপর <frequency> পুনরাবৃত্তি হবে।';
+
+  @override
+  String get savingsFormEditTitle => 'লক্ষ্য সম্পাদনা';
+
+  @override
+  String get savingsFormSubtitle =>
+      'একটি সঞ্চয় লক্ষ্য দিন। নির্ধারিত সঞ্চয় নিরাপদে খরচযোগ্য থেকে বাদ থাকে, তাই আপনার লক্ষ্য সুরক্ষিত থাকে।';
+
+  @override
+  String get savingsFormNameHint =>
+      'যেমন: ইমার্জেন্সি ফান্ড, ল্যাপটপ, হজ ফান্ড';
+
+  @override
+  String get savingsFormTargetHint => 'যেমন: ১০০০০০';
+
+  @override
+  String get savingsFormTargetHelper => 'যে মোট পরিমাণে পৌঁছাতে চান।';
+
+  @override
+  String get savingsFormOpeningHint => '০';
+
+  @override
+  String get savingsFormOpeningHelper =>
+      'হিসাব শুরুর আগে যে টাকা ইতিমধ্যে আলাদা রাখা হয়েছে।';
+
+  @override
+  String get savingsFormOpeningInfoTitle =>
+      'ইতিমধ্যে সঞ্চিত (প্রারম্ভিক ব্যালেন্স)';
+
+  @override
+  String get savingsFormOpeningInfoBody =>
+      'এটি হিসাব শুরুর আগে লক্ষ্যের জন্য আলাদা রাখা টাকা। পরবর্তী জমাগুলো এর সাথে যোগ হয়, আর উত্তোলন বিয়োগ হয়।';
+
+  @override
+  String get savingsFormOpeningInfoExample =>
+      'ইতিমধ্যে ৳২০,০০০ সঞ্চিত → ২০০০০ লিখুন; পরের জমাগুলো এর সাথে যোগ হবে।';
+
+  @override
+  String get savingsFormTargetDateLabel => 'লক্ষ্যের তারিখ';
+
+  @override
+  String get savingsFormTargetDateHelper =>
+      'আপনার প্রয়োজনীয় মাসিক সঞ্চয়ের গতি নির্ণয়ে ব্যবহৃত হয়।';
+
+  @override
+  String get savingsFormImpactReached => 'লক্ষ্য ইতিমধ্যে অর্জিত!';
+
+  @override
+  String get savingsFormImpactEnterTarget =>
+      'মাসিক সঞ্চয়ের গতি দেখতে লক্ষ্যের পরিমাণ লিখুন।';
+
+  @override
+  String get savingsFormImpactMonthly =>
+      '<months> মাসে <goal> পৌঁছাতে মাসে প্রায় <amount> সঞ্চয় করুন।';
+
+  @override
+  String get budgetFormSubtitle =>
+      'প্রতিটি খরচের ক্যাটাগরির জন্য মাসিক খরচের সীমা দিন; প্রতি মাসের ১ তারিখে এটি রিসেট হয়।';
+
+  @override
+  String get budgetFormCategoryHelper =>
+      'সব অ্যাকাউন্ট মিলিয়ে প্রতি খরচের ক্যাটাগরিতে একটি বাজেট সীমা।';
+
+  @override
+  String get budgetFormAmountHint => 'যেমন: ১৫০০০';
+
+  @override
+  String get budgetFormAmountHelper =>
+      'মাসিক অগ্রগতির বার এবং ঠিক আছে / নজর / অতিরিক্ত সতর্কতা চালায়।';
+
+  @override
+  String get categoryFormSubtitle =>
+      'লেনদেন, মাসিক বাজেট ও রিপোর্টের চার্ট সাজান।';
+
+  @override
+  String get categoryFormPreviewPlaceholder => 'ক্যাটাগরির নাম';
+
+  @override
+  String get categoryFormNameHint => 'যেমন: কফি, ফ্রিল্যান্স, চিকিৎসা';
+
+  @override
+  String get categoryFormNameHelperAdd =>
+      'লেনদেন, বাজেট ও রিপোর্ট চার্টে দেখানো হয়।';
+
+  @override
+  String get categoryFormNameHelperEdit =>
+      'নাম বদলালে অতীতের লেনদেন, বাজেট ও নিয়মিত নিয়ম স্বয়ংক্রিয়ভাবে হালনাগাদ হয়।';
+
+  @override
+  String get categoryFormKindHelper =>
+      'এই ক্যাটাগরি খরচ, আয়, নাকি উভয় ফর্মে দেখাবে তা নিয়ন্ত্রণ করে।';
+
+  @override
+  String get categoryFormIconHelper =>
+      'লেনদেনের সারি ও রিপোর্টে যে আইকন দেখানো হয়।';
+
+  @override
+  String get categoryFormColorLabel => 'ব্যাজের রঙ';
+
+  @override
+  String get categoryFormColorHelper =>
+      'ব্যাজ, খরচের ডোনাট চার্ট ও বাজেট বারে দেখানো হয়।';
+
+  @override
+  String get iouFormSubtitle =>
+      'অনানুষ্ঠানিক পাবো/দিবো হিসাব — এটি আপনার নগদ বা ব্যাংক ব্যালেন্স বদলায় না।';
+
+  @override
+  String get iouFormDirectionLabel => 'দিক';
+
+  @override
+  String get iouFormPaboHelper =>
+      'পাবো = আপনার পাওনা টাকা, মোট পাবো-তে যোগ হয়।';
+
+  @override
+  String get iouFormDiboHelper =>
+      'দিবো = আপনার দেনা টাকা, মোট দিবো-তে যোগ হয়।';
+
+  @override
+  String get iouFormPersonHint => 'যেমন: রহিম, অফিসের সহকর্মী';
+
+  @override
+  String get iouFormPersonHelper =>
+      'সঠিক বানান পুনরায় ব্যবহার করতে নিচের সাম্প্রতিক ব্যক্তি চিপে ট্যাপ করুন।';
+
+  @override
+  String get iouFormAmountHint => '০';
+
+  @override
+  String get iouFormAmountHelper =>
+      'পরিমাণে যোগ করতে দ্রুত + চিপগুলোতে ট্যাপ করুন।';
+
+  @override
+  String get iouFormGivenDateLabel => 'দেওয়ার তারিখ';
+
+  @override
+  String get iouFormTakenDateLabel => 'নেওয়ার তারিখ';
+
+  @override
+  String get iouFormGivenHelper => 'টাকা আসলে কখন হাত বদলেছে তা লিপিবদ্ধ করে।';
+
+  @override
+  String get iouFormDueLabel => 'নির্ধারিত তারিখ';
+
+  @override
+  String get iouFormDueHelper =>
+      'ঐচ্ছিক; মেয়াদোত্তীর্ণ হাইলাইট ও রিমাইন্ডার চালায়।';
+
+  @override
+  String get iouFormPaidLabel => 'পরিশোধের তারিখ';
+
+  @override
+  String get iouFormPaidHelper => 'এই এন্ট্রি কখন নিষ্পত্তি হয়েছে।';
+
+  @override
+  String get iouFormNotesHint =>
+      'যেমন: ডিনার ভাগ, বাস ভাড়া, স্বল্পমেয়াদি ধার';
+
+  @override
+  String get iouFormImpact =>
+      'সংরক্ষণ শুধু পাবো/দিবো মোট হালনাগাদ করে, নগদ/ব্যাংক ব্যালেন্স বদলায় না (অ্যাকাউন্ট বদলাতে দ্রুত যোগ ব্যবহার করুন)।';
+
+  @override
+  String get iouMarkPaidHelper =>
+      'নিষ্পত্তি করলে এই এন্ট্রি পরিশোধিত হয়, নগদ/ব্যাংক ব্যালেন্স বদলায় না।';
 }

@@ -1478,4 +1478,318 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get accountFormCardImpact =>
       'Owed balance reduces Net Position and Safe-to-Spend.';
+
+  @override
+  String get loanFormSubtitle =>
+      'Track monthly EMIs, and let Taka Tracker count down installments automatically as you log payments.';
+
+  @override
+  String get loanFormNameHint => 'e.g. Car Loan, iPhone EMI, bKash Loan';
+
+  @override
+  String get loanFormNameHelper =>
+      'Used to link EMI transactions; renaming updates linked payments.';
+
+  @override
+  String get loanFormEmiHint => 'e.g. 8000';
+
+  @override
+  String get loanFormEmiHelper =>
+      'This is a single month\'s installment (not the total principal) and prefills the Quick Add EMI amount.';
+
+  @override
+  String get loanFormInstallmentsHelper =>
+      'Anchored to your Tracking Start Date and automatically decreases by 1 whenever you log a linked EMI transaction.';
+
+  @override
+  String get loanFormInstallmentsInfoTitle => 'Installments Remaining';
+
+  @override
+  String get loanFormInstallmentsInfoBody =>
+      'This countdown starts from your Tracking Start Date. Each linked EMI payment logged in Quick Add reduces it by 1 automatically, so don\'t manually decrement after paying.';
+
+  @override
+  String get loanFormInstallmentsInfoExample =>
+      '12 installments left, 1 deducted per EMI payment → after 3 payments it shows 9.';
+
+  @override
+  String get loanFormFinalDueLabel => 'Final due';
+
+  @override
+  String get loanFormFirstDueLabel => 'First due date';
+
+  @override
+  String get loanFormFirstDueCaption =>
+      'Subsequent due dates advance monthly (clamped to month-end) and drive due-soon and overdue reminders.';
+
+  @override
+  String get loanFormNotesHint =>
+      'e.g. Bank/lender name, loan account #, or terms';
+
+  @override
+  String get recurringFormAddTitle => 'Add Recurring';
+
+  @override
+  String get recurringFormEditTitle => 'Edit Recurring';
+
+  @override
+  String get recurringFormSubtitle =>
+      'Automate recurring bills and salary so they are logged with one tap — or automatically when due.';
+
+  @override
+  String get recurringFormTypeLabel => 'Rule type';
+
+  @override
+  String get recurringFormTypeExpenseHelper =>
+      'Expense rules due within 30 days reduce Safe-to-Spend.';
+
+  @override
+  String get recurringFormTypeIncomeHelper =>
+      'Income rules track expected salary and other inflows.';
+
+  @override
+  String get recurringFormTitleHint => 'e.g. House Rent, Internet Bill, Salary';
+
+  @override
+  String get recurringFormTitleHelper =>
+      'Used as the transaction description when logged.';
+
+  @override
+  String get recurringFormAmountHint => 'e.g. 15000';
+
+  @override
+  String get recurringFormAmountHelper => 'Default amount logged each cycle.';
+
+  @override
+  String get recurringFormCategoryHelper =>
+      'Auto-filtered by Expense/Income and applied when logged.';
+
+  @override
+  String get recurringFormFromAccount => 'From account';
+
+  @override
+  String get recurringFormToAccount => 'To account';
+
+  @override
+  String get recurringFormAccountExpenseHelper =>
+      'This account is debited each time the rule is logged.';
+
+  @override
+  String get recurringFormAccountIncomeHelper =>
+      'This account is credited each time the rule is logged.';
+
+  @override
+  String get recurringFormFrequencyHelper =>
+      'Weekly = +7 days, Monthly = +1 month, Yearly = +1 year.';
+
+  @override
+  String get recurringFormDayOfMonthHint => '1–31';
+
+  @override
+  String get recurringFormDayOfMonthHelper =>
+      'Optional anchor day; keeps monthly and yearly rules from drifting.';
+
+  @override
+  String get recurringFormDayInfoTitle => 'Day of Month (Anchoring)';
+
+  @override
+  String get recurringFormDayInfoBody =>
+      'This day keeps the rule on the same date each cycle. Short months are clamped, then the original day is restored on the next month.';
+
+  @override
+  String get recurringFormDayInfoExample =>
+      'Day 31 → 31 Jan, 28 Feb, 31 Mar — no permanent drift.';
+
+  @override
+  String get recurringFormNextDueLabel => 'Next due date';
+
+  @override
+  String get recurringFormNextDueHelper =>
+      'The next date this rule will be logged; advances automatically after each log.';
+
+  @override
+  String get recurringFormAutoLog => 'Auto-log when due';
+
+  @override
+  String get recurringFormAutoLogOnSubtitle =>
+      'Automatically logs the transaction when you open the app on/after the due date.';
+
+  @override
+  String get recurringFormAutoLogOffSubtitle =>
+      'Shows a 1-tap Log button in Action Required instead.';
+
+  @override
+  String get recurringFormImpactEnterDetails =>
+      'Enter an amount and pick an account to preview this schedule.';
+
+  @override
+  String get recurringFormImpactExpense =>
+      '<amount> leaves <account> on <date>, then repeats <frequency>.';
+
+  @override
+  String get recurringFormImpactIncome =>
+      '<amount> arrives in <account> on <date>, then repeats <frequency>.';
+
+  @override
+  String get savingsFormEditTitle => 'Edit Goal';
+
+  @override
+  String get savingsFormSubtitle =>
+      'Set a savings goal. Earmarked savings are excluded from Safe-to-Spend so your goal stays protected.';
+
+  @override
+  String get savingsFormNameHint => 'e.g. Emergency Fund, Laptop, Hajj Fund';
+
+  @override
+  String get savingsFormTargetHint => 'e.g. 100000';
+
+  @override
+  String get savingsFormTargetHelper => 'The total amount you want to reach.';
+
+  @override
+  String get savingsFormOpeningHint => '0';
+
+  @override
+  String get savingsFormOpeningHelper =>
+      'Starting balance already set aside before tracking.';
+
+  @override
+  String get savingsFormOpeningInfoTitle => 'Already Saved (Opening Balance)';
+
+  @override
+  String get savingsFormOpeningInfoBody =>
+      'This is money set aside for the goal before you started tracking. Future Save Deposits add on top, and Withdrawals subtract from it.';
+
+  @override
+  String get savingsFormOpeningInfoExample =>
+      'Already saved ৳20,000 → enter 20000; later deposits add to it.';
+
+  @override
+  String get savingsFormTargetDateLabel => 'Target date';
+
+  @override
+  String get savingsFormTargetDateHelper =>
+      'Used to calculate your required monthly savings pace.';
+
+  @override
+  String get savingsFormImpactReached => 'Goal already reached!';
+
+  @override
+  String get savingsFormImpactEnterTarget =>
+      'Enter a target amount to see your monthly savings pace.';
+
+  @override
+  String get savingsFormImpactMonthly =>
+      'Save about <amount>/month for <months> months to reach <goal>.';
+
+  @override
+  String get budgetFormSubtitle =>
+      'Set a monthly spending cap per expense category; it resets on the 1st of every month.';
+
+  @override
+  String get budgetFormCategoryHelper =>
+      'One budget cap per expense category, across all accounts.';
+
+  @override
+  String get budgetFormAmountHint => 'e.g. 15000';
+
+  @override
+  String get budgetFormAmountHelper =>
+      'Drives monthly progress bars and OK / Watch / Over status alerts.';
+
+  @override
+  String get categoryFormSubtitle =>
+      'Group transactions, monthly budgets, and report charts.';
+
+  @override
+  String get categoryFormPreviewPlaceholder => 'Category name';
+
+  @override
+  String get categoryFormNameHint => 'e.g. Coffee, Freelance, Medical';
+
+  @override
+  String get categoryFormNameHelperAdd =>
+      'Shown on transactions, budgets, and report charts.';
+
+  @override
+  String get categoryFormNameHelperEdit =>
+      'Renaming automatically updates past transactions, budgets, and recurring rules.';
+
+  @override
+  String get categoryFormKindHelper =>
+      'Controls whether this category appears in Expense, Income, or both forms.';
+
+  @override
+  String get categoryFormIconHelper =>
+      'The icon shown in activity rows and reports.';
+
+  @override
+  String get categoryFormColorLabel => 'Badge color';
+
+  @override
+  String get categoryFormColorHelper =>
+      'Appears on badges, the expense donut chart, and budget bars.';
+
+  @override
+  String get iouFormSubtitle =>
+      'Informal Pabo/Dibo tracking — it does NOT change your Cash or Bank balances.';
+
+  @override
+  String get iouFormDirectionLabel => 'Direction';
+
+  @override
+  String get iouFormPaboHelper =>
+      'Pabo = money owed TO you, added to Total Pabo.';
+
+  @override
+  String get iouFormDiboHelper => 'Dibo = money YOU owe, added to Total Dibo.';
+
+  @override
+  String get iouFormPersonHint => 'e.g. Rahim, Office colleague';
+
+  @override
+  String get iouFormPersonHelper =>
+      'Tap a recent person chip below to reuse the exact spelling.';
+
+  @override
+  String get iouFormAmountHint => '0';
+
+  @override
+  String get iouFormAmountHelper =>
+      'Tap the quick + chips to add to the amount.';
+
+  @override
+  String get iouFormGivenDateLabel => 'Given date';
+
+  @override
+  String get iouFormTakenDateLabel => 'Taken date';
+
+  @override
+  String get iouFormGivenHelper =>
+      'Records when the money actually changed hands.';
+
+  @override
+  String get iouFormDueLabel => 'Due date';
+
+  @override
+  String get iouFormDueHelper =>
+      'Optional; triggers Overdue highlights and reminders.';
+
+  @override
+  String get iouFormPaidLabel => 'Paid date';
+
+  @override
+  String get iouFormPaidHelper => 'When this entry was settled.';
+
+  @override
+  String get iouFormNotesHint =>
+      'e.g. Dinner split, bus fare, short-term borrow';
+
+  @override
+  String get iouFormImpact =>
+      'Saving updates Pabo/Dibo totals only and does not alter Cash/Bank balances (use Quick Add to adjust accounts).';
+
+  @override
+  String get iouMarkPaidHelper =>
+      'Settling marks this entry Paid without changing Cash/Bank balances.';
 }

@@ -249,8 +249,7 @@ class _IousTabBodyState extends ConsumerState<IousTabBody> {
                   desktopColumns: 2,
                   padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
                   children: [
-                    for (final iou in filtered)
-                      _IouCard(iou: iou, today: now),
+                    for (final iou in filtered) _IouCard(iou: iou, today: now),
                   ],
                 ),
             ],
@@ -348,7 +347,8 @@ class _SummaryHeaderCard extends StatelessWidget {
                 const SizedBox(height: 12),
                 Divider(
                   height: 1,
-                  color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
+                  color:
+                      theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
                 ),
                 const SizedBox(height: 10),
                 Row(
@@ -581,9 +581,8 @@ class _IouCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final isPabo = iou.isPabo;
     final accent = isPabo ? AppColors.green : AppColors.red;
-    final givenLabel = isPabo
-        ? (l10n?.iouGivenOn ?? 'Given')
-        : (l10n?.iouTakenOn ?? 'Taken');
+    final givenLabel =
+        isPabo ? (l10n?.iouGivenOn ?? 'Given') : (l10n?.iouTakenOn ?? 'Taken');
     final givenText = _formatDate(iou.givenDate);
     final dueText = iou.dueDate == null ? null : _formatDate(iou.dueDate!);
     final paidText = _formatDate(iou.paidDate ?? iou.givenDate);
@@ -885,6 +884,15 @@ class _MarkPaidDialogState extends State<_MarkPaidDialog> {
             icon: const Icon(Icons.event_available_rounded, size: 18),
             label: Text(
               'Paid Date: ${_dateFormat.format(_calendarDate(_paidDate))}',
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            l10n?.iouMarkPaidHelper ??
+                'Settling marks this entry Paid without changing Cash/Bank '
+                    'balances.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
         ],

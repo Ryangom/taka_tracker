@@ -2,11 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../../domain/calculators/amount_parser.dart';
+import '../../../domain/calculators/loan_calculator.dart';
 import '../../../domain/calculators/money_format.dart';
 import '../../../domain/entities/entities.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
+import '../../widgets/form_help.dart';
 
 /// Add / edit a savings goal.
 class SavingsFormSheet extends ConsumerStatefulWidget {
@@ -39,10 +43,18 @@ class _SavingsFormSheetState extends ConsumerState<SavingsFormSheet> {
           : MoneyFormat.decimal(e.openingSaved),
     );
     _targetDate = e?.targetDate ?? DateTime.now().toUtc();
+    _target.addListener(_onPreviewChanged);
+    _opening.addListener(_onPreviewChanged);
+  }
+
+  void _onPreviewChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _target.removeListener(_onPreviewChanged);
+    _opening.removeListener(_onPreviewChanged);
     _name.dispose();
     _target.dispose();
     _opening.dispose();
@@ -107,6 +119,21 @@ class _SavingsFormSheetState extends ConsumerState<SavingsFormSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    final numberGrouping = ref.watch(numberGroupingProvider);
+    final banglaDigits = ref.watch(banglaDigitsProvider);
+    final targetPaisa = AmountParser.tryParsePaisa(_target.text) ?? 0;
+    final openingPaisa = AmountParser.tryParsePaisa(_opening.text) ?? 0;
+    final targetDateLabel =
+        DateFormat('d MMM yyyy').format(_targetDate.toLocal());
+    final goalReached = targetPaisa > 0 && openingPaisa >= targetPaisa;
+    final remaining = targetPaisa - openingPaisa;
+    final today = DateTime.now().toUtc();
+    final months = const LoanCalculator().monthsBetween(today, _targetDate);
+    final divisor = months < 1 ? 1 : months;
+    final monthlyPace =
+        goalReached || remaining <= 0 ? 0 : (remaining / divisor).ceil();
+
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -114,14 +141,22 @@ class _SavingsFormSheetState extends ConsumerState<SavingsFormSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(widget.editing == null ? 'Add Goal' : 'Edit Goal',
-                style: theme.textTheme.titleLarge,),
+            FormSheetHeader(
+              title: widget.editing == null
+                  ? (l10n?.planAddGoal ?? 'Add Goal')
+                  : (l10n?.savingsFormEditTitle ?? 'Edit Goal'),
+              subtitle: l10n?.savingsFormSubtitle ??
+                  'Set a savings goal. Earmarked savings are excluded from '
+                      'Safe-to-Spend so your goal stays protected.',
+            ),
             const SizedBox(height: 12),
             TextField(
               controller: _name,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Name',
-                prefixIcon: Icon(Icons.flag_outlined),
+                prefixIcon: const Icon(Icons.flag_outlined),
+                hintText: l10n?.savingsFormNameHint ??
+                    'e.g. Emergency Fund, Laptop, Hajj Fund',
               ),
             ),
             const SizedBox(height: 12),
@@ -129,10 +164,13 @@ class _SavingsFormSheetState extends ConsumerState<SavingsFormSheet> {
               controller: _target,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.track_changes_outlined),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.track_changes_outlined),
                 prefixText: '৳ ',
                 labelText: 'Target',
+                hintText: l10n?.savingsFormTargetHint ?? 'e.g. 100000',
+                helperText: l10n?.savingsFormTargetHelper ??
+                    'The total amount you want to reach.',
               ),
             ),
             const SizedBox(height: 12),
@@ -140,25 +178,78 @@ class _SavingsFormSheetState extends ConsumerState<SavingsFormSheet> {
               controller: _opening,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.savings_outlined),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.savings_outlined),
                 prefixText: '৳ ',
                 labelText: 'Already saved (optional)',
+                hintText: l10n?.savingsFormOpeningHint ?? '0',
+                helperText: l10n?.savingsFormOpeningHelper ??
+                    'Starting balance already set aside before tracking.',
+                suffixIcon: FieldInfoButton(
+                  title: l10n?.savingsFormOpeningInfoTitle ??
+                      'Already Saved (Opening Balance)',
+                  body: l10n?.savingsFormOpeningInfoBody ??
+                      'This is money set aside for the goal before you started '
+                          'tracking. Future Save Deposits add on top, and '
+                          'Withdrawals subtract from it.',
+                  example: l10n?.savingsFormOpeningInfoExample ??
+                      'Already saved ৳20,000 → enter 20000; later deposits add '
+                          'to it.',
+                ),
               ),
             ),
             const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: _pickDate,
-              icon: const Icon(Icons.event_rounded, size: 18),
-              label: Text(
-                'Target date: ${_targetDate.toLocal().year}-${_targetDate.toLocal().month.toString().padLeft(2, '0')}-${_targetDate.toLocal().day.toString().padLeft(2, '0')}',
+            FormFieldCaption(
+              label: l10n?.savingsFormTargetDateLabel ?? 'Target date',
+              helper: l10n?.savingsFormTargetDateHelper ??
+                  'Used to calculate your required monthly savings pace.',
+              child: OutlinedButton.icon(
+                onPressed: _pickDate,
+                icon: const Icon(Icons.event_rounded, size: 18),
+                label: Text('Target date: $targetDateLabel'),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
+            FormImpactBanner(
+              icon: goalReached
+                  ? Icons.emoji_events_rounded
+                  : Icons.savings_rounded,
+              text: goalReached
+                  ? (l10n?.savingsFormImpactReached ?? 'Goal already reached!')
+                  : targetPaisa <= 0
+                      ? (l10n?.savingsFormImpactEnterTarget ??
+                          'Enter a target amount to see your monthly savings '
+                              'pace.')
+                      : (l10n?.savingsFormImpactMonthly ??
+                              'Save about <amount>/month for <months> months to '
+                                  'reach <goal>.')
+                          .replaceAll(
+                            '<months> months',
+                            divisor == 1 ? '<months> month' : '<months> months',
+                          )
+                          .replaceAll(
+                            '<amount>',
+                            MoneyFormat.takaWhole(
+                              monthlyPace,
+                              grouping: numberGrouping,
+                              banglaDigits: banglaDigits,
+                            ),
+                          )
+                          .replaceAll('<months>', '$divisor')
+                          .replaceAll(
+                            '<goal>',
+                            MoneyFormat.takaWhole(
+                              targetPaisa,
+                              grouping: numberGrouping,
+                              banglaDigits: banglaDigits,
+                            ),
+                          ),
+            ),
+            const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: _saving ? null : _save,
               icon: const Icon(Icons.check_rounded),
-              label: const Text('Save'),
+              label: Text(l10n?.quickAddSave ?? 'Save'),
             ),
             if (widget.editing != null) ...[
               const SizedBox(height: 8),
@@ -170,10 +261,15 @@ class _SavingsFormSheetState extends ConsumerState<SavingsFormSheet> {
                       .softDelete(widget.editing!.id);
                   if (context.mounted) Navigator.of(context).pop();
                 },
-                icon: Icon(Icons.delete_outline_rounded,
-                    color: theme.colorScheme.error, size: 18,),
-                label: Text('Delete',
-                    style: TextStyle(color: theme.colorScheme.error),),
+                icon: Icon(
+                  Icons.delete_outline_rounded,
+                  color: theme.colorScheme.error,
+                  size: 18,
+                ),
+                label: Text(
+                  l10n?.actionDelete ?? 'Delete',
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
               ),
             ],
           ],

@@ -2829,6 +2829,534 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Owed balance reduces Net Position and Safe-to-Spend.'**
   String get accountFormCardImpact;
+
+  /// No description provided for @loanFormSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Track monthly EMIs, and let Taka Tracker count down installments automatically as you log payments.'**
+  String get loanFormSubtitle;
+
+  /// No description provided for @loanFormNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Car Loan, iPhone EMI, bKash Loan'**
+  String get loanFormNameHint;
+
+  /// No description provided for @loanFormNameHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Used to link EMI transactions; renaming updates linked payments.'**
+  String get loanFormNameHelper;
+
+  /// No description provided for @loanFormEmiHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 8000'**
+  String get loanFormEmiHint;
+
+  /// No description provided for @loanFormEmiHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a single month\'s installment (not the total principal) and prefills the Quick Add EMI amount.'**
+  String get loanFormEmiHelper;
+
+  /// No description provided for @loanFormInstallmentsHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Anchored to your Tracking Start Date and automatically decreases by 1 whenever you log a linked EMI transaction.'**
+  String get loanFormInstallmentsHelper;
+
+  /// No description provided for @loanFormInstallmentsInfoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Installments Remaining'**
+  String get loanFormInstallmentsInfoTitle;
+
+  /// No description provided for @loanFormInstallmentsInfoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This countdown starts from your Tracking Start Date. Each linked EMI payment logged in Quick Add reduces it by 1 automatically, so don\'t manually decrement after paying.'**
+  String get loanFormInstallmentsInfoBody;
+
+  /// No description provided for @loanFormInstallmentsInfoExample.
+  ///
+  /// In en, this message translates to:
+  /// **'12 installments left, 1 deducted per EMI payment → after 3 payments it shows 9.'**
+  String get loanFormInstallmentsInfoExample;
+
+  /// No description provided for @loanFormFinalDueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Final due'**
+  String get loanFormFinalDueLabel;
+
+  /// No description provided for @loanFormFirstDueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'First due date'**
+  String get loanFormFirstDueLabel;
+
+  /// No description provided for @loanFormFirstDueCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Subsequent due dates advance monthly (clamped to month-end) and drive due-soon and overdue reminders.'**
+  String get loanFormFirstDueCaption;
+
+  /// No description provided for @loanFormNotesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Bank/lender name, loan account #, or terms'**
+  String get loanFormNotesHint;
+
+  /// No description provided for @recurringFormAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Recurring'**
+  String get recurringFormAddTitle;
+
+  /// No description provided for @recurringFormEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Recurring'**
+  String get recurringFormEditTitle;
+
+  /// No description provided for @recurringFormSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Automate recurring bills and salary so they are logged with one tap — or automatically when due.'**
+  String get recurringFormSubtitle;
+
+  /// No description provided for @recurringFormTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule type'**
+  String get recurringFormTypeLabel;
+
+  /// No description provided for @recurringFormTypeExpenseHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense rules due within 30 days reduce Safe-to-Spend.'**
+  String get recurringFormTypeExpenseHelper;
+
+  /// No description provided for @recurringFormTypeIncomeHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Income rules track expected salary and other inflows.'**
+  String get recurringFormTypeIncomeHelper;
+
+  /// No description provided for @recurringFormTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. House Rent, Internet Bill, Salary'**
+  String get recurringFormTitleHint;
+
+  /// No description provided for @recurringFormTitleHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Used as the transaction description when logged.'**
+  String get recurringFormTitleHelper;
+
+  /// No description provided for @recurringFormAmountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 15000'**
+  String get recurringFormAmountHint;
+
+  /// No description provided for @recurringFormAmountHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Default amount logged each cycle.'**
+  String get recurringFormAmountHelper;
+
+  /// No description provided for @recurringFormCategoryHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-filtered by Expense/Income and applied when logged.'**
+  String get recurringFormCategoryHelper;
+
+  /// No description provided for @recurringFormFromAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'From account'**
+  String get recurringFormFromAccount;
+
+  /// No description provided for @recurringFormToAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'To account'**
+  String get recurringFormToAccount;
+
+  /// No description provided for @recurringFormAccountExpenseHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'This account is debited each time the rule is logged.'**
+  String get recurringFormAccountExpenseHelper;
+
+  /// No description provided for @recurringFormAccountIncomeHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'This account is credited each time the rule is logged.'**
+  String get recurringFormAccountIncomeHelper;
+
+  /// No description provided for @recurringFormFrequencyHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly = +7 days, Monthly = +1 month, Yearly = +1 year.'**
+  String get recurringFormFrequencyHelper;
+
+  /// No description provided for @recurringFormDayOfMonthHint.
+  ///
+  /// In en, this message translates to:
+  /// **'1–31'**
+  String get recurringFormDayOfMonthHint;
+
+  /// No description provided for @recurringFormDayOfMonthHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional anchor day; keeps monthly and yearly rules from drifting.'**
+  String get recurringFormDayOfMonthHelper;
+
+  /// No description provided for @recurringFormDayInfoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Day of Month (Anchoring)'**
+  String get recurringFormDayInfoTitle;
+
+  /// No description provided for @recurringFormDayInfoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This day keeps the rule on the same date each cycle. Short months are clamped, then the original day is restored on the next month.'**
+  String get recurringFormDayInfoBody;
+
+  /// No description provided for @recurringFormDayInfoExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Day 31 → 31 Jan, 28 Feb, 31 Mar — no permanent drift.'**
+  String get recurringFormDayInfoExample;
+
+  /// No description provided for @recurringFormNextDueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Next due date'**
+  String get recurringFormNextDueLabel;
+
+  /// No description provided for @recurringFormNextDueHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'The next date this rule will be logged; advances automatically after each log.'**
+  String get recurringFormNextDueHelper;
+
+  /// No description provided for @recurringFormAutoLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-log when due'**
+  String get recurringFormAutoLog;
+
+  /// No description provided for @recurringFormAutoLogOnSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically logs the transaction when you open the app on/after the due date.'**
+  String get recurringFormAutoLogOnSubtitle;
+
+  /// No description provided for @recurringFormAutoLogOffSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows a 1-tap Log button in Action Required instead.'**
+  String get recurringFormAutoLogOffSubtitle;
+
+  /// No description provided for @recurringFormImpactEnterDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount and pick an account to preview this schedule.'**
+  String get recurringFormImpactEnterDetails;
+
+  /// No description provided for @recurringFormImpactExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'<amount> leaves <account> on <date>, then repeats <frequency>.'**
+  String get recurringFormImpactExpense;
+
+  /// No description provided for @recurringFormImpactIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'<amount> arrives in <account> on <date>, then repeats <frequency>.'**
+  String get recurringFormImpactIncome;
+
+  /// No description provided for @savingsFormEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Goal'**
+  String get savingsFormEditTitle;
+
+  /// No description provided for @savingsFormSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a savings goal. Earmarked savings are excluded from Safe-to-Spend so your goal stays protected.'**
+  String get savingsFormSubtitle;
+
+  /// No description provided for @savingsFormNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Emergency Fund, Laptop, Hajj Fund'**
+  String get savingsFormNameHint;
+
+  /// No description provided for @savingsFormTargetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 100000'**
+  String get savingsFormTargetHint;
+
+  /// No description provided for @savingsFormTargetHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'The total amount you want to reach.'**
+  String get savingsFormTargetHelper;
+
+  /// No description provided for @savingsFormOpeningHint.
+  ///
+  /// In en, this message translates to:
+  /// **'0'**
+  String get savingsFormOpeningHint;
+
+  /// No description provided for @savingsFormOpeningHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting balance already set aside before tracking.'**
+  String get savingsFormOpeningHelper;
+
+  /// No description provided for @savingsFormOpeningInfoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Already Saved (Opening Balance)'**
+  String get savingsFormOpeningInfoTitle;
+
+  /// No description provided for @savingsFormOpeningInfoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This is money set aside for the goal before you started tracking. Future Save Deposits add on top, and Withdrawals subtract from it.'**
+  String get savingsFormOpeningInfoBody;
+
+  /// No description provided for @savingsFormOpeningInfoExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Already saved ৳20,000 → enter 20000; later deposits add to it.'**
+  String get savingsFormOpeningInfoExample;
+
+  /// No description provided for @savingsFormTargetDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Target date'**
+  String get savingsFormTargetDateLabel;
+
+  /// No description provided for @savingsFormTargetDateHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Used to calculate your required monthly savings pace.'**
+  String get savingsFormTargetDateHelper;
+
+  /// No description provided for @savingsFormImpactReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal already reached!'**
+  String get savingsFormImpactReached;
+
+  /// No description provided for @savingsFormImpactEnterTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a target amount to see your monthly savings pace.'**
+  String get savingsFormImpactEnterTarget;
+
+  /// No description provided for @savingsFormImpactMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Save about <amount>/month for <months> months to reach <goal>.'**
+  String get savingsFormImpactMonthly;
+
+  /// No description provided for @budgetFormSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a monthly spending cap per expense category; it resets on the 1st of every month.'**
+  String get budgetFormSubtitle;
+
+  /// No description provided for @budgetFormCategoryHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'One budget cap per expense category, across all accounts.'**
+  String get budgetFormCategoryHelper;
+
+  /// No description provided for @budgetFormAmountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 15000'**
+  String get budgetFormAmountHint;
+
+  /// No description provided for @budgetFormAmountHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Drives monthly progress bars and OK / Watch / Over status alerts.'**
+  String get budgetFormAmountHelper;
+
+  /// No description provided for @categoryFormSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Group transactions, monthly budgets, and report charts.'**
+  String get categoryFormSubtitle;
+
+  /// No description provided for @categoryFormPreviewPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Category name'**
+  String get categoryFormPreviewPlaceholder;
+
+  /// No description provided for @categoryFormNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Coffee, Freelance, Medical'**
+  String get categoryFormNameHint;
+
+  /// No description provided for @categoryFormNameHelperAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown on transactions, budgets, and report charts.'**
+  String get categoryFormNameHelperAdd;
+
+  /// No description provided for @categoryFormNameHelperEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Renaming automatically updates past transactions, budgets, and recurring rules.'**
+  String get categoryFormNameHelperEdit;
+
+  /// No description provided for @categoryFormKindHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Controls whether this category appears in Expense, Income, or both forms.'**
+  String get categoryFormKindHelper;
+
+  /// No description provided for @categoryFormIconHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'The icon shown in activity rows and reports.'**
+  String get categoryFormIconHelper;
+
+  /// No description provided for @categoryFormColorLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Badge color'**
+  String get categoryFormColorLabel;
+
+  /// No description provided for @categoryFormColorHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Appears on badges, the expense donut chart, and budget bars.'**
+  String get categoryFormColorHelper;
+
+  /// No description provided for @iouFormSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Informal Pabo/Dibo tracking — it does NOT change your Cash or Bank balances.'**
+  String get iouFormSubtitle;
+
+  /// No description provided for @iouFormDirectionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Direction'**
+  String get iouFormDirectionLabel;
+
+  /// No description provided for @iouFormPaboHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Pabo = money owed TO you, added to Total Pabo.'**
+  String get iouFormPaboHelper;
+
+  /// No description provided for @iouFormDiboHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Dibo = money YOU owe, added to Total Dibo.'**
+  String get iouFormDiboHelper;
+
+  /// No description provided for @iouFormPersonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Rahim, Office colleague'**
+  String get iouFormPersonHint;
+
+  /// No description provided for @iouFormPersonHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a recent person chip below to reuse the exact spelling.'**
+  String get iouFormPersonHelper;
+
+  /// No description provided for @iouFormAmountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'0'**
+  String get iouFormAmountHint;
+
+  /// No description provided for @iouFormAmountHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the quick + chips to add to the amount.'**
+  String get iouFormAmountHelper;
+
+  /// No description provided for @iouFormGivenDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Given date'**
+  String get iouFormGivenDateLabel;
+
+  /// No description provided for @iouFormTakenDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken date'**
+  String get iouFormTakenDateLabel;
+
+  /// No description provided for @iouFormGivenHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Records when the money actually changed hands.'**
+  String get iouFormGivenHelper;
+
+  /// No description provided for @iouFormDueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Due date'**
+  String get iouFormDueLabel;
+
+  /// No description provided for @iouFormDueHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional; triggers Overdue highlights and reminders.'**
+  String get iouFormDueHelper;
+
+  /// No description provided for @iouFormPaidLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid date'**
+  String get iouFormPaidLabel;
+
+  /// No description provided for @iouFormPaidHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'When this entry was settled.'**
+  String get iouFormPaidHelper;
+
+  /// No description provided for @iouFormNotesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Dinner split, bus fare, short-term borrow'**
+  String get iouFormNotesHint;
+
+  /// No description provided for @iouFormImpact.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving updates Pabo/Dibo totals only and does not alter Cash/Bank balances (use Quick Add to adjust accounts).'**
+  String get iouFormImpact;
+
+  /// No description provided for @iouMarkPaidHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Settling marks this entry Paid without changing Cash/Bank balances.'**
+  String get iouMarkPaidHelper;
 }
 
 class _AppLocalizationsDelegate

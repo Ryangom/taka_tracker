@@ -6,10 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../domain/calculators/amount_parser.dart';
+import '../../../domain/calculators/loan_calculator.dart';
 import '../../../domain/calculators/money_format.dart';
 import '../../../domain/entities/entities.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
+import '../../widgets/form_help.dart';
 import '../../widgets/money_text.dart';
 
 /// Add / edit a loan (EMI) with its monthly installment, schedule, and notes.
@@ -173,11 +175,16 @@ class _LoanFormSheetState extends ConsumerState<LoanFormSheet> {
     final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final previewEmi = AmountParser.tryParsePaisa(_emi.text) ?? 0;
     final previewInstallments = int.tryParse(_remaining.text.trim()) ?? 0;
-    final totalCommitment =
-        previewEmi > 0 && previewInstallments > 0
-            ? previewEmi * previewInstallments
-            : 0;
+    final totalCommitment = previewEmi > 0 && previewInstallments > 0
+        ? previewEmi * previewInstallments
+        : 0;
     final dateLabel = DateFormat('d MMM yyyy').format(_firstDue.toLocal());
+    final finalDue = previewInstallments > 0
+        ? const LoanCalculator().addMonths(_firstDue, previewInstallments - 1)
+        : null;
+    final finalDueLabel = finalDue == null
+        ? null
+        : DateFormat('d MMM yyyy').format(finalDue.toLocal());
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -186,19 +193,26 @@ class _LoanFormSheetState extends ConsumerState<LoanFormSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              widget.editing == null
+            FormSheetHeader(
+              title: widget.editing == null
                   ? (l10n?.planAddLoan ?? 'Add Loan')
                   : '${l10n?.actionEdit ?? 'Edit'} ${l10n?.quickAddLoan ?? 'Loan'}',
-              style: theme.textTheme.titleLarge,
+              subtitle: l10n?.loanFormSubtitle ??
+                  'Track monthly EMIs, and let Taka Tracker count down '
+                      'installments automatically as you log payments.',
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _name,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Name',
-                prefixIcon: Icon(Icons.credit_card_outlined),
+                prefixIcon: const Icon(Icons.credit_card_outlined),
+                hintText: l10n?.loanFormNameHint ??
+                    'e.g. Car Loan, iPhone EMI, bKash Loan',
+                helperText: l10n?.loanFormNameHelper ??
+                    'Used to link EMI transactions; renaming updates linked '
+                        'payments.',
               ),
             ),
             const SizedBox(height: 12),
@@ -206,10 +220,14 @@ class _LoanFormSheetState extends ConsumerState<LoanFormSheet> {
               controller: _emi,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.payments_outlined),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.payments_outlined),
                 prefixText: '৳ ',
                 labelText: 'Monthly EMI',
+                hintText: l10n?.loanFormEmiHint ?? 'e.g. 8000',
+                helperText: l10n?.loanFormEmiHelper ??
+                    "This is a single month's installment (not the total "
+                        'principal) and prefills the Quick Add EMI amount.',
               ),
             ),
             const SizedBox(height: 12),
@@ -222,6 +240,23 @@ class _LoanFormSheetState extends ConsumerState<LoanFormSheet> {
                     ? 'Installments remaining'
                     : 'Total installments (at tracking start)',
                 prefixIcon: const Icon(Icons.format_list_numbered_rounded),
+                helperText: l10n?.loanFormInstallmentsHelper ??
+                    'Anchored to your Tracking Start Date and automatically '
+                        'decreases by 1 whenever you log a linked EMI '
+                        'transaction.',
+                suffixIcon: FieldInfoButton(
+                  title: l10n?.loanFormInstallmentsInfoTitle ??
+                      'Installments Remaining',
+                  body: l10n?.loanFormInstallmentsInfoBody ??
+                      'This countdown starts from your Tracking Start Date. '
+                          'Each linked EMI payment logged in Quick Add reduces '
+                          "it by 1 automatically, so don't manually decrement "
+                          'after paying.',
+                  example: l10n?.loanFormInstallmentsInfoExample ??
+                      '12 installments left, 1 deducted per EMI payment → '
+                          'after 3 '
+                          'payments it shows 9.',
+                ),
               ),
             ),
             if (totalCommitment > 0) ...[
@@ -236,31 +271,62 @@ class _LoanFormSheetState extends ConsumerState<LoanFormSheet> {
                       .withValues(alpha: 0.5),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      'Total ($previewInstallments × EMI)',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Total ($previewInstallments × EMI)',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        MoneyText(
+                          paisa: totalCommitment,
+                          respectPrivacy: false,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ),
-                    MoneyText(
-                      paisa: totalCommitment,
-                      respectPrivacy: false,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
+                    if (finalDueLabel != null) ...[
+                      const SizedBox(height: 4),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            l10n?.loanFormFinalDueLabel ?? 'Final due',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          Text(
+                            finalDueLabel,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
             ],
             const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: _pickDate,
-              icon: const Icon(Icons.event_rounded, size: 18),
-              label: Text('First due: $dateLabel'),
+            FormFieldCaption(
+              label: l10n?.loanFormFirstDueLabel ?? 'First due date',
+              helper: l10n?.loanFormFirstDueCaption ??
+                  'Subsequent due dates advance monthly (clamped to month-end) '
+                      'and drive due-soon and overdue reminders.',
+              child: OutlinedButton.icon(
+                onPressed: _pickDate,
+                icon: const Icon(Icons.event_rounded, size: 18),
+                label: Text('First due: $dateLabel'),
+              ),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -269,6 +335,8 @@ class _LoanFormSheetState extends ConsumerState<LoanFormSheet> {
               decoration: InputDecoration(
                 labelText: l10n?.quickAddNotes ?? 'Notes',
                 prefixIcon: const Icon(Icons.sticky_note_2_outlined),
+                hintText: l10n?.loanFormNotesHint ??
+                    'e.g. Bank/lender name, loan account #, or terms',
               ),
             ),
             const SizedBox(height: 20),

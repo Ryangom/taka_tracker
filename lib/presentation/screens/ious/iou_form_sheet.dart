@@ -9,7 +9,9 @@ import '../../../domain/calculators/amount_parser.dart';
 import '../../../domain/calculators/iou_calculator.dart';
 import '../../../domain/calculators/money_format.dart';
 import '../../../domain/entities/entities.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
+import '../../widgets/form_help.dart';
 
 /// Add / edit / delete an informal Pabo (owed to me) or Dibo (I owe) entry.
 class IouFormSheet extends ConsumerStatefulWidget {
@@ -205,6 +207,7 @@ class _IouFormSheetState extends ConsumerState<IouFormSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     final existingIous =
         ref.watch(iouViewsProvider).asData?.value ?? const <IouView>[];
     final knownPeople = const IouCalculator().knownPeople(existingIous);
@@ -213,220 +216,286 @@ class _IouFormSheetState extends ConsumerState<IouFormSheet> {
     final effectivePaidDate = _paidDate ?? DateTime.now();
 
     return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      widget.editing == null
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    FormSheetHeader(
+                      title: widget.editing == null
                           ? 'Add Pabo / Dibo'
                           : 'Edit Pabo / Dibo',
-                      style: theme.textTheme.titleLarge,
+                      subtitle: l10n?.iouFormSubtitle ??
+                          'Informal Pabo/Dibo tracking — it does NOT change your '
+                              'Cash or Bank balances.',
+                      trailing: widget.editing == null
+                          ? null
+                          : IconButton(
+                              onPressed: _saving ? null : _delete,
+                              tooltip: 'Delete entry',
+                              icon: Icon(
+                                Icons.delete_outline_rounded,
+                                color: theme.colorScheme.error,
+                              ),
+                            ),
                     ),
-                  ),
-                  if (widget.editing != null)
-                    IconButton(
-                      onPressed: _saving ? null : _delete,
-                      tooltip: 'Delete entry',
-                      icon: Icon(
-                        Icons.delete_outline_rounded,
-                        color: theme.colorScheme.error,
+                    const SizedBox(height: 12),
+                    FormFieldCaption(
+                      label: l10n?.iouFormDirectionLabel ?? 'Direction',
+                      helper: isPabo
+                          ? (l10n?.iouFormPaboHelper ??
+                              'Pabo = money owed TO you, added to Total Pabo.')
+                          : (l10n?.iouFormDiboHelper ??
+                              'Dibo = money YOU owe, added to Total Dibo.'),
+                      child: SegmentedButton<IouDirection>(
+                        segments: const [
+                          ButtonSegment<IouDirection>(
+                            value: IouDirection.pabo,
+                            label: Text('Pabo (I Gave)'),
+                            icon: Icon(Icons.south_west_rounded, size: 18),
+                          ),
+                          ButtonSegment<IouDirection>(
+                            value: IouDirection.dibo,
+                            label: Text('Dibo (I Took)'),
+                            icon: Icon(Icons.north_east_rounded, size: 18),
+                          ),
+                        ],
+                        selected: <IouDirection>{_direction},
+                        onSelectionChanged: (selection) {
+                          setState(() => _direction = selection.first);
+                        },
                       ),
                     ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              SegmentedButton<IouDirection>(
-                segments: const [
-                  ButtonSegment<IouDirection>(
-                    value: IouDirection.pabo,
-                    label: Text('Pabo (I Gave)'),
-                    icon: Icon(Icons.south_west_rounded, size: 18),
-                  ),
-                  ButtonSegment<IouDirection>(
-                    value: IouDirection.dibo,
-                    label: Text('Dibo (I Took)'),
-                    icon: Icon(Icons.north_east_rounded, size: 18),
-                  ),
-                ],
-                selected: <IouDirection>{_direction},
-                onSelectionChanged: (selection) {
-                  setState(() => _direction = selection.first);
-                },
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _personName,
-                textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Person Name',
-                  prefixIcon: Icon(Icons.person_outline_rounded),
-                ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Enter a person name.';
-                  }
-                  return null;
-                },
-              ),
-              if (knownPeople.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final name in knownPeople) ...[
-                        Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: ActionChip(
-                            label: Text(name),
-                            avatar: const Icon(
-                              Icons.person_rounded,
-                              size: 16,
-                            ),
-                            onPressed: () {
-                              _personName.value = TextEditingValue(
-                                text: name,
-                                selection: TextSelection.collapsed(
-                                  offset: name.length,
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _personName,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: InputDecoration(
+                        labelText: 'Person Name',
+                        prefixIcon: const Icon(Icons.person_outline_rounded),
+                        hintText: l10n?.iouFormPersonHint ??
+                            'e.g. Rahim, Office colleague',
+                        helperText: l10n?.iouFormPersonHelper ??
+                            'Tap a recent person chip below to reuse the exact '
+                                'spelling.',
+                      ),
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Enter a person name.';
+                        }
+                        return null;
+                      },
+                    ),
+                    if (knownPeople.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (final name in knownPeople) ...[
+                              Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: ActionChip(
+                                  label: Text(name),
+                                  avatar: const Icon(
+                                    Icons.person_rounded,
+                                    size: 16,
+                                  ),
+                                  onPressed: () {
+                                    _personName.value = TextEditingValue(
+                                      text: name,
+                                      selection: TextSelection.collapsed(
+                                        offset: name.length,
+                                      ),
+                                    );
+                                  },
                                 ),
-                              );
-                            },
-                          ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _amount,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: InputDecoration(
+                        prefixIcon: const Icon(Icons.payments_outlined),
+                        prefixText: '৳ ',
+                        labelText: 'Amount',
+                        hintText: l10n?.iouFormAmountHint ?? '0',
+                        helperText: l10n?.iouFormAmountHelper ??
+                            'Tap the quick + chips to add to the amount.',
+                      ),
+                      validator: (value) {
+                        if (AmountParser.tryParsePaisa(value ?? '') == null) {
+                          return 'Enter a valid amount greater than 0.';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        ActionChip(
+                          label: const Text('+500'),
+                          onPressed: () => _addQuickAmount(50000),
+                        ),
+                        ActionChip(
+                          label: const Text('+1,000'),
+                          onPressed: () => _addQuickAmount(100000),
+                        ),
+                        ActionChip(
+                          label: const Text('+5,000'),
+                          onPressed: () => _addQuickAmount(500000),
                         ),
                       ],
-                    ],
-                  ),
-                ),
-              ],
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _amount,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.payments_outlined),
-                  prefixText: '৳ ',
-                  labelText: 'Amount',
-                ),
-                validator: (value) {
-                  if (AmountParser.tryParsePaisa(value ?? '') == null) {
-                    return 'Enter a valid amount greater than 0.';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  ActionChip(
-                    label: const Text('+500'),
-                    onPressed: () => _addQuickAmount(50000),
-                  ),
-                  ActionChip(
-                    label: const Text('+1,000'),
-                    onPressed: () => _addQuickAmount(100000),
-                  ),
-                  ActionChip(
-                    label: const Text('+5,000'),
-                    onPressed: () => _addQuickAmount(500000),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: _pickGivenDate,
-                icon: const Icon(Icons.event_rounded, size: 18),
-                label: Text(
-                  '$dateLabel: ${_formatDate(_givenDate)}',
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _pickDueDate,
-                      icon: const Icon(Icons.schedule_rounded, size: 18),
-                      label: Text(
-                        _dueDate == null
-                            ? 'Due Date: Optional'
-                            : 'Due: ${_formatDate(_dueDate!)}',
+                    ),
+                    const SizedBox(height: 12),
+                    FormFieldCaption(
+                      label: isPabo
+                          ? (l10n?.iouFormGivenDateLabel ?? 'Given date')
+                          : (l10n?.iouFormTakenDateLabel ?? 'Taken date'),
+                      helper: l10n?.iouFormGivenHelper ??
+                          'Records when the money actually changed hands.',
+                      child: OutlinedButton.icon(
+                        onPressed: _pickGivenDate,
+                        icon: const Icon(Icons.event_rounded, size: 18),
+                        label: Text(
+                          '$dateLabel: ${_formatDate(_givenDate)}',
+                        ),
                       ),
                     ),
-                  ),
-                  if (_dueDate != null) ...[
-                    const SizedBox(width: 6),
-                    IconButton(
-                      onPressed: () => setState(() => _dueDate = null),
-                      tooltip: 'Clear due date',
-                      icon: const Icon(Icons.close_rounded),
+                    const SizedBox(height: 12),
+                    FormFieldCaption(
+                      label: l10n?.iouFormDueLabel ?? 'Due date',
+                      helper: l10n?.iouFormDueHelper ??
+                          'Optional; triggers Overdue highlights and reminders.',
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: _pickDueDate,
+                              icon:
+                                  const Icon(Icons.schedule_rounded, size: 18),
+                              label: Text(
+                                _dueDate == null
+                                    ? 'Due Date: Optional'
+                                    : 'Due: ${_formatDate(_dueDate!)}',
+                              ),
+                            ),
+                          ),
+                          if (_dueDate != null) ...[
+                            const SizedBox(width: 6),
+                            IconButton(
+                              onPressed: () => setState(() => _dueDate = null),
+                              tooltip: 'Clear due date',
+                              icon: const Icon(Icons.close_rounded),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Marked as Paid'),
+                      subtitle: Text(
+                        _isPaid
+                            ? 'Settled — excluded from open totals'
+                            : 'Still open in Pabo / Dibo totals',
+                      ),
+                      activeThumbColor: AppColors.green,
+                      value: _isPaid,
+                      onChanged: (value) {
+                        final now = DateTime.now();
+                        setState(() {
+                          _isPaid = value;
+                          if (value && _paidDate == null) {
+                            _paidDate =
+                                DateTime.utc(now.year, now.month, now.day);
+                          }
+                        });
+                      },
+                    ),
+                    if (_isPaid) ...[
+                      const SizedBox(height: 4),
+                      FormFieldCaption(
+                        label: l10n?.iouFormPaidLabel ?? 'Paid date',
+                        helper: l10n?.iouFormPaidHelper ??
+                            'When this entry was settled.',
+                        child: OutlinedButton.icon(
+                          onPressed: _pickPaidDate,
+                          icon: const Icon(
+                            Icons.event_available_rounded,
+                            size: 18,
+                            color: AppColors.green,
+                          ),
+                          label: Text(
+                            'Paid Date: ${_formatDate(effectivePaidDate)}',
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _notes,
+                      maxLines: 2,
+                      decoration: InputDecoration(
+                        labelText: 'Notes (optional)',
+                        prefixIcon: const Icon(Icons.sticky_note_2_outlined),
+                        hintText: l10n?.iouFormNotesHint ??
+                            'e.g. Dinner split, bus fare, short-term borrow',
+                      ),
                     ),
                   ],
-                ],
-              ),
-              const SizedBox(height: 6),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Marked as Paid'),
-                subtitle: Text(
-                  _isPaid
-                      ? 'Settled — excluded from open totals'
-                      : 'Still open in Pabo / Dibo totals',
                 ),
-                activeThumbColor: AppColors.green,
-                value: _isPaid,
-                onChanged: (value) {
-                  final now = DateTime.now();
-                  setState(() {
-                    _isPaid = value;
-                    if (value && _paidDate == null) {
-                      _paidDate = DateTime.utc(now.year, now.month, now.day);
-                    }
-                  });
-                },
               ),
-              if (_isPaid) ...[
-                const SizedBox(height: 4),
-                OutlinedButton.icon(
-                  onPressed: _pickPaidDate,
-                  icon: const Icon(
-                    Icons.event_available_rounded,
-                    size: 18,
-                    color: AppColors.green,
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(
+                  color: theme.colorScheme.outlineVariant.withValues(
+                    alpha: 0.6,
                   ),
-                  label: Text(
-                    'Paid Date: ${_formatDate(effectivePaidDate)}',
-                  ),
+                ),
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FormImpactBanner(
+                  icon: Icons.handshake_outlined,
+                  text: l10n?.iouFormImpact ??
+                      'Saving updates Pabo/Dibo totals only and does not alter '
+                          'Cash/Bank balances (use Quick Add to adjust accounts).',
+                ),
+                const SizedBox(height: 10),
+                FilledButton.icon(
+                  onPressed: _saving ? null : _save,
+                  icon: const Icon(Icons.check_rounded),
+                  label: Text(widget.editing == null ? 'Save' : 'Update'),
                 ),
               ],
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _notes,
-                maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Notes (optional)',
-                  prefixIcon: Icon(Icons.sticky_note_2_outlined),
-                ),
-              ),
-              const SizedBox(height: 20),
-              FilledButton.icon(
-                onPressed: _saving ? null : _save,
-                icon: const Icon(Icons.check_rounded),
-                label: Text(widget.editing == null ? 'Save' : 'Update'),
-              ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

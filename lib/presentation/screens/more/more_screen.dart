@@ -7,10 +7,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../app/router.dart';
 import '../../../app/theme.dart';
+import '../../../data/update/app_update_service.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../widgets/app_icons.dart';
 import '../../widgets/app_logo.dart';
+import '../../widgets/app_update_dialog.dart';
 import '../../widgets/responsive_layout.dart';
 import '../../widgets/state_views.dart';
 import '../quick_add/quick_add_sheet.dart';
@@ -59,6 +61,13 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     final syncState = ref.watch(syncControllerProvider);
     final pendingCount =
         ref.watch(pendingOutboxCountProvider).asData?.value ?? 0;
+    final updateState = ref.watch(appUpdateControllerProvider);
+    final installedVersion =
+        ref.watch(installedAppVersionProvider).asData?.value;
+    final latestAvailable =
+        updateState.lastResult?.status == UpdateCheckStatus.updateAvailable
+            ? updateState.lastResult?.release
+            : null;
 
     final fullName = (user?.userMetadata?['full_name'] as String?)?.trim();
     final isGuestLocal = user == null && localOnly;
@@ -252,6 +261,20 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
       ),
     ];
 
+    final updateSubtitle = updateState.isChecking
+        ? 'Checking…'
+        : latestAvailable != null
+            ? (l10n?.settingsUpdateAvailableSubtitle(
+                  latestAvailable.version.displayLabel,
+                ) ??
+                'Update available: ${latestAvailable.version.displayLabel}')
+            : installedVersion != null
+                ? (l10n?.settingsCurrentVersion(
+                      installedVersion.displayLabel,
+                    ) ??
+                    'Current version: ${installedVersion.displayLabel}')
+                : 'Fetch latest GitHub release';
+
     final securityServices = <_ServiceItem>[
       _ServiceItem(
         icon: Icons.settings_outlined,
@@ -261,6 +284,17 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             l10n?.moreSettingsSubtitle ?? 'Theme, language, lock & alerts',
         keywords: 'dark mode bangla pin biometric reminder digits',
         onTap: () => unawaited(context.push('/settings')),
+      ),
+      _ServiceItem(
+        icon: Icons.system_update_rounded,
+        accent: AppColors.teal,
+        title: l10n?.settingsCheckForUpdates ?? 'Check for Updates',
+        subtitle: updateSubtitle,
+        keywords: 'update version release apk upgrade latest github',
+        isBusy: updateState.isChecking,
+        onTap: updateState.isChecking
+            ? () {}
+            : () => unawaited(checkForUpdatesAndPrompt(context, ref)),
       ),
       _ServiceItem(
         icon: Icons.auto_awesome_outlined,

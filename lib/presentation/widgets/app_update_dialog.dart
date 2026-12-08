@@ -10,6 +10,58 @@ import '../../l10n/app_localizations.dart';
 import '../providers.dart';
 import 'app_icons.dart';
 
+/// Triggers a manual GitHub release check and either opens the update dialog
+/// or displays a concise status SnackBar.
+Future<void> checkForUpdatesAndPrompt(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  final result = await ref
+      .read(appUpdateControllerProvider.notifier)
+      .checkForUpdate(manual: true);
+  if (!context.mounted) return;
+  final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+  switch (result.status) {
+    case UpdateCheckStatus.updateAvailable:
+      final release = result.release;
+      if (release != null) {
+        await showAppUpdateDialog(
+          context,
+          release: release,
+          installedVersion: result.installedVersion,
+          allowSkip: false,
+        );
+      }
+    case UpdateCheckStatus.upToDate:
+      final versionStr = result.installedVersion?.displayLabel ?? '';
+      final message = versionStr.isNotEmpty
+          ? (l10n?.updateUpToDate(versionStr) ??
+              "You're on the latest version ($versionStr).")
+          : "You're already on the latest version.";
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    case UpdateCheckStatus.unsupported:
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n?.settingsUpdatesAndroidOnly ??
+                'In-app updates are available on Android',
+          ),
+        ),
+      );
+    case UpdateCheckStatus.error:
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result.errorMessage ??
+                (l10n?.updateCheckFailed ?? 'Could not check for updates.'),
+          ),
+        ),
+      );
+  }
+}
+
 /// Shows an in-app update prompt with release notes, download progress bar,
 /// and 1-tap APK installation.
 Future<void> showAppUpdateDialog(
@@ -32,7 +84,9 @@ Future<void> showAppUpdateDialog(
 enum _UpdateDialogStage {
   idle,
   downloading,
+  needsPermission,
   readyToInstall,
+  alreadyInstalled,
   error,
 }
 
@@ -52,7 +106,8 @@ class AppUpdateDialog extends ConsumerStatefulWidget {
   ConsumerState<AppUpdateDialog> createState() => _AppUpdateDialogState();
 }
 
-class _AppUpdateDialogState extends ConsumerState<AppUpdateDialog> {
+class _AppUpdateDialogState extends ConsumerState<AppUpdateDialog>
+    with WidgetsBindingObserver {
   _UpdateDialogStage _stage = _UpdateDialogStage.idle;
   int _receivedBytes = 0;
   int _totalBytes = 0;
@@ -61,9 +116,55 @@ class _AppUpdateDialogState extends ConsumerState<AppUpdateDialog> {
   CancelToken? _cancelToken;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _cancelToken?.cancel();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        _stage == _UpdateDialogStage.needsPermission &&
+        _downloadedPath != null) {
+      unawaited(_resumeInstallAfterPermission());
+    }
+  }
+
+  Future<void> _resumeInstallAfterPermission() async {
+    final path = _downloadedPath;
+    if (path == null) return;
+    final service = ref.read(appUpdateServiceProvider);
+    final allowed = await service.canRequestPackageInstalls();
+    if (!mounted || _stage != _UpdateDialogStage.needsPermission) return;
+    if (allowed) {
+      setState(() {
+        _stage = _UpdateDialogStage.readyToInstall;
+      });
+      await _triggerInstall(path);
+    }
+  }
+
+  Future<void> _checkPermissionAndInstall(String filePath) async {
+    final service = ref.read(appUpdateServiceProvider);
+    final allowed = await service.canRequestPackageInstalls();
+    if (!mounted) return;
+    if (!allowed) {
+      setState(() {
+        _stage = _UpdateDialogStage.needsPermission;
+      });
+      return;
+    }
+    setState(() {
+      _stage = _UpdateDialogStage.readyToInstall;
+    });
+    await _triggerInstall(filePath);
   }
 
   Future<void> _startDownloadAndInstall() async {
@@ -92,12 +193,41 @@ class _AppUpdateDialogState extends ConsumerState<AppUpdateDialog> {
         },
       );
       if (!mounted) return;
+
+      final verification =
+          await service.verifyDownloadedApk(filePath, widget.installedVersion);
+      if (!mounted) return;
+
+      if (verification == ApkVerificationStatus.alreadyInstalled) {
+        await service.clearCachedApks();
+        await ref
+            .read(appUpdateControllerProvider.notifier)
+            .markReleaseAlreadyInstalled(widget.release.tagName);
+        if (!mounted) return;
+        setState(() {
+          _stage = _UpdateDialogStage.alreadyInstalled;
+          _downloadedPath = null;
+          _cancelToken = null;
+        });
+        return;
+      }
+
+      if (verification == ApkVerificationStatus.wrongPackage) {
+        await service.clearCachedApks();
+        if (!mounted) return;
+        setState(() {
+          _stage = _UpdateDialogStage.error;
+          _errorMessage = 'Downloaded APK does not match Taka Tracker.';
+          _cancelToken = null;
+        });
+        return;
+      }
+
       setState(() {
         _downloadedPath = filePath;
-        _stage = _UpdateDialogStage.readyToInstall;
         _cancelToken = null;
       });
-      await _triggerInstall(filePath);
+      await _checkPermissionAndInstall(filePath);
     } on DioException catch (e) {
       if (!mounted) return;
       if (CancelToken.isCancel(e)) {
@@ -193,6 +323,7 @@ class _AppUpdateDialogState extends ConsumerState<AppUpdateDialog> {
       child: AlertDialog(
         titlePadding: const EdgeInsets.fromLTRB(24, 22, 24, 10),
         contentPadding: const EdgeInsets.fromLTRB(24, 4, 24, 16),
+        actionsOverflowButtonSpacing: 8,
         title: Row(
           children: [
             const TintedIconBadge(
@@ -248,31 +379,33 @@ class _AppUpdateDialogState extends ConsumerState<AppUpdateDialog> {
                     ),
                 ],
               ),
-              const SizedBox(height: 14),
-              Text(
-                l10n?.updateWhatsNew ?? "What's new",
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 6),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 200),
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest
-                        .withValues(alpha: 0.45),
-                    borderRadius: BorderRadius.circular(10),
+              if (_stage != _UpdateDialogStage.alreadyInstalled) ...[
+                const SizedBox(height: 14),
+                Text(
+                  l10n?.updateWhatsNew ?? "What's new",
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
                   ),
-                  child: SingleChildScrollView(
-                    child: Text(
-                      notesText,
-                      style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
+                ),
+                const SizedBox(height: 6),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 200),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surfaceContainerHighest
+                          .withValues(alpha: 0.45),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: SingleChildScrollView(
+                      child: Text(
+                        notesText,
+                        style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
+                      ),
                     ),
                   ),
                 ),
-              ),
+              ],
               if (_stage == _UpdateDialogStage.downloading) ...[
                 const SizedBox(height: 16),
                 Row(
@@ -306,6 +439,37 @@ class _AppUpdateDialogState extends ConsumerState<AppUpdateDialog> {
                     ),
                   ),
                 ],
+              ] else if (_stage == _UpdateDialogStage.needsPermission) ...[
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primaryContainer
+                        .withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.security_update_warning_rounded,
+                        size: 20,
+                        color: theme.colorScheme.primary,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Allow Taka Tracker to install updates in Android settings, then return here to continue.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurface,
+                            fontWeight: FontWeight.w500,
+                            height: 1.35,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ] else if (_stage == _UpdateDialogStage.readyToInstall) ...[
                 const SizedBox(height: 14),
                 Text(
@@ -322,6 +486,37 @@ class _AppUpdateDialogState extends ConsumerState<AppUpdateDialog> {
                       'If prompted, allow Taka Tracker to install apps from this source.',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ] else if (_stage == _UpdateDialogStage.alreadyInstalled) ...[
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primaryContainer
+                        .withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.check_circle_outline_rounded,
+                        size: 20,
+                        color: theme.colorScheme.primary,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'This build is already installed on your device.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurface,
+                            fontWeight: FontWeight.w600,
+                            height: 1.35,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ] else if (_stage == _UpdateDialogStage.error) ...[
@@ -369,6 +564,22 @@ class _AppUpdateDialogState extends ConsumerState<AppUpdateDialog> {
             child: Text(cancelLabel),
           ),
         ];
+      case _UpdateDialogStage.needsPermission:
+        return [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n?.actionClose ?? 'Close'),
+          ),
+          FilledButton.icon(
+            onPressed: () => unawaited(
+              ref
+                  .read(appUpdateServiceProvider)
+                  .openUnknownAppSourcesSettings(),
+            ),
+            icon: const Icon(Icons.settings_rounded, size: 18),
+            label: const Text('Open Settings'),
+          ),
+        ];
       case _UpdateDialogStage.readyToInstall:
         return [
           TextButton(
@@ -381,6 +592,13 @@ class _AppUpdateDialogState extends ConsumerState<AppUpdateDialog> {
                 : () => unawaited(_triggerInstall(_downloadedPath!)),
             icon: const Icon(Icons.install_mobile_rounded, size: 18),
             label: Text(l10n?.updateButtonInstall ?? 'Install'),
+          ),
+        ];
+      case _UpdateDialogStage.alreadyInstalled:
+        return [
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n?.actionClose ?? 'Close'),
           ),
         ];
       case _UpdateDialogStage.error:

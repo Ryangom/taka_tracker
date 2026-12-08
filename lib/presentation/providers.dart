@@ -1032,8 +1032,10 @@ class AppUpdateController extends Notifier<AppUpdateState> {
 
     if (!manual) {
       if (state.hasAutoCheckedThisSession) {
-        return state.lastResult ??
-            const UpdateCheckResult(status: UpdateCheckStatus.upToDate);
+        return UpdateCheckResult(
+          status: UpdateCheckStatus.upToDate,
+          installedVersion: state.lastResult?.installedVersion,
+        );
       }
       if (!service.isSupported) {
         state = state.copyWith(hasAutoCheckedThisSession: true);
@@ -1041,11 +1043,15 @@ class AppUpdateController extends Notifier<AppUpdateState> {
       }
       try {
         final lastCheck = await settingsDao.getDate(_lastCheckKey);
-        if (lastCheck != null &&
-            service.now().toUtc().difference(lastCheck) <
-                service.autoCheckCooldown) {
-          state = state.copyWith(hasAutoCheckedThisSession: true);
-          return const UpdateCheckResult(status: UpdateCheckStatus.upToDate);
+        if (lastCheck != null) {
+          final elapsed = service.now().toUtc().difference(lastCheck);
+          if (!elapsed.isNegative && elapsed < service.autoCheckCooldown) {
+            state = state.copyWith(hasAutoCheckedThisSession: true);
+            return UpdateCheckResult(
+              status: UpdateCheckStatus.upToDate,
+              installedVersion: state.lastResult?.installedVersion,
+            );
+          }
         }
       } catch (_) {
         // Proceed if local settings lookup fails.
@@ -1061,7 +1067,8 @@ class AppUpdateController extends Notifier<AppUpdateState> {
     state = state.copyWith(isChecking: true);
     final result = await service.checkForUpdate();
 
-    if (result.status != UpdateCheckStatus.unsupported) {
+    if (result.status == UpdateCheckStatus.upToDate ||
+        result.status == UpdateCheckStatus.updateAvailable) {
       try {
         await settingsDao.putDate(
           _lastCheckKey,
@@ -1084,10 +1091,12 @@ class AppUpdateController extends Notifier<AppUpdateState> {
       try {
         final dismissedTag = await settingsDao.get(_dismissedTagKey);
         if (dismissedTag == result.release!.tagName) {
-          return UpdateCheckResult(
+          final upToDate = UpdateCheckResult(
             status: UpdateCheckStatus.upToDate,
             installedVersion: result.installedVersion,
           );
+          state = state.copyWith(lastResult: upToDate);
+          return upToDate;
         }
       } catch (_) {
         // Ignore preference read errors.
@@ -1097,7 +1106,8 @@ class AppUpdateController extends Notifier<AppUpdateState> {
     return result;
   }
 
-  /// Remembers that the user skipped auto-prompts for [tagName].
+  /// Remembers that the user skipped auto-prompts for [tagName] and clears
+  /// any active `updateAvailable` state so UI surfaces update immediately.
   Future<void> dismissVersion(String tagName) async {
     try {
       await ref
@@ -1107,7 +1117,18 @@ class AppUpdateController extends Notifier<AppUpdateState> {
     } catch (_) {
       // Ignore persistence errors.
     }
+    state = state.copyWith(
+      lastResult: UpdateCheckResult(
+        status: UpdateCheckStatus.upToDate,
+        installedVersion: state.lastResult?.installedVersion,
+      ),
+    );
   }
+
+  /// Marks [tagName] as already installed so auto-prompts are suppressed and
+  /// any active `updateAvailable` UI clears immediately.
+  Future<void> markReleaseAlreadyInstalled(String tagName) =>
+      dismissVersion(tagName);
 }
 
 final appUpdateControllerProvider =

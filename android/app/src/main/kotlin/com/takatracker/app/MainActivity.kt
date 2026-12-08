@@ -64,6 +64,43 @@ class MainActivity : FlutterActivity() {
                         result.error("VERSION_ERROR", e.message, null)
                     }
                 }
+                "getApkVersion" -> {
+                    try {
+                        val filePath = call.argument<String>("filePath")
+                        if (filePath.isNullOrBlank() || !File(filePath).exists()) {
+                            result.success(null)
+                            return@setMethodCallHandler
+                        }
+                        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            packageManager.getPackageArchiveInfo(
+                                filePath,
+                                PackageManager.PackageInfoFlags.of(0)
+                            )
+                        } else {
+                            @Suppress("DEPRECATION")
+                            packageManager.getPackageArchiveInfo(filePath, 0)
+                        }
+                        if (info == null) {
+                            result.success(null)
+                            return@setMethodCallHandler
+                        }
+                        val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                            info.longVersionCode
+                        } else {
+                            @Suppress("DEPRECATION")
+                            info.versionCode.toLong()
+                        }
+                        result.success(
+                            mapOf(
+                                "packageName" to info.packageName,
+                                "versionName" to (info.versionName ?: "0.0.0"),
+                                "versionCode" to versionCode.toInt()
+                            )
+                        )
+                    } catch (_: Exception) {
+                        result.success(null)
+                    }
+                }
                 "canRequestPackageInstalls" -> {
                     val canInstall = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                         packageManager.canRequestPackageInstalls()

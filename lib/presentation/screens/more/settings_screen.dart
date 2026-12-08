@@ -428,53 +428,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
-  Future<void> _handleCheckForUpdates() async {
-    final result = await ref
-        .read(appUpdateControllerProvider.notifier)
-        .checkForUpdate(manual: true);
-    if (!mounted) return;
-    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
-    switch (result.status) {
-      case UpdateCheckStatus.updateAvailable:
-        final release = result.release;
-        if (release != null) {
-          await showAppUpdateDialog(
-            context,
-            release: release,
-            installedVersion: result.installedVersion,
-            allowSkip: false,
-          );
-        }
-      case UpdateCheckStatus.upToDate:
-        final versionStr = result.installedVersion?.displayLabel ?? '';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              l10n?.updateUpToDate(versionStr) ??
-                  "You're on the latest version ($versionStr).",
-            ),
-          ),
-        );
-      case UpdateCheckStatus.unsupported:
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              l10n?.settingsUpdatesAndroidOnly ??
-                  'In-app updates are available on Android',
-            ),
-          ),
-        );
-      case UpdateCheckStatus.error:
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              result.errorMessage ??
-                  (l10n?.updateCheckFailed ?? 'Could not check for updates.'),
-            ),
-          ),
-        );
-    }
-  }
+  Future<void> _handleCheckForUpdates() =>
+      checkForUpdatesAndPrompt(context, ref);
 
   @override
   Widget build(BuildContext context) {
@@ -1140,45 +1095,80 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ? updateState.lastResult?.release
                       : null;
 
-                  final subtitleText = latestAvailable != null
+                  final versionTitle = installedVersion != null
+                      ? (l10n?.settingsCurrentVersion(
+                            installedVersion.displayLabel,
+                          ) ??
+                          'Current version: ${installedVersion.displayLabel}')
+                      : (l10n?.settingsUpdatesAndroidOnly ??
+                          'In-app updates are available on Android');
+                  final statusSubtitle = latestAvailable != null
                       ? (l10n?.settingsUpdateAvailableSubtitle(
                             latestAvailable.version.displayLabel,
                           ) ??
                           'Update available: ${latestAvailable.version.displayLabel}')
-                      : installedVersion != null
-                          ? (l10n?.settingsCurrentVersion(
-                                installedVersion.displayLabel,
-                              ) ??
-                              'Current version: ${installedVersion.displayLabel}')
-                          : (l10n?.settingsUpdatesAndroidOnly ??
-                              'In-app updates are available on Android');
+                      : 'Fetch the latest release from GitHub';
 
-                  return ListTile(
-                    leading: Icon(
-                      Icons.system_update_rounded,
-                      color: theme.colorScheme.primary,
-                    ),
-                    title: Text(
-                      l10n?.settingsCheckForUpdates ?? 'Check for Updates',
-                    ),
-                    subtitle: Text(
-                      subtitleText,
-                      style: latestAvailable != null
-                          ? TextStyle(
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.system_update_rounded,
                               color: theme.colorScheme.primary,
-                              fontWeight: FontWeight.w600,
-                            )
-                          : null,
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    versionTitle,
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    statusSubtitle,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: latestAvailable != null
+                                          ? theme.colorScheme.primary
+                                          : theme.colorScheme.onSurfaceVariant,
+                                      fontWeight: latestAvailable != null
+                                          ? FontWeight.w600
+                                          : null,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton.tonalIcon(
+                          onPressed: updateState.isChecking
+                              ? null
+                              : _handleCheckForUpdates,
+                          icon: updateState.isChecking
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.refresh_rounded, size: 18),
+                          label: Text(
+                            l10n?.settingsCheckForUpdates ??
+                                'Check for Updates',
+                          ),
+                        ),
+                      ],
                     ),
-                    trailing: updateState.isChecking
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.chevron_right_rounded),
-                    onTap:
-                        updateState.isChecking ? null : _handleCheckForUpdates,
                   );
                 },
               ),

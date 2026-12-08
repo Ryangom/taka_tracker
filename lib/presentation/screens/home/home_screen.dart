@@ -60,6 +60,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Future<void> _checkForAppUpdate() async {
     try {
+      // Remove stale .tmp files and any cached APK that is already installed.
+      unawaited(ref.read(appUpdateServiceProvider).cleanupObsoleteCachedApks());
       final result = await ref
           .read(appUpdateControllerProvider.notifier)
           .checkForUpdate(manual: false);

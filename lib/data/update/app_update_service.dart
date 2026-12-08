@@ -75,6 +75,14 @@ class AppVersion {
 
   /// Returns `true` when `this` represents a strictly newer build than [installed].
   bool isNewerThan(AppVersion installed) {
+    // On Android, a build with the same or lower versionCode is never a newer
+    // installable upgrade — prevents infinite prompts when a tag's semver
+    // differs from an already-installed buildNumber (e.g. v0.1.1+2 vs 0.1.0+2).
+    if (buildNumber != null &&
+        installed.buildNumber != null &&
+        buildNumber! <= installed.buildNumber!) {
+      return false;
+    }
     if (major != installed.major) return major > installed.major;
     if (minor != installed.minor) return minor > installed.minor;
     if (patch != installed.patch) return patch > installed.patch;
@@ -154,12 +162,32 @@ class UpdateCheckResult {
   final String? errorMessage;
 }
 
+/// Parsed metadata extracted from an Android APK archive on disk.
+@immutable
+class ApkMetadata {
+  const ApkMetadata({
+    required this.packageName,
+    required this.version,
+  });
+
+  final String packageName;
+  final AppVersion version;
+}
+
+enum ApkVerificationStatus {
+  ok,
+  alreadyInstalled,
+  wrongPackage,
+}
+
 /// Platform abstraction for reading version info, managing APK cache, and
 /// triggering Android's native package installer.
 abstract class AppUpdatePlatform {
   bool get isAndroid;
 
   Future<AppVersion?> getInstalledVersion();
+
+  Future<ApkMetadata?> getApkMetadata(String filePath) async => null;
 
   Future<bool> canRequestPackageInstalls();
 
@@ -194,6 +222,40 @@ class MethodChannelAppUpdatePlatform implements AppUpdatePlatform {
         versionName,
         fallbackBuildNumber: versionCode,
       );
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
+
+  @override
+  Future<ApkMetadata?> getApkMetadata(String filePath) async {
+    if (!isAndroid) return null;
+    try {
+      final result = await _channel.invokeMapMethod<String, dynamic>(
+        'getApkVersion',
+        {'filePath': filePath},
+      );
+      if (result == null) return null;
+      final packageName = (result['packageName'] as String?)?.trim();
+      final versionName = (result['versionName'] as String?)?.trim();
+      final rawCode = result['versionCode'];
+      final versionCode = rawCode is int
+          ? rawCode
+          : (rawCode is num ? rawCode.toInt() : null);
+      if (packageName == null ||
+          packageName.isEmpty ||
+          versionName == null ||
+          versionName.isEmpty) {
+        return null;
+      }
+      final version = AppVersion.tryParse(
+        versionName,
+        fallbackBuildNumber: versionCode,
+      );
+      if (version == null) return null;
+      return ApkMetadata(packageName: packageName, version: version);
     } on MissingPluginException {
       return null;
     } on PlatformException {
@@ -253,6 +315,7 @@ class AppUpdateService {
     AppUpdatePlatform? platform,
     this.repoOwner = 'Ryangom',
     this.repoName = 'taka_tracker',
+    this.expectedPackageName = 'com.takatracker.app',
     this.autoCheckCooldown = const Duration(hours: 6),
     DateTime Function()? nowProvider,
   })  : _dio = dio ??
@@ -269,6 +332,7 @@ class AppUpdateService {
   final AppUpdatePlatform _platform;
   final String repoOwner;
   final String repoName;
+  final String expectedPackageName;
   final Duration autoCheckCooldown;
   final DateTime Function() _now;
 
@@ -276,6 +340,7 @@ class AppUpdateService {
     'Accept': 'application/vnd.github+json',
     'X-GitHub-Api-Version': '2022-11-28',
     'User-Agent': 'TakaTracker-App',
+    'Cache-Control': 'no-cache',
   };
 
   bool get isSupported => _platform.isAndroid;
@@ -291,6 +356,85 @@ class AppUpdateService {
       _platform.openUnknownAppSourcesSettings();
 
   Future<void> installApk(String filePath) => _platform.installApk(filePath);
+
+  /// Verifies that the APK at [filePath] matches [expectedPackageName] and is
+  /// strictly newer than [installed].
+  Future<ApkVerificationStatus> verifyDownloadedApk(
+    String filePath,
+    AppVersion? installed,
+  ) async {
+    final meta = await _platform.getApkMetadata(filePath);
+    if (meta == null) return ApkVerificationStatus.ok;
+    if (meta.packageName != expectedPackageName) {
+      return ApkVerificationStatus.wrongPackage;
+    }
+    if (installed != null && !meta.version.isNewerThan(installed)) {
+      return ApkVerificationStatus.alreadyInstalled;
+    }
+    return ApkVerificationStatus.ok;
+  }
+
+  /// Deletes stale `.tmp` files and `.apk` files that are already installed
+  /// or belong to another package, while keeping intact pending upgrade APKs.
+  Future<void> cleanupObsoleteCachedApks() async {
+    if (!isSupported) return;
+    try {
+      final updatesDir = await _platform.getUpdatesCacheDirectory();
+      if (!await updatesDir.exists()) return;
+      final installed = await _platform.getInstalledVersion();
+      await for (final entity in updatesDir.list()) {
+        if (entity is! File) continue;
+        final lower = entity.path.toLowerCase();
+        if (lower.endsWith('.tmp')) {
+          try {
+            await entity.delete();
+          } catch (_) {
+            // Best-effort cleanup.
+          }
+          continue;
+        }
+        if (lower.endsWith('.apk')) {
+          final status = await verifyDownloadedApk(entity.path, installed);
+          if (status == ApkVerificationStatus.alreadyInstalled ||
+              status == ApkVerificationStatus.wrongPackage) {
+            try {
+              await entity.delete();
+            } catch (_) {
+              // Best-effort cleanup.
+            }
+          }
+        }
+      }
+    } catch (_) {
+      // Best-effort cleanup.
+    }
+  }
+
+  /// Best-effort deletion of cached `.apk` and `.tmp` files in the updates
+  /// cache directory.
+  Future<void> clearCachedApks() async {
+    try {
+      final updatesDir = await _platform.getUpdatesCacheDirectory();
+      await _deleteApkFilesIn(updatesDir);
+    } catch (_) {
+      // Best-effort cleanup.
+    }
+  }
+
+  Future<void> _deleteApkFilesIn(Directory updatesDir) async {
+    if (!await updatesDir.exists()) return;
+    await for (final entity in updatesDir.list()) {
+      final lower = entity.path.toLowerCase();
+      if (entity is File &&
+          (lower.endsWith('.apk') || lower.endsWith('.tmp'))) {
+        try {
+          await entity.delete();
+        } catch (_) {
+          // Best-effort cleanup.
+        }
+      }
+    }
+  }
 
   /// Queries GitHub Releases `latest` endpoint and compares with installed app.
   Future<UpdateCheckResult> checkForUpdate() async {
@@ -315,6 +459,7 @@ class AppUpdateService {
 
       final data = response.data;
       if (data == null) {
+        await clearCachedApks();
         return UpdateCheckResult(
           status: UpdateCheckStatus.upToDate,
           installedVersion: installed,
@@ -323,6 +468,7 @@ class AppUpdateService {
 
       final release = parseReleaseJson(data);
       if (release == null || !release.version.isNewerThan(installed)) {
+        await clearCachedApks();
         return UpdateCheckResult(
           status: UpdateCheckStatus.upToDate,
           installedVersion: installed,
@@ -337,6 +483,7 @@ class AppUpdateService {
     } on DioException catch (e) {
       final statusCode = e.response?.statusCode;
       if (statusCode == 404) {
+        await clearCachedApks();
         return UpdateCheckResult(
           status: UpdateCheckStatus.upToDate,
           installedVersion: installed,
@@ -446,7 +593,10 @@ class AppUpdateService {
     }
 
     final updatesDir = await _platform.getUpdatesCacheDirectory();
-    final safeName = _sanitizeFileName(release.apkName);
+    final rawCacheName = release.apkName.contains(release.tagName)
+        ? release.apkName
+        : '${release.tagName}_${release.apkName}';
+    final safeName = _sanitizeFileName(rawCacheName);
     final finalPath = p.join(updatesDir.path, safeName);
     final finalFile = File(finalPath);
 
@@ -459,16 +609,7 @@ class AppUpdateService {
     }
 
     // Remove stale APKs / partial downloads before fetching the new one.
-    await for (final entity in updatesDir.list()) {
-      if (entity is File &&
-          (entity.path.endsWith('.apk') || entity.path.endsWith('.tmp'))) {
-        try {
-          await entity.delete();
-        } catch (_) {
-          // Best-effort cleanup.
-        }
-      }
-    }
+    await _deleteApkFilesIn(updatesDir);
 
     final tmpPath = '$finalPath.tmp';
     final tmpFile = File(tmpPath);

@@ -32,6 +32,7 @@ class _FakeAppUpdatePlatform implements AppUpdatePlatform {
     this.isAndroid = true,
     this.installedVersion,
     required this.cacheDir,
+    this.apkMetadata,
   });
 
   @override
@@ -39,10 +40,14 @@ class _FakeAppUpdatePlatform implements AppUpdatePlatform {
 
   final AppVersion? installedVersion;
   final Directory cacheDir;
+  final ApkMetadata? apkMetadata;
   final List<String> installedPaths = [];
 
   @override
   Future<AppVersion?> getInstalledVersion() async => installedVersion;
+
+  @override
+  Future<ApkMetadata?> getApkMetadata(String filePath) async => apkMetadata;
 
   @override
   Future<bool> canRequestPackageInstalls() async => true;
@@ -106,6 +111,13 @@ void main() {
             .isNewerThan(v101),
         isTrue,
       );
+
+      // Same or lower buildNumber (versionCode) is never a newer Android upgrade.
+      final installed0102 = AppVersion.tryParse('0.1.0+2')!;
+      expect(AppVersion.tryParse('v0.1.1+2')!.isNewerThan(installed0102), isFalse);
+      expect(AppVersion.tryParse('v0.2.0+1')!.isNewerThan(installed0102), isFalse);
+      expect(AppVersion.tryParse('v0.1.1+3')!.isNewerThan(installed0102), isTrue);
+      expect(AppVersion.tryParse('v0.1.0+3')!.isNewerThan(installed0102), isTrue);
     });
   });
 
@@ -334,5 +346,175 @@ void main() {
       expect(path2, path1);
       expect(adapter.requestCount, 1);
     });
+
+    test('verifyDownloadedApk detects alreadyInstalled, wrongPackage, and ok',
+        () async {
+      final installed = AppVersion.tryParse('0.1.0+2')!;
+
+      final alreadyInstalledService = AppUpdateService(
+        platform: _FakeAppUpdatePlatform(
+          installedVersion: installed,
+          cacheDir: tempDir,
+          apkMetadata: ApkMetadata(
+            packageName: 'com.takatracker.app',
+            version: AppVersion.tryParse('0.1.1+2')!,
+          ),
+        ),
+      );
+      expect(
+        await alreadyInstalledService.verifyDownloadedApk('/tmp/a.apk', installed),
+        ApkVerificationStatus.alreadyInstalled,
+      );
+
+      final wrongPkgService = AppUpdateService(
+        platform: _FakeAppUpdatePlatform(
+          installedVersion: installed,
+          cacheDir: tempDir,
+          apkMetadata: ApkMetadata(
+            packageName: 'com.other.app',
+            version: AppVersion.tryParse('0.1.2+3')!,
+          ),
+        ),
+      );
+      expect(
+        await wrongPkgService.verifyDownloadedApk('/tmp/b.apk', installed),
+        ApkVerificationStatus.wrongPackage,
+      );
+
+      final okService = AppUpdateService(
+        platform: _FakeAppUpdatePlatform(
+          installedVersion: installed,
+          cacheDir: tempDir,
+          apkMetadata: ApkMetadata(
+            packageName: 'com.takatracker.app',
+            version: AppVersion.tryParse('0.1.2+3')!,
+          ),
+        ),
+      );
+      expect(
+        await okService.verifyDownloadedApk('/tmp/c.apk', installed),
+        ApkVerificationStatus.ok,
+      );
+    });
+
+    test('checkForUpdate cleans up stale cached APKs when upToDate', () async {
+      final staleApk = File(p.join(tempDir.path, 'old_release.apk'));
+      await staleApk.writeAsBytes([1, 2, 3, 4]);
+      final staleTmp = File(p.join(tempDir.path, 'partial.apk.tmp'));
+      await staleTmp.writeAsBytes([5, 6]);
+
+      final dio = Dio()
+        ..httpClientAdapter = _FakeHttpClientAdapter(
+          (_) async => _jsonResponse({
+            'tag_name': 'v0.1.0+2',
+            'draft': false,
+            'prerelease': false,
+            'assets': [
+              {
+                'name': 'taka_tracker-v0.1.0+2-release.apk',
+                'browser_download_url': 'https://example.com/app.apk',
+                'size': 100,
+              },
+            ],
+          }),
+        );
+      final platform = _FakeAppUpdatePlatform(
+        installedVersion: AppVersion.tryParse('0.1.0+2'),
+        cacheDir: tempDir,
+      );
+
+      final result =
+          await AppUpdateService(dio: dio, platform: platform).checkForUpdate();
+      expect(result.status, UpdateCheckStatus.upToDate);
+      expect(await staleApk.exists(), isFalse);
+      expect(await staleTmp.exists(), isFalse);
+    });
+
+    test('downloadApk scopes generic asset names by tagName', () async {
+      final payload = Uint8List.fromList(List<int>.generate(32, (i) => i));
+      final adapter = _FakeHttpClientAdapter(
+        (_) async => ResponseBody.fromBytes(
+          payload,
+          200,
+          headers: {
+            Headers.contentLengthHeader: ['${payload.length}'],
+          },
+        ),
+      );
+      final dio = Dio()..httpClientAdapter = adapter;
+      final platform = _FakeAppUpdatePlatform(
+        installedVersion: AppVersion.tryParse('0.1.0+1'),
+        cacheDir: tempDir,
+      );
+      final service = AppUpdateService(dio: dio, platform: platform);
+
+      final release = AppReleaseInfo(
+        tagName: 'v0.1.2+3',
+        title: 'v0.1.2+3',
+        releaseNotes: 'Notes',
+        version: AppVersion.tryParse('0.1.2+3')!,
+        apkName: 'app-release.apk',
+        apkDownloadUrl: 'https://example.com/app-release.apk',
+        apkSizeBytes: payload.length,
+      );
+
+      final path = await service.downloadApk(release);
+      expect(p.basename(path), 'v0.1.2+3_app-release.apk');
+    });
+
+    test(
+        'cleanupObsoleteCachedApks deletes .tmp and alreadyInstalled/wrongPackage APKs while keeping valid newer APK',
+        () async {
+      final installed = AppVersion.tryParse('0.1.0+2')!;
+      final tmpFile = File(p.join(tempDir.path, 'partial.apk.tmp'));
+      final oldApk = File(p.join(tempDir.path, 'old.apk'));
+      final otherApk = File(p.join(tempDir.path, 'other.apk'));
+      final newerApk = File(p.join(tempDir.path, 'newer.apk'));
+      await tmpFile.writeAsBytes([1]);
+      await oldApk.writeAsBytes([2]);
+      await otherApk.writeAsBytes([3]);
+      await newerApk.writeAsBytes([4]);
+
+      final platform = _CleanupFakePlatform(
+        installedVersion: installed,
+        cacheDir: tempDir,
+        metadataByPath: {
+          oldApk.path: ApkMetadata(
+            packageName: 'com.takatracker.app',
+            version: AppVersion.tryParse('0.1.0+2')!,
+          ),
+          otherApk.path: ApkMetadata(
+            packageName: 'com.other.app',
+            version: AppVersion.tryParse('0.2.0+3')!,
+          ),
+          newerApk.path: ApkMetadata(
+            packageName: 'com.takatracker.app',
+            version: AppVersion.tryParse('0.2.0+3')!,
+          ),
+        },
+      );
+
+      final service = AppUpdateService(platform: platform);
+      await service.cleanupObsoleteCachedApks();
+
+      expect(await tmpFile.exists(), isFalse);
+      expect(await oldApk.exists(), isFalse);
+      expect(await otherApk.exists(), isFalse);
+      expect(await newerApk.exists(), isTrue);
+    });
   });
+}
+
+class _CleanupFakePlatform extends _FakeAppUpdatePlatform {
+  _CleanupFakePlatform({
+    required super.installedVersion,
+    required super.cacheDir,
+    required this.metadataByPath,
+  });
+
+  final Map<String, ApkMetadata> metadataByPath;
+
+  @override
+  Future<ApkMetadata?> getApkMetadata(String filePath) async =>
+      metadataByPath[filePath];
 }

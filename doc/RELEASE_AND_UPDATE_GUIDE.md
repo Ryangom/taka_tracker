@@ -62,9 +62,10 @@ version: MAJOR.MINOR.PATCH+BUILD_NUMBER
 1. **Always increment `+BUILD_NUMBER`** on every release (Android forbids upgrading an installed app to a lower or equal `versionCode`).
 2. **Match the Git/GitHub tag to `pubspec.yaml`:** use `vMAJOR.MINOR.PATCH+BUILD_NUMBER` (for example, `v0.1.1+3` for `version: 0.1.1+3`).
 3. **How version comparison works (`AppVersion.isNewerThan`):**
-   - Compares `major`, then `minor`, then `patch`, and finally `buildNumber`.
+   - Compares `major`, then `minor`, then `patch`, and enforces a strictly greater `buildNumber` (`versionCode`).
    - Installed version is read from Android's `PackageManager` (`versionName` + `versionCode`).
    - Release version is parsed from GitHub's `tag_name` (stripping leading `v`/`V` and any `-prerelease` suffix), falling back to `+<digits>` in the APK asset filename (e.g. `taka_tracker-v0.1.1+3-release.apk`) if the tag omits `+BUILD_NUMBER`.
+   - Before invoking the installer, `AppUpdateDialog` verifies the downloaded APK's package name (`com.takatracker.app`) and compiled `versionCode` against the installed build.
 
 > **Important Pitfall — Tag vs. APK Version Mismatch:**  
 > Never publish a GitHub Release with a tag newer than the `version:` compiled into its attached APK (for example, tag `v0.1.1+2` containing an APK built with `0.1.0+2`). Even after the user installs that APK, `PackageManager` still reports `0.1.0+2`, so `0.1.1+2.isNewerThan(0.1.0+2)` stays `true` and causes an infinite update prompt loop.
@@ -78,7 +79,7 @@ All commands below assume PowerShell in `d:\CODE\taka_tracker`.
 ### Step 1: Database & Backend Migrations (If Changed)
 
 - **Supabase Postgres:** Apply any new SQL files in `supabase/migrations/` to your Supabase project **before** publishing the APK so older and newer clients stay compatible with the database schema and RLS policies.
-- **Local Drift SQLite:** Currently `schemaVersion` is `3` in `lib/data/database/database.dart`. If you bump `schemaVersion`, add the `MigrationStrategy.onUpgrade` step and verify it with tests in `test/data/schema_migration_and_daos_test.dart`.
+- **Local Drift SQLite:** Currently `schemaVersion` is `4` in `lib/data/database/database.dart`. If you bump `schemaVersion`, add the `MigrationStrategy.onUpgrade` step and verify it with tests in `test/data/schema_migration_and_daos_test.dart`.
 
 ### Step 2: Bump Version in `pubspec.yaml`
 

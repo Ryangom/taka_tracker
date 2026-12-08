@@ -1792,4 +1792,146 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get iouMarkPaidHelper =>
       'Settling marks this entry Paid without changing Cash/Bank balances.';
+
+  @override
+  String get accountReconcileIntro =>
+      'Reconciliation logs a neutral Balance Adjustment transaction today, so historical Net Worth and monthly Income/Expense stay untouched.';
+
+  @override
+  String get accountReconcileImpactNone =>
+      'Matches current balance — no adjustment needed';
+
+  @override
+  String accountReconcileImpactAdjust(String delta) {
+    return 'Will log Balance Adjustment: $delta';
+  }
+
+  @override
+  String get csvImportTargetAccountHelper =>
+      'All imported rows will be added to this account.';
+
+  @override
+  String get csvImportHeaderSubtitle =>
+      'Skip row 1 if it contains column names (e.g. Date, Description, Amount).';
+
+  @override
+  String get csvImportSplitSubtitle =>
+      'Turn ON if your bank CSV has separate withdrawal and deposit columns.';
+
+  @override
+  String get csvImportSplitInfoTitle => 'Signed Amount vs Debit/Credit';
+
+  @override
+  String get csvImportSplitInfoBody =>
+      'Single Amount: one signed column where negative is an Expense and positive is Income. Split: two columns where withdrawals and deposits appear separately — turn this ON when your bank uses Debit/Credit columns.';
+
+  @override
+  String get csvImportSplitInfoExample =>
+      'Split: Debit 500 (expense), Credit 1,200 (income).';
+
+  @override
+  String get csvImportDateHelper =>
+      'Transaction date (supports DD/MM/YYYY, YYYY-MM-DD, etc.).';
+
+  @override
+  String get csvImportDescriptionHelper =>
+      'Merchant or narration text (optional).';
+
+  @override
+  String get csvImportAmountHelper =>
+      'Negative values import as Expense, positive as Income (unless Type column is set).';
+
+  @override
+  String get csvImportDebitHelper =>
+      'Withdrawals or expenses taken out of the account.';
+
+  @override
+  String get csvImportCreditHelper =>
+      'Deposits or income paid into the account.';
+
+  @override
+  String get csvImportTypeHelper =>
+      'Overrides amount sign when values say Debit/Expense or Credit/Income.';
+
+  @override
+  String get csvImportCategoryHelper =>
+      'Leave as None to auto-assign default categories.';
+
+  @override
+  String get authFullNameHint => 'e.g. Tanvir Ahmed';
+
+  @override
+  String get authFullNameHelper => 'Shown in your profile and settings';
+
+  @override
+  String get authEmailHint => 'name@example.com';
+
+  @override
+  String get authEmailHelper =>
+      'Used for cloud sync sign-in and password recovery';
+
+  @override
+  String get authPasswordHelperRegister => 'At least 6 characters';
+
+  @override
+  String get authPasswordHelperSignIn => 'Enter your account password';
+
+  @override
+  String get authConfirmPasswordHelper => 'Re-enter your password to confirm';
+
+  @override
+  String get authOfflineCaption =>
+      'Data stays on this device only. You can sign in anytime later to sync.';
+
+  @override
+  String get changePasswordCurrentHelper =>
+      'Verifies your identity before updating';
+
+  @override
+  String get changePasswordNewHelper =>
+      'Min 6 characters — mix uppercase, numbers & symbols for Strong';
+
+  @override
+  String get changePasswordConfirmHelper =>
+      'Re-enter your new password to match';
+
+  @override
+  String get settingsTrackingStartHelper =>
+      'Anchor date for opening balances & loan EMI counts';
+
+  @override
+  String get settingsLeadDaysSubtitle =>
+      'Applies to EMI, credit card, recurring bill, and IOU due reminders.';
+
+  @override
+  String get settingsMainBankHelper =>
+      'Used as default source account for income, transfers, EMIs, and savings';
+
+  @override
+  String get settingsPinStorageNote =>
+      'Stored only on this device — not synced to cloud';
+
+  @override
+  String get settingsFullNameHelper =>
+      'Displayed in your Profile and Sync screens';
+
+  @override
+  String get onboardingCashBalanceHelper =>
+      'Money currently in your wallet — enter 0 if unsure';
+
+  @override
+  String get onboardingBankNameHelper =>
+      'Primary = default account for salary, EMIs & savings; editable anytime';
+
+  @override
+  String get onboardingBankBalanceHelper =>
+      'Current balance in this bank — 0 or negative overdraft is fine';
+
+  @override
+  String get onboardingWalletNameHelper =>
+      'Name of your mobile wallet (editable anytime)';
+
+  @override
+  String get onboardingWalletHelper =>
+      'Current balance in bKash, Nagad, or Rocket';
 }

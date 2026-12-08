@@ -1805,4 +1805,146 @@ class AppLocalizationsBn extends AppLocalizations {
   @override
   String get iouMarkPaidHelper =>
       'নিষ্পত্তি করলে এই এন্ট্রি পরিশোধিত হয়, নগদ/ব্যাংক ব্যালেন্স বদলায় না।';
+
+  @override
+  String get accountReconcileIntro =>
+      'সমন্বয় আজকের তারিখে একটি নিরপেক্ষ ব্যালেন্স সমন্বয় লেনদেন লগ করে, ফলে অতীতের নিট সম্পদ ও মাসিক আয়/ব্যয় অপরিবর্তিত থাকে।';
+
+  @override
+  String get accountReconcileImpactNone =>
+      'বর্তমান ব্যালেন্সের সাথে মিলে গেছে — কোনো সমন্বয় দরকার নেই';
+
+  @override
+  String accountReconcileImpactAdjust(String delta) {
+    return 'ব্যালেন্স সমন্বয় লগ হবে: $delta';
+  }
+
+  @override
+  String get csvImportTargetAccountHelper =>
+      'সব আমদানি করা সারি এই অ্যাকাউন্টে যোগ হবে।';
+
+  @override
+  String get csvImportHeaderSubtitle =>
+      'প্রথম সারিতে কলামের নাম থাকলে (যেমন Date, Description, Amount) সেটি বাদ দিন।';
+
+  @override
+  String get csvImportSplitSubtitle =>
+      'আপনার ব্যাংক CSV-তে আলাদা উত্তোলন ও জমা কলাম থাকলে চালু করুন।';
+
+  @override
+  String get csvImportSplitInfoTitle =>
+      'সাইনযুক্ত অ্যামাউন্ট বনাম ডেবিট/ক্রেডিট';
+
+  @override
+  String get csvImportSplitInfoBody =>
+      'একক অ্যামাউন্ট: একটি সাইনযুক্ত কলাম যেখানে ঋণাত্মক মানে খরচ আর ধনাত্মক মানে আয়। বিভক্ত: দুটি কলাম যেখানে উত্তোলন ও জমা আলাদা থাকে — ব্যাংকে Debit/Credit কলাম থাকলে এটি চালু করুন।';
+
+  @override
+  String get csvImportSplitInfoExample =>
+      'বিভক্ত: ডেবিট ৫০০ (খরচ), ক্রেডিট ১,২০০ (আয়)।';
+
+  @override
+  String get csvImportDateHelper =>
+      'লেনদেনের তারিখ (DD/MM/YYYY, YYYY-MM-DD ইত্যাদি সমর্থিত)।';
+
+  @override
+  String get csvImportDescriptionHelper =>
+      'মার্চেন্ট বা বিবরণী টেক্সট (ঐচ্ছিক)।';
+
+  @override
+  String get csvImportAmountHelper =>
+      'ঋণাত্মক মান খরচ হিসেবে এবং ধনাত্মক মান আয় হিসেবে আমদানি হয় (Type কলাম না থাকলে)।';
+
+  @override
+  String get csvImportDebitHelper =>
+      'অ্যাকাউন্ট থেকে বের হওয়া উত্তোলন বা খরচ।';
+
+  @override
+  String get csvImportCreditHelper => 'অ্যাকাউন্টে জমা হওয়া আমানত বা আয়।';
+
+  @override
+  String get csvImportTypeHelper =>
+      'মান Debit/Expense বা Credit/Income হলে অ্যামাউন্টের সাইন ওভাররাইড করে।';
+
+  @override
+  String get csvImportCategoryHelper =>
+      'ডিফল্ট ক্যাটাগরি স্বয়ংক্রিয়ভাবে দিতে None রাখুন।';
+
+  @override
+  String get authFullNameHint => 'যেমন: তানভীর আহমেদ';
+
+  @override
+  String get authFullNameHelper => 'আপনার প্রোফাইল ও সেটিংসে দেখানো হয়';
+
+  @override
+  String get authEmailHint => 'name@example.com';
+
+  @override
+  String get authEmailHelper =>
+      'ক্লাউড সিঙ্ক সাইন-ইন ও পাসওয়ার্ড রিকভারিতে ব্যবহৃত হয়';
+
+  @override
+  String get authPasswordHelperRegister => 'কমপক্ষে ৬ অক্ষর';
+
+  @override
+  String get authPasswordHelperSignIn => 'আপনার অ্যাকাউন্টের পাসওয়ার্ড লিখুন';
+
+  @override
+  String get authConfirmPasswordHelper =>
+      'নিশ্চিত করতে পাসওয়ার্ডটি আবার লিখুন';
+
+  @override
+  String get authOfflineCaption =>
+      'ডেটা শুধু এই ডিভাইসে থাকবে। পরে যেকোনো সময় সাইন ইন করে সিঙ্ক করতে পারবেন।';
+
+  @override
+  String get changePasswordCurrentHelper =>
+      'হালনাগাদের আগে আপনার পরিচয় যাচাই করে';
+
+  @override
+  String get changePasswordNewHelper =>
+      'কমপক্ষে ৬ অক্ষর — Strong পেতে বড় হাতের অক্ষর, সংখ্যা ও চিহ্ন মেশান';
+
+  @override
+  String get changePasswordConfirmHelper =>
+      'মিল রাখতে নতুন পাসওয়ার্ডটি আবার লিখুন';
+
+  @override
+  String get settingsTrackingStartHelper =>
+      'প্রারম্ভিক ব্যালেন্স ও ঋণ ইএমআই গণনার ভিত্তি তারিখ';
+
+  @override
+  String get settingsLeadDaysSubtitle =>
+      'ইএমআই, ক্রেডিট কার্ড, নিয়মিত বিল ও পাবো/দিবো রিমাইন্ডারে প্রযোজ্য।';
+
+  @override
+  String get settingsMainBankHelper =>
+      'আয়, স্থানান্তর, ইএমআই ও সঞ্চয়ের ডিফল্ট উৎস অ্যাকাউন্ট হিসেবে ব্যবহৃত হয়';
+
+  @override
+  String get settingsPinStorageNote =>
+      'শুধু এই ডিভাইসে সংরক্ষিত — ক্লাউডে সিঙ্ক হয় না';
+
+  @override
+  String get settingsFullNameHelper =>
+      'আপনার প্রোফাইল ও সিঙ্ক স্ক্রিনে দেখানো হয়';
+
+  @override
+  String get onboardingCashBalanceHelper =>
+      'বর্তমানে ওয়ালেটে থাকা টাকা — নিশ্চিত না হলে ০ লিখুন';
+
+  @override
+  String get onboardingBankNameHelper =>
+      'প্রধান = বেতন, ইএমআই ও সঞ্চয়ের ডিফল্ট অ্যাকাউন্ট; যেকোনো সময় সম্পাদনাযোগ্য';
+
+  @override
+  String get onboardingBankBalanceHelper =>
+      'এই ব্যাংকের বর্তমান ব্যালেন্স — ০ বা ঋণাত্মক ওভারড্রাফটও দেওয়া যাবে';
+
+  @override
+  String get onboardingWalletNameHelper =>
+      'আপনার মোবাইল ওয়ালেটের নাম (যেকোনো সময় সম্পাদনাযোগ্য)';
+
+  @override
+  String get onboardingWalletHelper => 'বিকাশ, নগদ বা রকেটে বর্তমান ব্যালেন্স';
 }

@@ -10,7 +10,7 @@ import 'package:taka_tracker/presentation/providers.dart';
 import 'package:taka_tracker/presentation/screens/home/dashboard_breakdown_sheet.dart';
 import 'package:taka_tracker/presentation/screens/home/home_screen.dart';
 
-Future<AppDatabase> _seededDb() async {
+Future<AppDatabase> _seededDb({DateTime? meghnaDue, DateTime? bkashDue}) async {
   final db = AppDatabase.forTesting(NativeDatabase.memory());
   for (final a in SeedData.accounts()) {
     await db.accountsDao.upsert(
@@ -24,12 +24,17 @@ Future<AppDatabase> _seededDb() async {
     );
   }
   for (final l in SeedData.loans()) {
+    final override = switch (l.id) {
+      'seed-meghna' => meghnaDue,
+      'seed-bkash' => bkashDue,
+      _ => null,
+    };
     await db.loansDao.upsert(
       id: l.id,
       name: l.name,
       type: 'EMI',
       monthlyEmi: l.monthlyEmi,
-      firstDueDate: l.firstDueDate,
+      firstDueDate: override ?? l.firstDueDate,
       installmentsRemainingAtStart: l.installmentsRemainingAtStart,
     );
   }
@@ -43,7 +48,8 @@ Future<AppDatabase> _seededDb() async {
     );
   }
   for (final b in SeedData.budgetLines()) {
-    await db.budgetDao.upsert(id: b.id, category: b.category, monthlyBudget: b.monthlyBudget);
+    await db.budgetDao
+        .upsert(id: b.id, category: b.category, monthlyBudget: b.monthlyBudget);
   }
   await db.categoriesDao.seedDefaultsIfEmpty();
   await db.settingsDao.putDate('trackingStartDate', SeedData.trackingStart);
@@ -64,7 +70,15 @@ Widget _wrap(AppDatabase db) {
 void main() {
   testWidgets('shows Net Position and Safe to Spend from seed data',
       (tester) async {
-    final db = await _seededDb();
+    // Pin both first EMIs inside the 30-day window so the expected totals do
+    // not drift as the real clock advances past the fixed seed dates.
+    final today = DateTime.now().toUtc();
+    final db = await _seededDb(
+      meghnaDue: DateTime.utc(today.year, today.month, today.day)
+          .add(const Duration(days: 5)),
+      bkashDue: DateTime.utc(today.year, today.month, today.day)
+          .add(const Duration(days: 10)),
+    );
     addTearDown(db.close);
     await tester.pumpWidget(_wrap(db));
     await tester.pumpAndSettle();

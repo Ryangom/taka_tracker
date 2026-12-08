@@ -21,6 +21,7 @@ import '../../../domain/calculators/report_calculator.dart';
 import '../../../domain/entities/entities.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
+import '../../widgets/form_help.dart';
 import '../../widgets/month_selector_bar.dart';
 import '../../widgets/responsive_layout.dart';
 
@@ -694,7 +695,9 @@ class _BackupExportScreenState extends ConsumerState<BackupExportScreen> {
                                   constraints.maxWidth < 360;
                           return Column(
                             children: [
-                              for (var i = 0; i < _savedBackups.length; i++) ...[
+                              for (var i = 0;
+                                  i < _savedBackups.length;
+                                  i++) ...[
                                 if (i > 0) const Divider(height: 16),
                                 _SavedBackupRow(
                                   entry: _savedBackups[i],
@@ -1003,9 +1006,8 @@ class _ImportPreviewDialog extends StatelessWidget {
           child: Text(l10n?.actionCancel ?? 'Cancel'),
         ),
         FilledButton(
-          onPressed: preview.hasErrors
-              ? null
-              : () => Navigator.of(context).pop(true),
+          onPressed:
+              preview.hasErrors ? null : () => Navigator.of(context).pop(true),
           child: const Text('Merge into App'),
         ),
       ],
@@ -1170,9 +1172,12 @@ class _CsvImportDialogState extends State<_CsvImportDialog> {
               DropdownButtonFormField<String>(
                 initialValue: _selectedAccount,
                 isExpanded: true,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Target Account',
-                  prefixIcon: Icon(Icons.account_balance_wallet_outlined),
+                  prefixIcon: const Icon(Icons.account_balance_wallet_outlined),
+                  helperText: l10n?.csvImportTargetAccountHelper ??
+                      'All imported rows will be added to this account.',
+                  helperMaxLines: 2,
                 ),
                 items: [
                   for (final a in widget.accounts)
@@ -1192,13 +1197,41 @@ class _CsvImportDialogState extends State<_CsvImportDialog> {
                 contentPadding: EdgeInsets.zero,
                 dense: true,
                 title: const Text('First row is header'),
+                subtitle: Text(
+                  l10n?.csvImportHeaderSubtitle ??
+                      'Skip row 1 if it contains column names (e.g. Date, '
+                          'Description, Amount).',
+                ),
                 value: _hasHeader,
                 onChanged: (v) => setState(() => _hasHeader = v),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 dense: true,
-                title: const Text('Separate Debit & Credit columns'),
+                title: Row(
+                  children: [
+                    const Expanded(
+                      child: Text('Separate Debit & Credit columns'),
+                    ),
+                    FieldInfoButton(
+                      title: l10n?.csvImportSplitInfoTitle ??
+                          'Signed Amount vs Debit/Credit',
+                      body: l10n?.csvImportSplitInfoBody ??
+                          'Single Amount: one signed column where negative is '
+                              'an Expense and positive is Income. Split: two '
+                              'columns where withdrawals and deposits appear '
+                              'separately — turn this ON when your bank uses '
+                              'Debit/Credit columns.',
+                      example: l10n?.csvImportSplitInfoExample ??
+                          'Split: Debit 500 (expense), Credit 1,200 (income).',
+                    ),
+                  ],
+                ),
+                subtitle: Text(
+                  l10n?.csvImportSplitSubtitle ??
+                      'Turn ON if your bank CSV has separate withdrawal and '
+                          'deposit columns.',
+                ),
                 value: _splitDebitCredit,
                 onChanged: (v) {
                   setState(() {
@@ -1215,7 +1248,13 @@ class _CsvImportDialogState extends State<_CsvImportDialog> {
               DropdownButtonFormField<int>(
                 initialValue: _dateCol,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Date Column'),
+                decoration: InputDecoration(
+                  labelText: 'Date Column',
+                  helperText: l10n?.csvImportDateHelper ??
+                      'Transaction date (supports DD/MM/YYYY, YYYY-MM-DD, '
+                          'etc.).',
+                  helperMaxLines: 2,
+                ),
                 items: requiredColItems,
                 onChanged: (v) {
                   if (v != null) setState(() => _dateCol = v);
@@ -1225,8 +1264,11 @@ class _CsvImportDialogState extends State<_CsvImportDialog> {
               DropdownButtonFormField<int?>(
                 initialValue: _descriptionCol,
                 isExpanded: true,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Description Column',
+                  helperText: l10n?.csvImportDescriptionHelper ??
+                      'Merchant or narration text (optional).',
+                  helperMaxLines: 2,
                 ),
                 items: optionalColItems,
                 onChanged: (v) => setState(() => _descriptionCol = v),
@@ -1236,7 +1278,13 @@ class _CsvImportDialogState extends State<_CsvImportDialog> {
                 DropdownButtonFormField<int>(
                   initialValue: _amountCol,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Amount Column'),
+                  decoration: InputDecoration(
+                    labelText: 'Amount Column',
+                    helperText: l10n?.csvImportAmountHelper ??
+                        'Negative values import as Expense, positive as '
+                            'Income (unless Type column is set).',
+                    helperMaxLines: 2,
+                  ),
                   items: requiredColItems,
                   onChanged: (v) {
                     if (v != null) setState(() => _amountCol = v);
@@ -1246,8 +1294,11 @@ class _CsvImportDialogState extends State<_CsvImportDialog> {
                 DropdownButtonFormField<int?>(
                   initialValue: _debitCol,
                   isExpanded: true,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Debit / Expense Column',
+                    helperText: l10n?.csvImportDebitHelper ??
+                        'Withdrawals or expenses taken out of the account.',
+                    helperMaxLines: 2,
                   ),
                   items: optionalColItems,
                   onChanged: (v) => setState(() => _debitCol = v),
@@ -1256,8 +1307,11 @@ class _CsvImportDialogState extends State<_CsvImportDialog> {
                 DropdownButtonFormField<int?>(
                   initialValue: _creditCol,
                   isExpanded: true,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Credit / Income Column',
+                    helperText: l10n?.csvImportCreditHelper ??
+                        'Deposits or income paid into the account.',
+                    helperMaxLines: 2,
                   ),
                   items: optionalColItems,
                   onChanged: (v) => setState(() => _creditCol = v),
@@ -1267,8 +1321,12 @@ class _CsvImportDialogState extends State<_CsvImportDialog> {
               DropdownButtonFormField<int?>(
                 initialValue: _typeCol,
                 isExpanded: true,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Type Column (Optional)',
+                  helperText: l10n?.csvImportTypeHelper ??
+                      'Overrides amount sign when values say Debit/Expense or '
+                          'Credit/Income.',
+                  helperMaxLines: 2,
                 ),
                 items: optionalColItems,
                 onChanged: (v) => setState(() => _typeCol = v),
@@ -1277,8 +1335,11 @@ class _CsvImportDialogState extends State<_CsvImportDialog> {
               DropdownButtonFormField<int?>(
                 initialValue: _categoryCol,
                 isExpanded: true,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Category Column (Optional)',
+                  helperText: l10n?.csvImportCategoryHelper ??
+                      'Leave as None to auto-assign default categories.',
+                  helperMaxLines: 2,
                 ),
                 items: optionalColItems,
                 onChanged: (v) => setState(() => _categoryCol = v),

@@ -473,6 +473,27 @@ final recurringViewsProvider =
   }
 });
 
+/// Streams all active (non-deleted) To-Do tasks.
+final todoViewsProvider =
+    StreamProvider<List<TodoTaskView>>((ref) async* {
+  final db = ref.watch(databaseProvider);
+  await for (final list in db.todosDao.watchActive()) {
+    yield list.map(_todoView).toList();
+  }
+});
+
+TodoTaskView _todoView(TodoTask t) => TodoTaskView(
+      id: t.id,
+      title: t.title,
+      notes: t.notes,
+      dueDate: t.dueDate,
+      dueTimeMinutes: t.dueTimeMinutes,
+      priority: TodoPriority.fromName(t.priority),
+      isDone: t.isDone,
+      completedAt: t.completedAt,
+      sortOrder: t.sortOrder,
+    );
+
 /// Streams all active (non-deleted) Pabo / Dibo (IOU) entries.
 final iouViewsProvider = StreamProvider<List<IouView>>((ref) async* {
   final db = ref.watch(databaseProvider);

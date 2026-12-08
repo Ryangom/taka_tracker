@@ -82,10 +82,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           key: formKey,
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text(
                 'Choose a 4-digit PIN to unlock Taka Tracker. You can also use '
                 'device biometrics when supported.',
+              ),
+              const SizedBox(height: 6),
+              Text(
+                l10n?.settingsPinStorageNote ??
+                    'Stored only on this device — not synced to cloud',
+                style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                    ),
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -191,8 +200,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Future<void> _pickMainBankAccount() async {
     final accounts = await ref.read(accountViewsProvider.future);
-    final banks =
-        accounts.where((a) => a.type == AccountType.bank).toList();
+    final banks = accounts.where((a) => a.type == AccountType.bank).toList();
     if (!mounted) return;
 
     if (banks.isEmpty) {
@@ -213,8 +221,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       final existingMainId = await settingsDao.getMainBankAccountId();
       final updated = await ref.read(accountViewsProvider.future);
       if (!mounted) return;
-      final createdAccount =
-          updated.where((a) => a.id == result).firstOrNull;
+      final createdAccount = updated.where((a) => a.id == result).firstOrNull;
       if (existingMainId == null &&
           createdAccount != null &&
           createdAccount.type == AccountType.bank) {
@@ -239,7 +246,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Text(
+                l10n?.settingsMainBankHelper ??
+                    'Used as default source account for income, transfers, '
+                        'EMIs, and savings',
+                style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                    ),
+              ),
+              const SizedBox(height: 8),
               for (final bank in banks)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -283,10 +300,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Future<void> _setMainBank(AccountView bank) async {
-    await ref
-        .read(databaseProvider)
-        .settingsDao
-        .setMainBankAccountId(bank.id);
+    await ref.read(databaseProvider).settingsDao.setMainBankAccountId(bank.id);
     unawaited(ref.read(syncControllerProvider.notifier).syncNow());
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -312,6 +326,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             decoration: InputDecoration(
               labelText: l10n?.settingsFullName ?? 'Full Name',
               hintText: 'Your display name',
+              helperText: l10n?.settingsFullNameHelper ??
+                  'Displayed in your Profile and Sync screens',
             ),
             validator: (v) {
               if (v == null || v.trim().isEmpty) {
@@ -472,7 +488,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final banglaDigits = ref.watch(banglaDigitsProvider);
     final privacyMode = ref.watch(privacyModeProvider);
     final appLockEnabled = ref.watch(appLockEnabledProvider);
-    final pendingCount = ref.watch(pendingOutboxCountProvider).asData?.value ?? 0;
+    final pendingCount =
+        ref.watch(pendingOutboxCountProvider).asData?.value ?? 0;
     final scheduledReminders =
         ref.watch(scheduledRemindersProvider).asData?.value ??
             const <ScheduledReminder>[];
@@ -485,10 +502,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
 
     final rawThemeMode = settingsMap['themeMode'];
-    final selectedTheme =
-        (rawThemeMode == 'light' || rawThemeMode == 'dark')
-            ? rawThemeMode!
-            : 'system';
+    final selectedTheme = (rawThemeMode == 'light' || rawThemeMode == 'dark')
+        ? rawThemeMode!
+        : 'system';
 
     final selectedLocale = localeCode == 'bn' ? 'bn' : 'en';
     final selectedGrouping = numberGrouping == 'en_US' ? 'en_US' : 'en_IN';
@@ -503,7 +519,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             3)
         .clamp(0, 14);
 
-    final fullName = (user?.userMetadata?['full_name'] as String?)?.trim() ?? '';
+    final fullName =
+        (user?.userMetadata?['full_name'] as String?)?.trim() ?? '';
     final email = user?.email ?? (l10n?.labelNotSignedIn ?? 'Not signed in');
 
     return Scaffold(
@@ -804,7 +821,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     title: Text(
                       l10n?.settingsTrackingStartDate ?? 'Tracking Start Date',
                     ),
-                    subtitle: Text(_dateFmt.format(trackingStart.toLocal())),
+                    subtitle: Text(
+                      '${_dateFmt.format(trackingStart.toLocal())}\n'
+                      '${l10n?.settingsTrackingStartHelper ?? 'Anchor date for opening balances & loan EMI counts'}',
+                    ),
+                    isThreeLine: true,
                     trailing: const Icon(Icons.edit_calendar_outlined),
                     onTap: () => _pickTrackingStartDate(trackingStart),
                   ),
@@ -829,6 +850,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                       ? (l10n?.settingsSameDay ??
                                           'Same day (0 days)')
                                       : '$leadDays ${leadDays == 1 ? 'day' : 'days'} before due date',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                Text(
+                                  l10n?.settingsLeadDaysSubtitle ??
+                                      'Applies to EMI, credit card, recurring '
+                                          'bill, and IOU due reminders.',
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: theme.colorScheme.onSurfaceVariant,
                                   ),

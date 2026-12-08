@@ -186,6 +186,8 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                                 labelText: l10n?.changePasswordCurrent ??
                                     'Current Password',
                                 prefixIcon: const Icon(Icons.lock_outline),
+                                helperText: l10n?.changePasswordCurrentHelper ??
+                                    'Verifies your identity before updating',
                                 suffixIcon: IconButton(
                                   icon: Icon(
                                     _obscureCurrent
@@ -214,6 +216,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                                 labelText:
                                     l10n?.changePasswordNew ?? 'New Password',
                                 prefixIcon: const Icon(Icons.vpn_key_outlined),
+                                helperText: l10n?.changePasswordNewHelper ??
+                                    'Min 6 characters — mix uppercase, numbers '
+                                        '& symbols for Strong',
                                 suffixIcon: IconButton(
                                   icon: Icon(
                                     _obscureNew
@@ -250,6 +255,8 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                                     'Confirm New Password',
                                 prefixIcon:
                                     const Icon(Icons.verified_user_outlined),
+                                helperText: l10n?.changePasswordConfirmHelper ??
+                                    'Re-enter your new password to match',
                                 suffixIcon: IconButton(
                                   icon: Icon(
                                     _obscureConfirm

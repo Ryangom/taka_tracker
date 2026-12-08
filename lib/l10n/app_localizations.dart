@@ -3357,6 +3357,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settling marks this entry Paid without changing Cash/Bank balances.'**
   String get iouMarkPaidHelper;
+
+  /// No description provided for @accountReconcileIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconciliation logs a neutral Balance Adjustment transaction today, so historical Net Worth and monthly Income/Expense stay untouched.'**
+  String get accountReconcileIntro;
+
+  /// No description provided for @accountReconcileImpactNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Matches current balance — no adjustment needed'**
+  String get accountReconcileImpactNone;
+
+  /// No description provided for @accountReconcileImpactAdjust.
+  ///
+  /// In en, this message translates to:
+  /// **'Will log Balance Adjustment: {delta}'**
+  String accountReconcileImpactAdjust(String delta);
+
+  /// No description provided for @csvImportTargetAccountHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'All imported rows will be added to this account.'**
+  String get csvImportTargetAccountHelper;
+
+  /// No description provided for @csvImportHeaderSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip row 1 if it contains column names (e.g. Date, Description, Amount).'**
+  String get csvImportHeaderSubtitle;
+
+  /// No description provided for @csvImportSplitSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn ON if your bank CSV has separate withdrawal and deposit columns.'**
+  String get csvImportSplitSubtitle;
+
+  /// No description provided for @csvImportSplitInfoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed Amount vs Debit/Credit'**
+  String get csvImportSplitInfoTitle;
+
+  /// No description provided for @csvImportSplitInfoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Single Amount: one signed column where negative is an Expense and positive is Income. Split: two columns where withdrawals and deposits appear separately — turn this ON when your bank uses Debit/Credit columns.'**
+  String get csvImportSplitInfoBody;
+
+  /// No description provided for @csvImportSplitInfoExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Split: Debit 500 (expense), Credit 1,200 (income).'**
+  String get csvImportSplitInfoExample;
+
+  /// No description provided for @csvImportDateHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction date (supports DD/MM/YYYY, YYYY-MM-DD, etc.).'**
+  String get csvImportDateHelper;
+
+  /// No description provided for @csvImportDescriptionHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Merchant or narration text (optional).'**
+  String get csvImportDescriptionHelper;
+
+  /// No description provided for @csvImportAmountHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Negative values import as Expense, positive as Income (unless Type column is set).'**
+  String get csvImportAmountHelper;
+
+  /// No description provided for @csvImportDebitHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawals or expenses taken out of the account.'**
+  String get csvImportDebitHelper;
+
+  /// No description provided for @csvImportCreditHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposits or income paid into the account.'**
+  String get csvImportCreditHelper;
+
+  /// No description provided for @csvImportTypeHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Overrides amount sign when values say Debit/Expense or Credit/Income.'**
+  String get csvImportTypeHelper;
+
+  /// No description provided for @csvImportCategoryHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave as None to auto-assign default categories.'**
+  String get csvImportCategoryHelper;
+
+  /// No description provided for @authFullNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Tanvir Ahmed'**
+  String get authFullNameHint;
+
+  /// No description provided for @authFullNameHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown in your profile and settings'**
+  String get authFullNameHelper;
+
+  /// No description provided for @authEmailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'name@example.com'**
+  String get authEmailHint;
+
+  /// No description provided for @authEmailHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Used for cloud sync sign-in and password recovery'**
+  String get authEmailHelper;
+
+  /// No description provided for @authPasswordHelperRegister.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 6 characters'**
+  String get authPasswordHelperRegister;
+
+  /// No description provided for @authPasswordHelperSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your account password'**
+  String get authPasswordHelperSignIn;
+
+  /// No description provided for @authConfirmPasswordHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-enter your password to confirm'**
+  String get authConfirmPasswordHelper;
+
+  /// No description provided for @authOfflineCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Data stays on this device only. You can sign in anytime later to sync.'**
+  String get authOfflineCaption;
+
+  /// No description provided for @changePasswordCurrentHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifies your identity before updating'**
+  String get changePasswordCurrentHelper;
+
+  /// No description provided for @changePasswordNewHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Min 6 characters — mix uppercase, numbers & symbols for Strong'**
+  String get changePasswordNewHelper;
+
+  /// No description provided for @changePasswordConfirmHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-enter your new password to match'**
+  String get changePasswordConfirmHelper;
+
+  /// No description provided for @settingsTrackingStartHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Anchor date for opening balances & loan EMI counts'**
+  String get settingsTrackingStartHelper;
+
+  /// No description provided for @settingsLeadDaysSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to EMI, credit card, recurring bill, and IOU due reminders.'**
+  String get settingsLeadDaysSubtitle;
+
+  /// No description provided for @settingsMainBankHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Used as default source account for income, transfers, EMIs, and savings'**
+  String get settingsMainBankHelper;
+
+  /// No description provided for @settingsPinStorageNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored only on this device — not synced to cloud'**
+  String get settingsPinStorageNote;
+
+  /// No description provided for @settingsFullNameHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Displayed in your Profile and Sync screens'**
+  String get settingsFullNameHelper;
+
+  /// No description provided for @onboardingCashBalanceHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Money currently in your wallet — enter 0 if unsure'**
+  String get onboardingCashBalanceHelper;
+
+  /// No description provided for @onboardingBankNameHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary = default account for salary, EMIs & savings; editable anytime'**
+  String get onboardingBankNameHelper;
+
+  /// No description provided for @onboardingBankBalanceHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Current balance in this bank — 0 or negative overdraft is fine'**
+  String get onboardingBankBalanceHelper;
+
+  /// No description provided for @onboardingWalletNameHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of your mobile wallet (editable anytime)'**
+  String get onboardingWalletNameHelper;
+
+  /// No description provided for @onboardingWalletHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Current balance in bKash, Nagad, or Rocket'**
+  String get onboardingWalletHelper;
 }
 
 class _AppLocalizationsDelegate

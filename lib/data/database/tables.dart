@@ -159,6 +159,29 @@ class Ious extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Personal task list / time-based planning ("To-Do").
+///
+/// Tasks are independent of money: completing one never touches accounts,
+/// budgets, or reports. [dueDate] and [dueTimeMinutes] drive the Today /
+/// Upcoming / Overdue sections and reminders.
+class TodoTasks extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get updatedAt => dateTime()();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+
+  TextColumn get title => text()();
+  TextColumn get notes => text().nullable()();
+  DateTimeColumn get dueDate => dateTime().nullable()();
+  IntColumn get dueTimeMinutes => integer().nullable()(); // 0–1439 (minute of day)
+  TextColumn get priority => text().withDefault(const Constant('medium'))();
+  BoolColumn get isDone => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get completedAt => dateTime().nullable()();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Outbox for sync (Phase 4). Each row = one local change pending push.
 class SyncOutbox extends Table {
   IntColumn get id => integer().autoIncrement()();

@@ -73,8 +73,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           .firstOrNull;
       final walletAcc = existingAccounts
           .where(
-            (a) =>
-                a.id == StarterAccountIds.bkash || a.type == 'mobileWallet',
+            (a) => a.id == StarterAccountIds.bkash || a.type == 'mobileWallet',
           )
           .firstOrNull;
 
@@ -722,10 +721,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     enabled: !_startAtZero,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Cash Opening Balance (৳)',
                       hintText: '0',
                       prefixText: '৳ ',
+                      helperText: l10n?.onboardingCashBalanceHelper ??
+                          'Money currently in your wallet — enter 0 if unsure',
                     ),
                   ),
                 ],
@@ -779,9 +780,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     key: const Key('onboarding_bank_name'),
                     controller: _bankNameCtrl,
                     textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Bank Name',
                       hintText: 'e.g. BRAC Bank, City Bank, DBBL',
+                      helperText: l10n?.onboardingBankNameHelper ??
+                          'Primary = default account for salary, EMIs & '
+                              'savings; editable anytime',
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -791,10 +795,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     enabled: !_startAtZero,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Bank Opening Balance (৳)',
                       hintText: '0',
                       prefixText: '৳ ',
+                      helperText: l10n?.onboardingBankBalanceHelper ??
+                          'Current balance in this bank — 0 or negative '
+                              'overdraft is fine',
                     ),
                   ),
                 ],
@@ -829,9 +836,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     key: const Key('onboarding_wallet_name'),
                     controller: _walletNameCtrl,
                     textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Wallet Name',
                       hintText: 'e.g. bKash Wallet, Nagad, Rocket',
+                      helperText: l10n?.onboardingWalletNameHelper ??
+                          'Name of your mobile wallet (editable anytime)',
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -841,10 +850,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     enabled: !_startAtZero,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Wallet Opening Balance (৳)',
                       hintText: '0',
                       prefixText: '৳ ',
+                      helperText: l10n?.onboardingWalletHelper ??
+                          'Current balance in bKash, Nagad, or Rocket',
                     ),
                   ),
                 ],

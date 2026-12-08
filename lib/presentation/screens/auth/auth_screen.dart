@@ -196,7 +196,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       ),
                       ButtonSegment(
                         value: _AuthMode.register,
-                        label: Text(l10n?.authCreateAccount ?? 'Create Account'),
+                        label:
+                            Text(l10n?.authCreateAccount ?? 'Create Account'),
                         icon: const Icon(Icons.person_add_alt_1_rounded),
                       ),
                     ],
@@ -248,6 +249,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                   labelText:
                                       l10n?.settingsFullName ?? 'Full Name',
                                   prefixIcon: const Icon(Icons.person_outline),
+                                  hintText: l10n?.authFullNameHint ??
+                                      'e.g. Tanvir Ahmed',
+                                  helperText: l10n?.authFullNameHelper ??
+                                      'Shown in your profile and settings',
                                 ),
                                 validator: (v) {
                                   if (v == null || v.trim().isEmpty) {
@@ -266,6 +271,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               decoration: InputDecoration(
                                 labelText: l10n?.authEmail ?? 'Email',
                                 prefixIcon: const Icon(Icons.email_outlined),
+                                hintText:
+                                    l10n?.authEmailHint ?? 'name@example.com',
+                                helperText: l10n?.authEmailHelper ??
+                                    'Used for cloud sync sign-in and password '
+                                        'recovery',
                               ),
                               validator: (v) {
                                 final email = v?.trim() ?? '';
@@ -287,6 +297,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               decoration: InputDecoration(
                                 labelText: l10n?.authPassword ?? 'Password',
                                 prefixIcon: const Icon(Icons.lock_outline),
+                                helperText: isRegister
+                                    ? (l10n?.authPasswordHelperRegister ??
+                                        'At least 6 characters')
+                                    : (l10n?.authPasswordHelperSignIn ??
+                                        'Enter your account password'),
                                 suffixIcon: IconButton(
                                   icon: Icon(
                                     _obscurePassword
@@ -317,6 +332,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                       'Confirm Password',
                                   prefixIcon:
                                       const Icon(Icons.verified_user_outlined),
+                                  helperText: l10n?.authConfirmPasswordHelper ??
+                                      'Re-enter your password to confirm',
                                 ),
                                 validator: (v) {
                                   if (v != _passwordCtrl.text) {
@@ -375,6 +392,16 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     icon: const Icon(Icons.cloud_off_rounded, size: 18),
                     label: Text(
                       l10n?.continueOffline ?? 'Continue Offline (Local Only)',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n?.authOfflineCaption ??
+                        'Data stays on this device only. You can sign in '
+                            'anytime later to sync.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],

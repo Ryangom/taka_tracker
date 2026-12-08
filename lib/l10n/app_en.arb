@@ -668,5 +668,51 @@
   "iouFormPaidHelper": "When this entry was settled.",
   "iouFormNotesHint": "e.g. Dinner split, bus fare, short-term borrow",
   "iouFormImpact": "Saving updates Pabo/Dibo totals only and does not alter Cash/Bank balances (use Quick Add to adjust accounts).",
-  "iouMarkPaidHelper": "Settling marks this entry Paid without changing Cash/Bank balances."
+  "iouMarkPaidHelper": "Settling marks this entry Paid without changing Cash/Bank balances.",
+
+  "accountReconcileIntro": "Reconciliation logs a neutral Balance Adjustment transaction today, so historical Net Worth and monthly Income/Expense stay untouched.",
+  "accountReconcileImpactNone": "Matches current balance — no adjustment needed",
+  "accountReconcileImpactAdjust": "Will log Balance Adjustment: {delta}",
+  "@accountReconcileImpactAdjust": {
+    "placeholders": { "delta": { "type": "String" } }
+  },
+
+  "csvImportTargetAccountHelper": "All imported rows will be added to this account.",
+  "csvImportHeaderSubtitle": "Skip row 1 if it contains column names (e.g. Date, Description, Amount).",
+  "csvImportSplitSubtitle": "Turn ON if your bank CSV has separate withdrawal and deposit columns.",
+  "csvImportSplitInfoTitle": "Signed Amount vs Debit/Credit",
+  "csvImportSplitInfoBody": "Single Amount: one signed column where negative is an Expense and positive is Income. Split: two columns where withdrawals and deposits appear separately — turn this ON when your bank uses Debit/Credit columns.",
+  "csvImportSplitInfoExample": "Split: Debit 500 (expense), Credit 1,200 (income).",
+  "csvImportDateHelper": "Transaction date (supports DD/MM/YYYY, YYYY-MM-DD, etc.).",
+  "csvImportDescriptionHelper": "Merchant or narration text (optional).",
+  "csvImportAmountHelper": "Negative values import as Expense, positive as Income (unless Type column is set).",
+  "csvImportDebitHelper": "Withdrawals or expenses taken out of the account.",
+  "csvImportCreditHelper": "Deposits or income paid into the account.",
+  "csvImportTypeHelper": "Overrides amount sign when values say Debit/Expense or Credit/Income.",
+  "csvImportCategoryHelper": "Leave as None to auto-assign default categories.",
+
+  "authFullNameHint": "e.g. Tanvir Ahmed",
+  "authFullNameHelper": "Shown in your profile and settings",
+  "authEmailHint": "name@example.com",
+  "authEmailHelper": "Used for cloud sync sign-in and password recovery",
+  "authPasswordHelperRegister": "At least 6 characters",
+  "authPasswordHelperSignIn": "Enter your account password",
+  "authConfirmPasswordHelper": "Re-enter your password to confirm",
+  "authOfflineCaption": "Data stays on this device only. You can sign in anytime later to sync.",
+
+  "changePasswordCurrentHelper": "Verifies your identity before updating",
+  "changePasswordNewHelper": "Min 6 characters — mix uppercase, numbers & symbols for Strong",
+  "changePasswordConfirmHelper": "Re-enter your new password to match",
+
+  "settingsTrackingStartHelper": "Anchor date for opening balances & loan EMI counts",
+  "settingsLeadDaysSubtitle": "Applies to EMI, credit card, recurring bill, and IOU due reminders.",
+  "settingsMainBankHelper": "Used as default source account for income, transfers, EMIs, and savings",
+  "settingsPinStorageNote": "Stored only on this device — not synced to cloud",
+  "settingsFullNameHelper": "Displayed in your Profile and Sync screens",
+
+  "onboardingCashBalanceHelper": "Money currently in your wallet — enter 0 if unsure",
+  "onboardingBankNameHelper": "Primary = default account for salary, EMIs & savings; editable anytime",
+  "onboardingBankBalanceHelper": "Current balance in this bank — 0 or negative overdraft is fine",
+  "onboardingWalletNameHelper": "Name of your mobile wallet (editable anytime)",
+  "onboardingWalletHelper": "Current balance in bKash, Nagad, or Rocket"
 }

@@ -14,6 +14,7 @@ import '../../providers.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_icons.dart';
 import '../../widgets/category_badge.dart';
+import '../../widgets/form_help.dart';
 import '../../widgets/money_text.dart';
 import '../../widgets/responsive_layout.dart';
 import '../../widgets/state_views.dart';
@@ -380,39 +381,91 @@ class _ReconcileDialogState extends State<_ReconcileDialog> {
     Navigator.of(context).pop(widget.isCard ? -parsed.abs() : parsed);
   }
 
+  int? get _delta {
+    final parsed = AmountParser.tryParseSignedOrZeroPaisa(_controller.text);
+    if (parsed == null) return null;
+    if (widget.isCard && parsed < 0) return null;
+    final target = widget.isCard ? -parsed.abs() : parsed;
+    return target - widget.currentBalance;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    final theme = Theme.of(context);
     final isCard = widget.isCard;
     final hintAmount = isCard ? widget.cardOwed : widget.currentBalance;
+    final delta = _delta;
+    final deltaAbsLabel = delta == null
+        ? ''
+        : (delta.abs() % 100 == 0
+            ? MoneyFormat.takaWhole(delta.abs())
+            : MoneyFormat.taka(delta.abs()));
     return AlertDialog(
       title: Text(l10n?.accountReconcileTitle ?? 'Reconcile balance'),
-      content: TextField(
-        controller: _controller,
-        keyboardType: TextInputType.numberWithOptions(
-          decimal: true,
-          signed: !isCard,
-        ),
-        autofocus: true,
-        onChanged: (_) {
-          if (_error != null) setState(() => _error = null);
-        },
-        onSubmitted: (_) => _submit(),
-        decoration: InputDecoration(
-          prefixText: '৳ ',
-          labelText: isCard
-              ? (l10n?.accountReconcileAmountOwed ?? 'Current amount owed (৳)')
-              : (l10n?.accountReconcileActualBalance ?? 'Actual balance'),
-          hintText: l10n?.accountReconcileCurrent(
-                MoneyFormat.decimal(hintAmount),
-              ) ??
-              'Current: ${MoneyFormat.decimal(hintAmount)}',
-          helperText: isCard
-              ? (l10n?.accountReconcileOwedHelper ??
-                  'Enter what the statement says you owe (0 or more)')
-              : (l10n?.accountReconcileZeroHelper ?? 'You can also enter 0'),
-          errorText: _error,
-        ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n?.accountReconcileIntro ??
+                'Reconciliation logs a neutral Balance Adjustment transaction '
+                    'today, so historical Net Worth and monthly Income/Expense '
+                    'stay untouched.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _controller,
+            keyboardType: TextInputType.numberWithOptions(
+              decimal: true,
+              signed: !isCard,
+            ),
+            autofocus: true,
+            onChanged: (_) {
+              setState(() => _error = null);
+            },
+            onSubmitted: (_) => _submit(),
+            decoration: InputDecoration(
+              prefixText: '৳ ',
+              labelText: isCard
+                  ? (l10n?.accountReconcileAmountOwed ??
+                      'Current amount owed (৳)')
+                  : (l10n?.accountReconcileActualBalance ?? 'Actual balance'),
+              hintText: l10n?.accountReconcileCurrent(
+                    MoneyFormat.decimal(hintAmount),
+                  ) ??
+                  'Current: ${MoneyFormat.decimal(hintAmount)}',
+              helperText: isCard
+                  ? (l10n?.accountReconcileOwedHelper ??
+                      'Enter what the statement says you owe (0 or more)')
+                  : (l10n?.accountReconcileZeroHelper ??
+                      'You can also enter 0'),
+              errorText: _error,
+            ),
+          ),
+          if (delta != null) ...[
+            const SizedBox(height: 12),
+            FormImpactBanner(
+              icon: delta == 0
+                  ? Icons.check_circle_outline_rounded
+                  : Icons.tune_rounded,
+              accentColor: delta == 0
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.tertiary,
+              text: delta == 0
+                  ? (l10n?.accountReconcileImpactNone ??
+                      'Matches current balance — no adjustment needed')
+                  : (l10n?.accountReconcileImpactAdjust(
+                        '${delta > 0 ? '+' : '−'}$deltaAbsLabel',
+                      ) ??
+                      'Will log Balance Adjustment: '
+                          '${delta > 0 ? '+' : '−'}$deltaAbsLabel'),
+            ),
+          ],
+        ],
       ),
       actions: [
         TextButton(

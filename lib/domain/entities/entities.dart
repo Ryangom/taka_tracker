@@ -341,6 +341,92 @@ class BudgetLineView {
   final int monthlyBudget; // paisa
 }
 
+/// Priority of a task. [TodoPriority.low] tasks sort after [TodoPriority.medium],
+/// and [TodoPriority.high] tasks sort before [TodoPriority.medium].
+enum TodoPriority {
+  low,
+  medium,
+  high;
+
+  static TodoPriority fromName(String s) {
+    switch (s.toLowerCase()) {
+      case 'high':
+        return TodoPriority.high;
+      case 'low':
+        return TodoPriority.low;
+      default:
+        return TodoPriority.medium;
+    }
+  }
+}
+
+/// A task in the personal To-Do list. Tasks are independent of money.
+class TodoTaskView {
+  const TodoTaskView({
+    required this.id,
+    required this.title,
+    this.notes,
+    this.dueDate,
+    this.dueTimeMinutes,
+    this.priority = TodoPriority.medium,
+    this.isDone = false,
+    this.completedAt,
+    this.sortOrder = 0,
+  });
+
+  final String id;
+  final String title;
+  final String? notes;
+  final DateTime? dueDate;      // Calendar date (year, month, day) of the due day
+  final int? dueTimeMinutes;    // 0–1439; minute of day on [dueDate] (local wall-clock)
+  final TodoPriority priority;
+  final bool isDone;
+  final DateTime? completedAt;
+  final int sortOrder;
+
+  /// Exact due instant (date + time) as local wall-clock [DateTime].
+  /// When [dueDate] is set but [dueTimeMinutes] is null, returns midnight (00:00) of that day.
+  /// Never shifts by UTC offset — safe for formatting and local comparison.
+  DateTime? get dueAt {
+    if (dueDate == null) return null;
+    final d = dueDate!;
+    final minute = dueTimeMinutes ?? 0;
+    final h = minute ~/ 60;
+    final m = minute % 60;
+    return DateTime(d.year, d.month, d.day, h, m);
+  }
+}
+
+/// Computed bucket for a single task relative to [now] (local wall-clock).
+enum TodoBucket {
+  overdue,
+  today,
+  tomorrow,
+  thisWeek,
+  later,
+  noDate,
+}
+
+/// Holds summary counts for the todo header.
+class TodoSummary {
+  const TodoSummary({
+    required this.openCount,
+    required this.doneCount,
+    required this.overdueCount,
+    required this.dueTodayCount,
+  });
+
+  final int openCount;
+  final int doneCount;
+  final int overdueCount;
+  final int dueTodayCount;
+
+  int get completedCount => doneCount;
+}
+
+
+
+
 class AppSettings {
   const AppSettings({
     required this.trackingStartDate,

@@ -13,8 +13,10 @@ import '../loans/loan_form_sheet.dart';
 import '../loans/loans_screen.dart';
 import '../savings/savings_form_sheet.dart';
 import '../savings/savings_screen.dart';
+import '../todos/todo_form_sheet.dart';
+import '../todos/todos_screen.dart';
 
-/// Plan screen — host for the Loans / Savings / Budget / Pabo-Dibo tabs.
+/// Plan screen — host for the Loans / Savings / Budget / Pabo-Dibo / To-Do tabs.
 class PlanScreen extends StatefulWidget {
   const PlanScreen({super.key});
 
@@ -29,7 +31,7 @@ class _PlanScreenState extends State<PlanScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this)
+    _tabController = TabController(length: 5, vsync: this)
       ..addListener(_onTabChanged);
   }
 
@@ -50,7 +52,8 @@ class _PlanScreenState extends State<PlanScreen>
       0 => l10n?.planAddLoan ?? 'Add Loan',
       1 => l10n?.planAddGoal ?? 'Add Goal',
       2 => l10n?.planAddBudgetLine ?? 'Add Budget Line',
-      _ => l10n?.iouAddEntry ?? 'Add Pabo / Dibo',
+      3 => l10n?.iouAddEntry ?? 'Add Pabo / Dibo',
+      _ => 'Add Task',
     };
   }
 
@@ -59,7 +62,8 @@ class _PlanScreenState extends State<PlanScreen>
       0 => const LoanFormSheet(),
       1 => const SavingsFormSheet(),
       2 => const BudgetFormSheet(),
-      _ => const IouFormSheet(),
+      3 => const IouFormSheet(),
+      _ => const TodoFormSheet(),
     };
     unawaited(
       showAppBottomSheet<void>(
@@ -108,6 +112,10 @@ class _PlanScreenState extends State<PlanScreen>
               icon: const Icon(Icons.handshake_outlined),
               text: l10n?.tabPaboDibo ?? 'Pabo/Dibo',
             ),
+            const Tab(
+              icon: Icon(Icons.checklist_rounded),
+              text: 'To-Do',
+            ),
           ],
         ),
       ),
@@ -118,6 +126,7 @@ class _PlanScreenState extends State<PlanScreen>
           SavingsTabBody(),
           BudgetTabBody(),
           IousTabBody(),
+          TodosTabBody(),
         ],
       ),
     );

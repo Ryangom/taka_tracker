@@ -27,7 +27,11 @@ class TodosDao extends DatabaseAccessor<AppDatabase> with _$TodosDaoMixin {
     DateTime? updatedAt,
   }) async {
     final rowId = id ?? const Uuid().v4();
-    final now = updatedAt ?? DateTime.now().toUtc();
+    final now = (updatedAt ?? DateTime.now()).toUtc();
+    final normalizedDueDate = dueDate == null
+        ? null
+        : DateTime.utc(dueDate.year, dueDate.month, dueDate.day);
+    final resolvedCompletedAt = isDone ? (completedAt ?? now).toUtc() : null;
     await into(todoTasks).insertOnConflictUpdate(
       TodoTasksCompanion.insert(
         id: rowId,
@@ -35,11 +39,11 @@ class TodosDao extends DatabaseAccessor<AppDatabase> with _$TodosDaoMixin {
         deleted: const Value(false),
         title: title.trim(),
         notes: Value(notes?.trim().isEmpty == true ? null : notes?.trim()),
-        dueDate: Value(dueDate?.toUtc()),
+        dueDate: Value(normalizedDueDate),
         dueTimeMinutes: Value(dueTimeMinutes),
         priority: Value(priority),
         isDone: Value(isDone),
-        completedAt: Value(isDone ? (completedAt ?? now) : null),
+        completedAt: Value(resolvedCompletedAt),
         sortOrder: Value(sortOrder),
       ),
     );
@@ -50,10 +54,11 @@ class TodosDao extends DatabaseAccessor<AppDatabase> with _$TodosDaoMixin {
   /// Toggles completion. Completing stamps [completedAt]; reopening clears it.
   Future<void> setDone(String id, bool done, {DateTime? at}) async {
     final now = DateTime.now().toUtc();
+    final effectiveCompletedAt = done ? (at ?? now).toUtc() : null;
     await (update(todoTasks)..where((t) => t.id.equals(id))).write(
       TodoTasksCompanion(
         isDone: Value(done),
-        completedAt: Value(done ? (at ?? now).toUtc() : null),
+        completedAt: Value(effectiveCompletedAt),
         updatedAt: Value(now),
       ),
     );

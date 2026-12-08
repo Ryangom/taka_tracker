@@ -4,11 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../../domain/calculators/amount_parser.dart';
 import '../../../domain/entities/entities.dart';
-import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
-import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/form_help.dart';
 
 class TodoFormSheet extends ConsumerStatefulWidget {
@@ -40,7 +37,8 @@ class _TodoFormSheetState extends ConsumerState<TodoFormSheet> {
       _dueTimeMinutes = e.dueTimeMinutes;
       _priority = e.priority;
     } else {
-      _dueDate = DateTime.now().toUtc();
+      final now = DateTime.now();
+      _dueDate = DateTime.utc(now.year, now.month, now.day);
     }
   }
 
@@ -52,14 +50,19 @@ class _TodoFormSheetState extends ConsumerState<TodoFormSheet> {
   }
 
   Future<void> _pickDate() async {
+    final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
-      initialDate: (_dueDate ?? DateTime.now()).toLocal(),
+      initialDate: _dueDate == null
+          ? now
+          : DateTime(_dueDate!.year, _dueDate!.month, _dueDate!.day),
       firstDate: DateTime(2000, 1, 1),
       lastDate: DateTime(2100, 12, 31),
     );
     if (picked == null) return;
-    setState(() => _dueDate = DateTime.utc(picked.year, picked.month, picked.day));
+    setState(
+      () => _dueDate = DateTime.utc(picked.year, picked.month, picked.day),
+    );
   }
 
   Future<void> _pickTime() async {
@@ -71,7 +74,25 @@ class _TodoFormSheetState extends ConsumerState<TodoFormSheet> {
           );
     final picked = await showTimePicker(context: context, initialTime: initial);
     if (picked == null) return;
-    setState(() => _dueTimeMinutes = picked.hour * 60 + picked.minute);
+    setState(() {
+      _dueTimeMinutes = picked.hour * 60 + picked.minute;
+      // If user picks a time but no date is set, auto-set to today (UTC midnight).
+      if (_dueDate == null) {
+        final now = DateTime.now();
+        _dueDate = DateTime.utc(now.year, now.month, now.day);
+      }
+    });
+  }
+
+  void _clearDueDate() {
+    setState(() {
+      _dueDate = null;
+      _dueTimeMinutes = null; // clearing date also clears time
+    });
+  }
+
+  void _clearDueTime() {
+    setState(() => _dueTimeMinutes = null);
   }
 
   Future<void> _save() async {
@@ -83,13 +104,17 @@ class _TodoFormSheetState extends ConsumerState<TodoFormSheet> {
     }
     setState(() => _saving = true);
     try {
+      final e = widget.editing;
       await ref.read(databaseProvider).todosDao.upsert(
             title: _title.text,
             notes: _notes.text,
             dueDate: _dueDate,
             dueTimeMinutes: _dueTimeMinutes,
             priority: _priority.name,
-            id: widget.editing?.id,
+            id: e?.id,
+            isDone: e?.isDone ?? false,
+            completedAt: e?.completedAt,
+            sortOrder: e?.sortOrder ?? 0,
           );
       if (mounted) Navigator.of(context).pop();
     } finally {
@@ -99,10 +124,9 @@ class _TodoFormSheetState extends ConsumerState<TodoFormSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final dateLabel = _dueDate == null
         ? 'No due date'
-        : DateFormat('d MMM yyyy').format(_dueDate!.toLocal());
+        : DateFormat('d MMM yyyy').format(DateTime(_dueDate!.year, _dueDate!.month, _dueDate!.day));
     final timeLabel = _dueTimeMinutes == null
         ? 'No time'
         : '${(_dueTimeMinutes! ~/ 60).toString().padLeft(2, '0')}:${(_dueTimeMinutes! % 60).toString().padLeft(2, '0')}';
@@ -125,9 +149,9 @@ class _TodoFormSheetState extends ConsumerState<TodoFormSheet> {
             TextField(
               controller: _title,
               textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
+              decoration: const InputDecoration(
                 labelText: 'Title',
-                prefixIcon: const Icon(Icons.title_rounded),
+                prefixIcon: Icon(Icons.title_rounded),
                 hintText: 'e.g. Pay rent, Buy groceries',
                 helperText: 'Short description of what you need to do.',
               ),
@@ -136,9 +160,9 @@ class _TodoFormSheetState extends ConsumerState<TodoFormSheet> {
             TextField(
               controller: _notes,
               maxLines: 2,
-              decoration: InputDecoration(
+              decoration: const InputDecoration(
                 labelText: 'Notes (optional)',
-                prefixIcon: const Icon(Icons.sticky_note_2_outlined),
+                prefixIcon: Icon(Icons.sticky_note_2_outlined),
                 hintText: 'e.g. details, links, context',
               ),
             ),
@@ -146,29 +170,59 @@ class _TodoFormSheetState extends ConsumerState<TodoFormSheet> {
             FormFieldCaption(
               label: 'Due date',
               helper: 'Drives Overdue / Today / Tomorrow / This Week buckets.',
-              child: OutlinedButton.icon(
-                onPressed: _pickDate,
-                icon: const Icon(Icons.event_rounded, size: 18),
-                label: Text(dateLabel),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _pickDate,
+                      icon: const Icon(Icons.event_rounded, size: 18),
+                      label: Text(dateLabel),
+                    ),
+                  ),
+                  if (_dueDate != null) ...[
+                    const SizedBox(width: 8),
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                      tooltip: 'Clear due date',
+                      onPressed: _clearDueDate,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ],
+                ],
               ),
             ),
             const SizedBox(height: 8),
             FormFieldCaption(
               label: 'Due time (optional)',
               helper: 'Adds an exact time-of-day reminder within the due day.',
-              child: OutlinedButton.icon(
-                onPressed: _pickTime,
-                icon: const Icon(Icons.schedule_rounded, size: 18),
-                label: Text(timeLabel),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _pickTime,
+                      icon: const Icon(Icons.schedule_rounded, size: 18),
+                      label: Text(timeLabel),
+                    ),
+                  ),
+                  if (_dueTimeMinutes != null) ...[
+                    const SizedBox(width: 8),
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                      tooltip: 'Clear due time',
+                      onPressed: _clearDueTime,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ],
+                ],
               ),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<TodoPriority>(
               initialValue: _priority,
               isExpanded: true,
-              decoration: InputDecoration(
+              decoration: const InputDecoration(
                 labelText: 'Priority',
-                prefixIcon: const Icon(Icons.flag_outlined),
+                prefixIcon: Icon(Icons.flag_outlined),
                 helperText: 'High tasks sort first within each bucket.',
               ),
               items: TodoPriority.values
@@ -185,7 +239,7 @@ class _TodoFormSheetState extends ConsumerState<TodoFormSheet> {
             FilledButton.icon(
               onPressed: _saving ? null : _save,
               icon: const Icon(Icons.check_rounded),
-              label: Text('Save'),
+              label: const Text('Save'),
             ),
           ],
         ),

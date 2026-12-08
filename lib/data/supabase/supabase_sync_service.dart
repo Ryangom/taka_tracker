@@ -80,6 +80,19 @@ class SupabaseSyncService {
       // Pull remote tables in parallel. Entity tables use an `updated_at`
       // lower bound on incremental rounds; user_settings stays a full fetch
       // (a handful of keys, and avoids null-timestamp edge cases).
+      var todoRemoteAvailable = true;
+      Future<List<Map<String, dynamic>>> fetchTodosSafely() async {
+        try {
+          return await _fetchTable('todo_tasks', since: pullSince);
+        } on PostgrestException catch (e) {
+          if (e.code == '42P01' || e.code == 'PGRST205') {
+            todoRemoteAvailable = false;
+            return const <Map<String, dynamic>>[];
+          }
+          rethrow;
+        }
+      }
+
       final remoteFutures = await Future.wait<List<Map<String, dynamic>>>([
         _fetchTable('accounts', since: pullSince),
         _fetchTable('transactions', since: pullSince),
@@ -90,6 +103,7 @@ class SupabaseSyncService {
         _fetchTable('recurring_rules', since: pullSince),
         _fetchTable('ious', since: pullSince),
         _fetchTable('user_settings'),
+        fetchTodosSafely(),
       ]);
 
       final remoteAccounts =
@@ -108,6 +122,9 @@ class SupabaseSyncService {
           .whereType<_RemoteSetting>()
           .where((s) => SettingsDao.syncedSettingKeys.contains(s.key))
           .toList();
+      final remoteTodos = todoRemoteAvailable
+          ? remoteFutures[9].map(_TodoRow.fromJson).toList()
+          : const <_TodoRow>[];
 
       // Only seed on full syncs: an incremental round that returns no remote
       // changes must never re-seed (e.g. after the user intentionally emptied
@@ -161,6 +178,9 @@ class SupabaseSyncService {
           .toList();
       final allLocalIous =
           (await _db.select(_db.ious).get()).map(_IouRow.fromDrift).toList();
+      final allLocalTodos = todoRemoteAvailable
+          ? (await _db.todosDao.allRows()).map(_TodoRow.fromDrift).toList()
+          : const <_TodoRow>[];
       final localSettingRows = await _db.settingsDao.getAllRows();
 
       // Incremental rounds only consider local rows that are remote-backed,
@@ -233,6 +253,16 @@ class SupabaseSyncService {
               since: pullSince!,
             )
           : allLocalIous;
+      final localTodos = !todoRemoteAvailable
+          ? const <_TodoRow>[]
+          : (isIncremental
+              ? _merger.selectIncrementalLocalCandidates<_TodoRow>(
+                  local: allLocalTodos,
+                  remote: remoteTodos,
+                  dirtyLocalIds: dirtyIdsByEntity['todo'] ?? const <String>{},
+                  since: pullSince!,
+                )
+              : allLocalTodos);
 
       // Compute conflicts & merged sets.
       final conflicts = _merger.conflictCount(localAccounts, remoteAccounts) +
@@ -242,7 +272,10 @@ class SupabaseSyncService {
           _merger.conflictCount(localBudgets, remoteBudgets) +
           _merger.conflictCount(localCategories, remoteCategories) +
           _merger.conflictCount(localRecurring, remoteRecurring) +
-          _merger.conflictCount(localIous, remoteIous);
+          _merger.conflictCount(localIous, remoteIous) +
+          (todoRemoteAvailable
+              ? _merger.conflictCount(localTodos, remoteTodos)
+              : 0);
 
       final mergedAccounts = _merger.merge(localAccounts, remoteAccounts);
       final mergedTxns = _merger.merge(localTxns, remoteTxns);
@@ -252,6 +285,9 @@ class SupabaseSyncService {
       final mergedCategories = _merger.merge(localCategories, remoteCategories);
       final mergedRecurring = _merger.merge(localRecurring, remoteRecurring);
       final mergedIous = _merger.merge(localIous, remoteIous);
+      final mergedTodos = todoRemoteAvailable
+          ? _merger.merge(localTodos, remoteTodos)
+          : const <_TodoRow>[];
 
       // Determine rows that need to be pulled into local Drift vs pushed up.
       // `diffToApply` also applies the equal-`updatedAt` content tie-breaker so
@@ -296,6 +332,13 @@ class SupabaseSyncService {
         mergedIous,
         sameContent: (a, b) => a.contentEquals(b),
       );
+      final todosToPull = todoRemoteAvailable
+          ? _merger.diffToApply(
+              localTodos,
+              mergedTodos,
+              sameContent: (a, b) => a.contentEquals(b),
+            )
+          : const <_TodoRow>[];
 
       final accountsToPush = _merger.diffToApply(
         remoteAccounts,
@@ -337,6 +380,13 @@ class SupabaseSyncService {
         mergedIous,
         sameContent: (a, b) => a.contentEquals(b),
       );
+      final todosToPush = todoRemoteAvailable
+          ? _merger.diffToApply(
+              remoteTodos,
+              mergedTodos,
+              sameContent: (a, b) => a.contentEquals(b),
+            )
+          : const <_TodoRow>[];
       // Bidirectional per-key LWW merge for synced user_settings keys.
       final localSettingsByKey = <String, Setting>{
         for (final row in localSettingRows)
@@ -590,6 +640,31 @@ class SupabaseSyncService {
               );
           rowsPulled++;
         }
+        for (final t in todosToPull) {
+          final current = await (_db.select(_db.todoTasks)
+                ..where((r) => r.id.equals(t.id)))
+              .getSingleOrNull();
+          if (current != null &&
+              current.updatedAt.toUtc().isAfter(t.updatedAt.toUtc())) {
+            continue;
+          }
+          await _db.into(_db.todoTasks).insertOnConflictUpdate(
+                TodoTasksCompanion.insert(
+                  id: t.id,
+                  updatedAt: t.updatedAt,
+                  deleted: Value(t.deleted),
+                  title: t.title,
+                  notes: Value(t.notes),
+                  dueDate: Value(t.dueDate),
+                  dueTimeMinutes: Value(t.dueTimeMinutes),
+                  priority: Value(t.priority),
+                  isDone: Value(t.isDone),
+                  completedAt: Value(t.completedAt),
+                  sortOrder: Value(t.sortOrder),
+                ),
+              );
+          rowsPulled++;
+        }
         for (final remote in settingsToPull) {
           final current = await (_db.select(_db.settings)
                 ..where((row) => row.key.equals(remote.key)))
@@ -644,6 +719,22 @@ class SupabaseSyncService {
         'ious',
         iousToPush.map((i) => i.toJson(userId)).toList(),
       );
+      var todosPushed = 0;
+      if (todoRemoteAvailable && todosToPush.isNotEmpty) {
+        try {
+          await _upsertTable(
+            'todo_tasks',
+            todosToPush.map((t) => t.toJson(userId)).toList(),
+          );
+          todosPushed = todosToPush.length;
+        } on PostgrestException catch (e) {
+          if (e.code == '42P01' || e.code == 'PGRST205') {
+            todoRemoteAvailable = false;
+          } else {
+            rethrow;
+          }
+        }
+      }
       if (settingsToPush.isNotEmpty) {
         await _client.from('user_settings').upsert(
               settingsToPush,
@@ -663,6 +754,7 @@ class SupabaseSyncService {
           categoriesToPush.length +
           recurringToPush.length +
           iousToPush.length +
+          todosPushed +
           settingsToPush.length;
 
       final now = syncStartedAt;
@@ -1353,6 +1445,92 @@ class _IouRow extends VersionedRow {
       isPaid == o.isPaid &&
       paidDate == o.paidDate &&
       notes == o.notes;
+}
+
+class _TodoRow extends VersionedRow {
+  const _TodoRow({
+    required String id,
+    required DateTime updatedAt,
+    required bool deleted,
+    required this.title,
+    required this.notes,
+    required this.dueDate,
+    required this.dueTimeMinutes,
+    required this.priority,
+    required this.isDone,
+    required this.completedAt,
+    required this.sortOrder,
+  }) : super(id, updatedAt, deleted);
+
+  factory _TodoRow.fromDrift(TodoTask t) => _TodoRow(
+        id: t.id,
+        updatedAt: t.updatedAt.toUtc(),
+        deleted: t.deleted,
+        title: t.title,
+        notes: t.notes,
+        dueDate: t.dueDate?.toUtc(),
+        dueTimeMinutes: t.dueTimeMinutes,
+        priority: t.priority,
+        isDone: t.isDone,
+        completedAt: t.completedAt?.toUtc(),
+        sortOrder: t.sortOrder,
+      );
+
+  factory _TodoRow.fromJson(Map<String, dynamic> j) {
+    final dueDateRaw = j['due_date'] as String?;
+    final completedAtRaw = j['completed_at'] as String?;
+    return _TodoRow(
+      id: j['id'] as String,
+      updatedAt: DateTime.parse(j['updated_at'] as String).toUtc(),
+      deleted: j['deleted'] as bool? ?? false,
+      title: j['title'] as String,
+      notes: j['notes'] as String?,
+      dueDate: dueDateRaw == null ? null : DateTime.parse(dueDateRaw).toUtc(),
+      dueTimeMinutes: (j['due_time_minutes'] as num?)?.toInt(),
+      priority: j['priority'] as String? ?? 'medium',
+      isDone: j['is_done'] as bool? ?? false,
+      completedAt: completedAtRaw == null
+          ? null
+          : DateTime.parse(completedAtRaw).toUtc(),
+      sortOrder: (j['sort_order'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  final String title;
+  final String? notes;
+  final DateTime? dueDate;
+  final int? dueTimeMinutes;
+  final String priority;
+  final bool isDone;
+  final DateTime? completedAt;
+  final int sortOrder;
+
+  Map<String, dynamic> toJson(String userId) => <String, dynamic>{
+        'user_id': userId,
+        'id': id,
+        'title': title,
+        'notes': notes,
+        'due_date': dueDate?.toUtc().toIso8601String(),
+        'due_time_minutes': dueTimeMinutes,
+        'priority': priority,
+        'is_done': isDone,
+        'completed_at': completedAt?.toUtc().toIso8601String(),
+        'sort_order': sortOrder,
+        'updated_at': updatedAt.toUtc().toIso8601String(),
+        'deleted': deleted,
+      };
+
+  bool contentEquals(_TodoRow o) =>
+      id == o.id &&
+      deleted == o.deleted &&
+      title == o.title &&
+      notes == o.notes &&
+      dueDate == o.dueDate &&
+      dueTimeMinutes == o.dueTimeMinutes &&
+      priority == o.priority &&
+      isDone == o.isDone &&
+      completedAt == o.completedAt &&
+      sortOrder == o.sortOrder;
 }
 
 class _RemoteSetting {

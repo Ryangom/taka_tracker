@@ -3,39 +3,95 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../domain/entities/entities.dart';
+import '../../../app/theme.dart';
 import '../../../domain/calculators/todo_calculator.dart';
-import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/responsive_layout.dart';
-import '../../../app/theme.dart';
 import '../../widgets/state_views.dart';
 import 'todo_form_sheet.dart';
 
-/// Personal task list / time-based planner.
-class TodosScreen extends ConsumerStatefulWidget {
+/// Standalone personal To-Do screen.
+class TodosScreen extends StatelessWidget {
   const TodosScreen({super.key});
 
+  Future<void> _openAddSheet(BuildContext context) {
+    return showAppBottomSheet<void>(
+      context: context,
+      builder: (_) => const TodoFormSheet(),
+    );
+  }
+
   @override
-  ConsumerState<TodosScreen> createState() => _TodosScreenState();
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('To-Do'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.add_rounded),
+            tooltip: 'Add Task',
+            onPressed: () => unawaited(_openAddSheet(context)),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => unawaited(_openAddSheet(context)),
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Add Task'),
+      ),
+      body: const TodosTabBody(),
+    );
+  }
 }
 
-class _TodosScreenState extends ConsumerState<TodosScreen> {
-  final calc = TodoCalculator();
+/// Reusable personal task list body hosted in [TodosScreen] and [PlanScreen].
+class TodosTabBody extends ConsumerStatefulWidget {
+  const TodosTabBody({super.key});
+
+  @override
+  ConsumerState<TodosTabBody> createState() => _TodosTabBodyState();
+}
+
+class _TodosTabBodyState extends ConsumerState<TodosTabBody> {
+  static const TodoCalculator _calc = TodoCalculator();
+
+  final TextEditingController _searchController = TextEditingController();
   TodoBucket? _bucketFilter;
-  String? _query;
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _resetFilters() {
+    _searchController.clear();
+    setState(() {
+      _query = '';
+      _bucketFilter = null;
+    });
+  }
+
+  bool _matchesQuery(TodoTaskView task, String normalizedQuery) {
+    if (normalizedQuery.isEmpty) return true;
+    final inTitle = task.title.toLowerCase().contains(normalizedQuery);
+    final inNotes =
+        task.notes?.toLowerCase().contains(normalizedQuery) ?? false;
+    return inTitle || inNotes;
+  }
 
   @override
   Widget build(BuildContext context) {
     final tasksAsync = ref.watch(todoViewsProvider);
-    final now = DateTime.now().toUtc();
+    final now = DateTime.now();
 
     return ResponsiveCenter(
       maxWidth: 960,
       child: tasksAsync.when(
-        loading: () => const ListView(
-          children: [
+        loading: () => ListView(
+          children: const [
             SkeletonCard(height: 150),
             SkeletonCard(),
             SkeletonCard(),
@@ -43,28 +99,15 @@ class _TodosScreenState extends ConsumerState<TodosScreen> {
         ),
         error: (e, _) => ErrorStateView(message: 'Error: $e'),
         data: (tasks) {
+          final summary = _calc.summarize(tasks, now);
           final active = tasks.where((t) => !t.isDone).toList();
           final done = tasks.where((t) => t.isDone).toList();
-          final summary = calc.summarize(active, now);
-
-          final filteredActive = active.where((t) {
-            if (_query != null && _query!.trim().isNotEmpty) {
-              final q = _query!.trim().toLowerCase();
-              final inTitle = t.title.toLowerCase().contains(q);
-              final inNotes = t.notes?.toLowerCase().contains(q) ?? false;
-              if (!inTitle && !inNotes) return false;
-            }
-            if (_bucketFilter != null) {
-              return calc.bucketFor(t, now) == _bucketFilter;
-            }
-            return true;
-          }).toList();
 
           if (tasks.isEmpty) {
             return ListView(
               padding: const EdgeInsets.only(bottom: 88),
               children: [
-                _SummaryCard(summary: summary, now: now),
+                _SummaryCard(summary: summary),
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
@@ -73,14 +116,17 @@ class _TodosScreenState extends ConsumerState<TodosScreen> {
                   child: EmptyStateView(
                     icon: Icons.checklist_rounded,
                     title: 'No tasks yet',
-                    message: 'Plan your day and track to-dos by due date and time.',
+                    message:
+                        'Plan your day and track to-dos by due date and time.',
                     action: FilledButton.icon(
-                      onPressed: () => showAppBottomSheet<void>(
-                        context: context,
-                        builder: (_) => const TodoFormSheet(),
+                      onPressed: () => unawaited(
+                        showAppBottomSheet<void>(
+                          context: context,
+                          builder: (_) => const TodoFormSheet(),
+                        ),
                       ),
                       icon: const Icon(Icons.add_rounded),
-                      label: Text('Add Task'),
+                      label: const Text('Add Task'),
                     ),
                   ),
                 ),
@@ -88,21 +134,37 @@ class _TodosScreenState extends ConsumerState<TodosScreen> {
             );
           }
 
+          final normalizedQuery = _query.trim().toLowerCase();
+          final filteredActive = active.where((t) {
+            if (!_matchesQuery(t, normalizedQuery)) return false;
+            if (_bucketFilter != null) {
+              return _calc.bucketFor(t, now) == _bucketFilter;
+            }
+            return true;
+          }).toList();
+          final sortedActive = _calc.sortForDisplay(filteredActive, now);
+
+          final visibleDone = _bucketFilter == null
+              ? done.where((t) => _matchesQuery(t, normalizedQuery)).toList()
+              : const <TodoTaskView>[];
+
           return ListView(
             padding: const EdgeInsets.only(bottom: 88),
             children: [
-              _SummaryCard(summary: summary, now: now),
+              _SummaryCard(summary: summary),
               _FilterStrip(
+                searchController: _searchController,
                 query: _query,
                 bucket: _bucketFilter,
                 onQueryChanged: (value) => setState(() => _query = value),
-                onBucketChanged: (value) => setState(() => _bucketFilter = value),
-                onReset: () => setState(() {
-                  _query = null;
-                  _bucketFilter = null;
-                }),
+                onClearSearch: () {
+                  _searchController.clear();
+                  setState(() => _query = '');
+                },
+                onBucketChanged: (value) =>
+                    setState(() => _bucketFilter = value),
               ),
-              if (filteredActive.isEmpty) ...[
+              if (sortedActive.isEmpty && visibleDone.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
@@ -113,113 +175,105 @@ class _TodosScreenState extends ConsumerState<TodosScreen> {
                     title: 'No matching tasks',
                     message: 'Try switching your task or due-date filter.',
                     action: OutlinedButton.icon(
-                      onPressed: () => setState(() {
-                        _query = null;
-                        _bucketFilter = null;
-                      }),
+                      onPressed: _resetFilters,
                       icon: const Icon(Icons.refresh_rounded, size: 18),
-                      label: Text('Reset Filters'),
+                      label: const Text('Reset Filters'),
                     ),
                   ),
-                ),
-              ] else
+                )
+              else ...[
                 ..._buildSection(
-                  context,
-                  l10n,
-                  TodoBucket.overdue,
-                  filteredActive,
-                  'todoSectionOverdue',
-                  'Overdue Tasks',
-                  Icons.warning_amber_rounded,
-                  Colors.red,
-                ),
-                ..._buildSection(
-                  context,
-                  l10n,
-                  TodoBucket.today,
-                  filteredActive,
-                  'todoSectionToday',
-                  'Due Today',
-                  Icons.today_rounded,
-                  Colors.orange,
+                  context: context,
+                  now: now,
+                  bucket: TodoBucket.overdue,
+                  active: sortedActive,
+                  title: 'Overdue Tasks',
+                  icon: Icons.warning_amber_rounded,
+                  color: AppColors.red,
                 ),
                 ..._buildSection(
-                  context,
-                  l10n,
-                  TodoBucket.tomorrow,
-                  filteredActive,
-                  'todoSectionTomorrow',
-                  'Due Tomorrow',
-                  Icons.today_rounded,
-                  AppColors.amber,
+                  context: context,
+                  now: now,
+                  bucket: TodoBucket.today,
+                  active: sortedActive,
+                  title: 'Due Today',
+                  icon: Icons.today_rounded,
+                  color: Colors.orange,
                 ),
                 ..._buildSection(
-                  context,
-                  l10n,
-                  TodoBucket.thisWeek,
-                  filteredActive,
-                  'todoSectionThisWeek',
-                  'Due This Week',
-                  Icons.schedule_rounded,
-                  AppColors.teal,
+                  context: context,
+                  now: now,
+                  bucket: TodoBucket.tomorrow,
+                  active: sortedActive,
+                  title: 'Due Tomorrow',
+                  icon: Icons.event_rounded,
+                  color: AppColors.amber,
                 ),
                 ..._buildSection(
-                  context,
-                  l10n,
-                  TodoBucket.later,
-                  filteredActive,
-                  'todoSectionLater',
-                  'Due Later',
-                  Icons.calendar_month_rounded,
-                  Colors.blueGrey,
+                  context: context,
+                  now: now,
+                  bucket: TodoBucket.thisWeek,
+                  active: sortedActive,
+                  title: 'Due This Week',
+                  icon: Icons.date_range_rounded,
+                  color: AppColors.teal,
                 ),
                 ..._buildSection(
-                  context,
-                  l10n,
-                  TodoBucket.noDate,
-                  filteredActive,
-                  'todoSectionNoDate',
-                  'No Due Date',
-                  Icons.access_time_rounded,
-                  Colors.grey,
+                  context: context,
+                  now: now,
+                  bucket: TodoBucket.later,
+                  active: sortedActive,
+                  title: 'Due Later',
+                  icon: Icons.calendar_month_rounded,
+                  color: Colors.blueGrey,
                 ),
-              if (done.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 4,
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.check_circle_rounded,
-                        color: AppColors.green,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Completed Tasks (${done.length})',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
+                ..._buildSection(
+                  context: context,
+                  now: now,
+                  bucket: TodoBucket.noDate,
+                  active: sortedActive,
+                  title: 'No Due Date',
+                  icon: Icons.access_time_rounded,
+                  color: Colors.grey,
+                ),
+                if (visibleDone.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.check_circle_rounded,
+                          color: AppColors.green,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 8),
+                        Text(
+                          'Completed Tasks (${visibleDone.length})',
+                          style:
+                              Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                ...done
-                    .map(
-                      (t) => _TodoCard(
-                        task: t,
-                        calc: calc,
-                        now: now,
-                        onToggleDone: (v) =>
-                            ref.read(databaseProvider).todosDao.setDone(t.id, v),
-                        onEdit: () => _editTask(context, t),
-                        onDelete: () => _deleteTask(context, t),
+                  const SizedBox(height: 8),
+                  ...visibleDone.map(
+                    (t) => _TodoCard(
+                      task: t,
+                      calc: _calc,
+                      now: now,
+                      onToggleDone: (v) => unawaited(
+                        ref.read(databaseProvider).todosDao.setDone(t.id, v),
                       ),
-                    )
-                    .toList(),
+                      onEdit: () => unawaited(_editTask(context, t)),
+                      onDelete: () => unawaited(_deleteTask(context, t)),
+                    ),
+                  ),
+                ],
               ],
             ],
           );
@@ -228,21 +282,18 @@ class _TodosScreenState extends ConsumerState<TodosScreen> {
     );
   }
 
-  List<Widget> _buildSection(
-    BuildContext context,
-    AppLocalizations? l10n,
-    TodoBucket bucket,
-    List<TodoTaskView> active,
-    String key,
-    String title,
-    IconData icon,
-    Color color,
-  ) {
-    final now = DateTime.now().toUtc();
-    final section = active
-        .where((t) => calc.bucketFor(t, now) == bucket)
-        .toList();
-    if (section.isEmpty) return <Widget>[];
+  List<Widget> _buildSection({
+    required BuildContext context,
+    required DateTime now,
+    required TodoBucket bucket,
+    required List<TodoTaskView> active,
+    required String title,
+    required IconData icon,
+    required Color color,
+  }) {
+    final section =
+        active.where((t) => _calc.bucketFor(t, now) == bucket).toList();
+    if (section.isEmpty) return const <Widget>[];
     return [
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
@@ -250,33 +301,37 @@ class _TodosScreenState extends ConsumerState<TodosScreen> {
           children: [
             Icon(icon, color: color),
             const SizedBox(width: 8),
-              Text(
-                title,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: color,
-                ),
-              ),
+            Text(
+              title,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                  ),
+            ),
             const Spacer(),
             Text(
               '${section.length}',
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: color,
-              ),
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                  ),
             ),
           ],
         ),
       ),
       const SizedBox(height: 6),
-      ...section.map((t) => _TodoCard(
-        task: t,
-        calc: calc,
-        now: now,
-        onToggleDone: (v) => ref.read(databaseProvider).todosDao.setDone(t.id, v),
-        onEdit: () => _editTask(context, t),
-        onDelete: () => _deleteTask(context, t),
-      )),
+      ...section.map(
+        (t) => _TodoCard(
+          task: t,
+          calc: _calc,
+          now: now,
+          onToggleDone: (v) => unawaited(
+            ref.read(databaseProvider).todosDao.setDone(t.id, v),
+          ),
+          onEdit: () => unawaited(_editTask(context, t)),
+          onDelete: () => unawaited(_deleteTask(context, t)),
+        ),
+      ),
       const SizedBox(height: 10),
     ];
   }
@@ -292,23 +347,20 @@ class _TodosScreenState extends ConsumerState<TodosScreen> {
     final ok = await showDialog<bool>(
           context: context,
           builder: (_) => AlertDialog(
-            title: Text('Delete Task?'),
-            content: Text(
-              'Delete “${task.title}”?',
-            ),
+            title: const Text('Delete Task?'),
+            content: Text('Delete “${task.title}”?'),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(false),
-                child: Text('Cancel'),
+                child: const Text('Cancel'),
               ),
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(true),
                 style: FilledButton.styleFrom(
                   backgroundColor: Theme.of(context).colorScheme.error,
-                  foregroundColor:
-                      Theme.of(context).colorScheme.onError,
+                  foregroundColor: Theme.of(context).colorScheme.onError,
                 ),
-                child: Text('Delete'),
+                child: const Text('Delete'),
               ),
             ],
           ),
@@ -320,10 +372,9 @@ class _TodosScreenState extends ConsumerState<TodosScreen> {
 }
 
 class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.summary, required this.now});
+  const _SummaryCard({required this.summary});
 
   final TodoSummary summary;
-  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
@@ -357,7 +408,7 @@ class _SummaryCard extends StatelessWidget {
                 Expanded(
                   child: _MiniStat(
                     icon: Icons.event_busy_rounded,
-                    color: Colors.red,
+                    color: AppColors.red,
                     label: 'Overdue',
                     value: '${summary.overdueCount}',
                   ),
@@ -424,10 +475,14 @@ class _MiniStat extends StatelessWidget {
           children: [
             Icon(icon, color: color, size: 18),
             const SizedBox(width: 6),
-            Text(
-              label,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           ],
@@ -441,6 +496,107 @@ class _MiniStat extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _FilterStrip extends StatelessWidget {
+  const _FilterStrip({
+    required this.searchController,
+    required this.query,
+    required this.bucket,
+    required this.onQueryChanged,
+    required this.onClearSearch,
+    required this.onBucketChanged,
+  });
+
+  final TextEditingController searchController;
+  final String query;
+  final TodoBucket? bucket;
+  final ValueChanged<String> onQueryChanged;
+  final VoidCallback onClearSearch;
+  final ValueChanged<TodoBucket?> onBucketChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: searchController,
+            onChanged: onQueryChanged,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              hintText: 'Search tasks…',
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: query.isNotEmpty
+                  ? IconButton(
+                      tooltip: 'Clear search',
+                      onPressed: onClearSearch,
+                      icon: const Icon(Icons.close_rounded),
+                    )
+                  : null,
+            ),
+          ),
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                FilterChip(
+                  label: const Text('All'),
+                  selected: bucket == null,
+                  onSelected: (_) => onBucketChanged(null),
+                ),
+                const SizedBox(width: 8),
+                FilterChip(
+                  label: const Text('Overdue'),
+                  selected: bucket == TodoBucket.overdue,
+                  onSelected: (selected) =>
+                      onBucketChanged(selected ? TodoBucket.overdue : null),
+                ),
+                const SizedBox(width: 8),
+                FilterChip(
+                  label: const Text('Today'),
+                  selected: bucket == TodoBucket.today,
+                  onSelected: (selected) =>
+                      onBucketChanged(selected ? TodoBucket.today : null),
+                ),
+                const SizedBox(width: 8),
+                FilterChip(
+                  label: const Text('Tomorrow'),
+                  selected: bucket == TodoBucket.tomorrow,
+                  onSelected: (selected) =>
+                      onBucketChanged(selected ? TodoBucket.tomorrow : null),
+                ),
+                const SizedBox(width: 8),
+                FilterChip(
+                  label: const Text('This Week'),
+                  selected: bucket == TodoBucket.thisWeek,
+                  onSelected: (selected) =>
+                      onBucketChanged(selected ? TodoBucket.thisWeek : null),
+                ),
+                const SizedBox(width: 8),
+                FilterChip(
+                  label: const Text('Later'),
+                  selected: bucket == TodoBucket.later,
+                  onSelected: (selected) =>
+                      onBucketChanged(selected ? TodoBucket.later : null),
+                ),
+                const SizedBox(width: 8),
+                FilterChip(
+                  label: const Text('No Date'),
+                  selected: bucket == TodoBucket.noDate,
+                  onSelected: (selected) =>
+                      onBucketChanged(selected ? TodoBucket.noDate : null),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -472,33 +628,34 @@ class _TodoCard extends StatelessWidget {
             ? Colors.grey
             : theme.colorScheme.primary;
 
-    final dueText = task.dueAt == null
-        ? null
-        : _formatDue(task, now);
+    final dueText = task.dueDate == null ? null : _formatDue(task, now);
+    final hasNotes = task.notes?.trim().isNotEmpty == true;
+    final hasSubtitle =
+        hasNotes || dueText != null || task.priority != TodoPriority.medium;
 
     return Card(
       child: ListTile(
         leading: Checkbox(
           value: task.isDone,
-          onChanged: onToggleDone,
+          onChanged: (v) => onToggleDone(v ?? false),
           activeColor: AppColors.green,
         ),
         title: Text(
           task.title,
           style: theme.textTheme.bodyMedium?.copyWith(
+            fontWeight: FontWeight.w600,
             decoration: task.isDone ? TextDecoration.lineThrough : null,
-            color: task.isDone
-                ? theme.colorScheme.onSurfaceVariant
-                : null,
+            color: task.isDone ? theme.colorScheme.onSurfaceVariant : null,
           ),
         ),
-        subtitle: _SubtitleText(
-          task: task,
-          dueText: dueText,
-          bucket: bucket,
-        ),
+        subtitle: hasSubtitle
+            ? _SubtitleText(
+                task: task,
+                dueText: dueText,
+                bucket: bucket,
+              )
+            : null,
         trailing: _TrailingActions(
-          task: task,
           color: color,
           onDelete: onDelete,
           onEdit: onEdit,
@@ -508,20 +665,27 @@ class _TodoCard extends StatelessWidget {
   }
 
   String _formatDue(TodoTaskView task, DateTime now) {
-    final due = task.dueAt!;
-    final today = DateTime.utc(now.year, now.month, now.day);
-    final dueDay = DateTime.utc(due.year, due.month, due.day);
+    final due = task.dueDate!;
+    final today = DateTime(now.year, now.month, now.day);
+    final dueDay = DateTime(due.year, due.month, due.day);
+
+    final String dayLabel;
     if (dueDay.isAtSameMomentAs(today)) {
-      final h = due.hour;
-      final m = due.minute.toString().padLeft(2, '0');
-      final ampm = h >= 12 ? 'PM' : 'AM';
-      final displayH = h == 0 ? 12 : (h > 12 ? h - 12 : h);
-      return 'Today $displayH:$m $ampm';
+      dayLabel = 'Today';
+    } else if (dueDay.isAtSameMomentAs(today.add(const Duration(days: 1)))) {
+      dayLabel = 'Tomorrow';
+    } else {
+      dayLabel = '${_monthShort(due.month)} ${due.day}';
     }
-    if (dueDay.isAtSameMomentAs(today.add(const Duration(days: 1)))) {
-      return 'Tomorrow';
-    }
-    return '${_monthShort(due.month)} ${due.day}';
+
+    final minutes = task.dueTimeMinutes;
+    if (minutes == null) return dayLabel;
+
+    final h = minutes ~/ 60;
+    final m = (minutes % 60).toString().padLeft(2, '0');
+    final ampm = h >= 12 ? 'PM' : 'AM';
+    final displayH = h == 0 ? 12 : (h > 12 ? h - 12 : h);
+    return '$dayLabel $displayH:$m $ampm';
   }
 
   String _monthShort(int m) {
@@ -559,53 +723,102 @@ class _SubtitleText extends StatelessWidget {
     required this.task,
     required this.dueText,
     required this.bucket,
-    required this.l10n,
   });
 
   final TodoTaskView task;
   final String? dueText;
   final TodoBucket bucket;
-  final AppLocalizations? l10n;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final parts = <String>[];
-    if (task.notes?.isNotEmpty == true) {
-      parts.add(task.notes!);
-    }
-    if (dueText != null) {
-      final when = switch (bucket) {
-        TodoBucket.overdue => 'Overdue',
-        TodoBucket.today => 'Today',
-        TodoBucket.tomorrow => 'Tomorrow',
-        TodoBucket.thisWeek => 'This week',
-        TodoBucket.later => 'Later',
-        _ => null,
-      };
-      parts.add('$when: $dueText');
-    }
-    final color = task.isDone
-        ? theme.colorScheme.onSurfaceVariant
-        : theme.colorScheme.onSurfaceVariant;
-    return Text(
-      parts.isNotEmpty ? parts.join('  •  ') : '',
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: theme.textTheme.bodySmall?.copyWith(color: color),
+    final isOverdue = !task.isDone && bucket == TodoBucket.overdue;
+    final overdueColor = theme.colorScheme.error;
+    final notes = task.notes?.trim() ?? '';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (notes.isNotEmpty)
+          Text(
+            notes,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        if (dueText != null || task.priority != TodoPriority.medium)
+          Padding(
+            padding: EdgeInsets.only(top: notes.isNotEmpty ? 4 : 2),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (dueText != null)
+                  Text(
+                    isOverdue ? 'Overdue • $dueText' : dueText!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: isOverdue
+                          ? overdueColor
+                          : theme.colorScheme.onSurfaceVariant,
+                      fontWeight: isOverdue ? FontWeight.w700 : null,
+                    ),
+                  ),
+                if (task.priority != TodoPriority.medium)
+                  _PriorityBadge(priority: task.priority),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _PriorityBadge extends StatelessWidget {
+  const _PriorityBadge({required this.priority});
+
+  final TodoPriority priority;
+
+  @override
+  Widget build(BuildContext context) {
+    final isHigh = priority == TodoPriority.high;
+    final color = isHigh ? AppColors.red : Colors.grey;
+    final label = isHigh ? 'High' : 'Low';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.flag_rounded, size: 11, color: color),
+          const SizedBox(width: 3),
+          Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
 class _TrailingActions extends StatelessWidget {
   const _TrailingActions({
-    required this.task,
     required this.color,
     required this.onDelete,
     required this.onEdit,
   });
 
-  final TodoTaskView task;
   final Color color;
   final VoidCallback onDelete;
   final VoidCallback onEdit;
@@ -624,62 +837,17 @@ class _TrailingActions extends StatelessWidget {
           padding: EdgeInsets.zero,
         ),
         IconButton(
-          icon: Icon(Icons.delete_outline_rounded,
-              color: theme.colorScheme.error, size: 18),
+          icon: Icon(
+            Icons.delete_outline_rounded,
+            color: theme.colorScheme.error,
+            size: 18,
+          ),
           tooltip: 'Delete task',
           onPressed: onDelete,
           visualDensity: VisualDensity.compact,
           padding: EdgeInsets.zero,
         ),
       ],
-    );
-  }
-}
-
-class _FilterStrip extends StatelessWidget {
-  const _FilterStrip({
-    required this.query,
-    required this.bucket,
-    required this.onQueryChanged,
-    required this.onBucketChanged,
-    required this.onReset,
-  });
-
-  final String? query;
-  final TodoBucket? bucket;
-  final ValueChanged<String?> onQueryChanged;
-  final ValueChanged<TodoBucket?> onBucketChanged;
-  final VoidCallback onReset;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final hasFilter = (query != null && query!.trim().isNotEmpty) ||
-        bucket != null;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (hasFilter)
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    query ?? '',
-                    style: theme.textTheme.bodyMedium,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                const Spacer(),
-                OutlinedButton(
-                  onPressed: onReset,
-                  child: Text('Reset'),
-                ),
-              ],
-            ),
-        ],
-      ),
     );
   }
 }

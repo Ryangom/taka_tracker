@@ -188,6 +188,14 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         onTap: () => unawaited(context.push('/reports')),
       ),
       _ServiceItem(
+        icon: Icons.checklist_rounded,
+        accent: AppColors.teal,
+        title: 'To-Do',
+        subtitle: 'Personal tasks & reminders',
+        keywords: 'todo task checklist planner reminder',
+        onTap: () => unawaited(context.push('/todos')),
+      ),
+      _ServiceItem(
         icon: Icons.receipt_long_outlined,
         accent: slateAccent,
         title: l10n?.servicesTransactions ?? 'Activity Ledger',

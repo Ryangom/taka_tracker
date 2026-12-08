@@ -27,6 +27,7 @@ import '../presentation/screens/quick_add/quick_add_sheet.dart';
 import '../presentation/screens/recurring/recurring_screen.dart';
 import '../presentation/screens/reports/reports_screen.dart';
 import '../presentation/screens/savings/savings_screen.dart';
+import '../presentation/screens/todos/todos_screen.dart';
 import '../presentation/screens/transactions/transactions_screen.dart';
 import '../presentation/widgets/app_bottom_sheet.dart';
 import '../presentation/widgets/scaffold_with_nav.dart';
@@ -136,6 +137,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/reports',
         builder: (context, state) => const ReportsScreen(),
+      ),
+      GoRoute(
+        path: '/todos',
+        builder: (context, state) => const TodosScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

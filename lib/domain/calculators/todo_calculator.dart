@@ -2,11 +2,13 @@
 ///
 /// All logic treats [TodoTaskView.dueDate] as a calendar date (year, month, day)
 /// and [TodoTaskView.dueTimeMinutes] as local wall-clock minutes (0..1439).
-/// [DateTime.now()] is used as the local "now" reference — no UTC conversions.
+/// Calendar-day comparisons construct `DateTime.utc(year, month, day)` values
+/// so DST transitions never skew day arithmetic.
 library;
 
+import '../entities/entities.dart';
 export '../entities/entities.dart'
-    show TodoCalculator, TodoTaskView, TodoPriority, TodoBucket, TodoSummary;
+    show TodoTaskView, TodoPriority, TodoBucket, TodoSummary;
 
 /// Groups tasks into display buckets and provides display-order sorting.
 class TodoCalculator {
@@ -17,8 +19,12 @@ class TodoCalculator {
   TodoBucket bucketFor(TodoTaskView task, DateTime now) {
     if (task.dueDate == null) return TodoBucket.noDate;
 
-    final today = DateTime(now.year, now.month, now.day);
-    final dueDay = DateTime(task.dueDate!.year, task.dueDate!.month, task.dueDate!.day);
+    final today = DateTime.utc(now.year, now.month, now.day);
+    final dueDay = DateTime.utc(
+      task.dueDate!.year,
+      task.dueDate!.month,
+      task.dueDate!.day,
+    );
 
     if (dueDay.isBefore(today)) return TodoBucket.overdue;
 
@@ -26,7 +32,9 @@ class TodoCalculator {
       // Time-less tasks due today count as today regardless of wall clock.
       if (task.dueTimeMinutes == null) return TodoBucket.today;
       final nowMinutes = now.hour * 60 + now.minute;
-      return task.dueTimeMinutes! > nowMinutes ? TodoBucket.today : TodoBucket.overdue;
+      return task.dueTimeMinutes! > nowMinutes
+          ? TodoBucket.today
+          : TodoBucket.overdue;
     }
 
     final tomorrow = today.add(const Duration(days: 1));
@@ -76,21 +84,19 @@ class TodoCalculator {
         c = priorityOrder[a.priority]!.compareTo(priorityOrder[b.priority]!);
         if (c != 0) return c;
 
-        // Then dueDate calendar day
+        // Then dueDate calendar day (non-null before null)
         final ad = a.dueDate;
         final bd = b.dueDate;
-        if (ad == null && bd == null) {
-          c = 0;
-        } else if (ad == null) {
-          c = 1; // nulls last
-        } else if (bd == null) {
-          c = -1;
-        } else {
-          final aday = DateTime(ad.year, ad.month, ad.day);
-          final bday = DateTime(bd.year, bd.month, bd.day);
+        if (ad != null && bd != null) {
+          final aday = DateTime.utc(ad.year, ad.month, ad.day);
+          final bday = DateTime.utc(bd.year, bd.month, bd.day);
           c = aday.compareTo(bday);
+          if (c != 0) return ascending ? c : -c;
+        } else if (ad == null && bd != null) {
+          return 1; // nulls last
+        } else if (ad != null && bd == null) {
+          return -1;
         }
-        if (c != 0) return ascending ? c : -c;
 
         // Then dueTimeMinutes (nulls after timed)
         final at = a.dueTimeMinutes;

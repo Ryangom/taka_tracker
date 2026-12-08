@@ -624,13 +624,21 @@ void main() {
       final permitted = await service.requestPermissions();
       expect(permitted, isA<bool>());
 
+      final liveNow = DateTime.now();
+      final futureLoan = LoanView(
+        id: 'loan-meghna',
+        name: 'Meghna',
+        monthlyEmi: 2500000,
+        firstDueDate: liveNow.add(const Duration(days: 10)),
+        installmentsRemainingAtStart: 12,
+      );
       final reminders = ReminderPlan.compute(
-        loans: [meghnaLoan()],
-        accounts: [cityVisaCard()],
+        loans: [futureLoan],
+        accounts: const [],
         txns: const [],
-        trackingStart: trackingStart,
+        trackingStart: liveNow.subtract(const Duration(days: 30)),
         leadDays: 3,
-        now: now,
+        now: liveNow,
       );
 
       await service.syncReminders(reminders);
@@ -705,5 +713,59 @@ void main() {
         expect(fake.scheduled.map((s) => s.id), [101]);
       },
     );
+  });
+
+  group('ReminderPlan.compute todos', () {
+    test('schedules active timed and time-less todos and skips done/past/noDate',
+        () {
+      final reminders = ReminderPlan.compute(
+        loans: const [],
+        accounts: const [],
+        txns: const [],
+        trackingStart: trackingStart,
+        leadDays: 3,
+        now: now, // 2026-11-28 08:00
+        todos: [
+          TodoTaskView(
+            id: 'todo-timed',
+            title: 'Pay electric bill',
+            notes: 'DESCO app',
+            dueDate: DateTime.utc(2026, 11, 29),
+            dueTimeMinutes: 14 * 60 + 30, // 2:30 PM
+          ),
+          TodoTaskView(
+            id: 'todo-timeless',
+            title: 'Call bank',
+            dueDate: DateTime.utc(2026, 11, 30),
+          ),
+          TodoTaskView(
+            id: 'todo-done',
+            title: 'Already finished',
+            dueDate: DateTime.utc(2026, 12, 1),
+            isDone: true,
+          ),
+          TodoTaskView(
+            id: 'todo-past',
+            title: 'Earlier today',
+            dueDate: DateTime.utc(2026, 11, 28),
+            dueTimeMinutes: 7 * 60, // 07:00 < 08:00
+          ),
+          const TodoTaskView(
+            id: 'todo-nodate',
+            title: 'Backlog task',
+          ),
+        ],
+      );
+
+      expect(reminders, hasLength(2));
+      expect(reminders[0].kind, ReminderKind.todo);
+      expect(reminders[0].title, 'To-Do due: Pay electric bill');
+      expect(reminders[0].scheduledAt, DateTime(2026, 11, 29, 14, 30));
+      expect(reminders[0].body, contains('DESCO app'));
+
+      expect(reminders[1].kind, ReminderKind.todo);
+      expect(reminders[1].title, 'To-Do due: Call bank');
+      expect(reminders[1].scheduledAt, DateTime(2026, 11, 30, 9, 0));
+    });
   });
 }

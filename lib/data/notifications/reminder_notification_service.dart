@@ -10,7 +10,7 @@ import '../../domain/calculators/money_format.dart';
 import '../../domain/entities/entities.dart';
 import '../../presentation/providers.dart' show BudgetWatchItem;
 
-enum ReminderKind { emi, creditCard, recurring, iou, budget }
+enum ReminderKind { emi, creditCard, recurring, iou, budget, todo }
 
 class ScheduledReminder {
   const ScheduledReminder({
@@ -102,6 +102,7 @@ class ReminderPlan {
     Iterable<RecurringRuleView> recurringRules = const [],
     Iterable<IouView> ious = const [],
     Iterable<BudgetWatchItem> budgetWatch = const [],
+    Iterable<TodoTaskView> todos = const [],
     String grouping = 'en_IN',
     String localeCode = 'en',
     bool banglaDigits = false,
@@ -110,6 +111,7 @@ class ReminderPlan {
     const loanCalc = LoanCalculator();
     const accCalc = AccountCalculator();
     final dateFmt = DateFormat('d MMM yyyy');
+    final timeFmt = DateFormat('h:mm a');
     final isBangla = localeCode == 'bn';
     final reminders = <ScheduledReminder>[];
 
@@ -296,6 +298,50 @@ class ReminderPlan {
           body: isBangla
               ? 'এই মাসে $budgetStr-এর মধ্যে $spentStr খরচ হয়েছে'
               : '$spentStr of $budgetStr spent this month',
+          scheduledAt: scheduledAt,
+          dueDate: dueDate,
+        ),
+      );
+    }
+
+    for (final task in todos) {
+      final rawDue = task.dueDate;
+      if (task.isDone || rawDue == null) continue;
+
+      final minuteOfDay = task.dueTimeMinutes?.clamp(0, 1439);
+      final hour = minuteOfDay != null ? minuteOfDay ~/ 60 : 9;
+      final minute = minuteOfDay != null ? minuteOfDay % 60 : 0;
+
+      final scheduledAt = now.isUtc
+          ? DateTime.utc(rawDue.year, rawDue.month, rawDue.day, hour, minute)
+          : DateTime(rawDue.year, rawDue.month, rawDue.day, hour, minute);
+      if (!scheduledAt.isAfter(now)) continue;
+
+      final dueDate = now.isUtc
+          ? DateTime.utc(rawDue.year, rawDue.month, rawDue.day)
+          : DateTime(rawDue.year, rawDue.month, rawDue.day);
+      final dateStr = _formatDate(
+        dueDate,
+        dateFmt,
+        isBangla: isBangla,
+        banglaDigits: banglaDigits,
+      );
+      final rawTime = timeFmt.format(DateTime(2000, 1, 1, hour, minute));
+      final timeStr =
+          banglaDigits ? MoneyFormat.toBanglaDigits(rawTime) : rawTime;
+      final whenStr = minuteOfDay != null ? '$dateStr, $timeStr' : dateStr;
+      final notes = task.notes?.trim();
+      final dueLabel = isBangla ? 'নির্ধারিত: $whenStr' : 'Due $whenStr';
+      final body =
+          (notes != null && notes.isNotEmpty) ? '$dueLabel — $notes' : dueLabel;
+
+      reminders.add(
+        ScheduledReminder(
+          id: _stableId(ReminderKind.todo, task.id),
+          kind: ReminderKind.todo,
+          title:
+              isBangla ? 'করণীয়: ${task.title}' : 'To-Do due: ${task.title}',
+          body: body,
           scheduledAt: scheduledAt,
           dueDate: dueDate,
         ),

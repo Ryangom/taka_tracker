@@ -424,9 +424,6 @@ class TodoSummary {
   int get completedCount => doneCount;
 }
 
-
-
-
 class AppSettings {
   const AppSettings({
     required this.trackingStartDate,

@@ -115,7 +115,7 @@ final reminderNotificationServiceProvider =
   return ReminderNotificationService();
 });
 
-/// Upcoming EMI, credit card, recurring bill, IOU due-date, and budget alerts.
+/// Upcoming EMI, credit card, recurring bill, IOU due-date, budget, and to-do alerts.
 final scheduledRemindersProvider =
     FutureProvider.autoDispose<List<ScheduledReminder>>((ref) async {
   final loans = await ref.watch(loanViewsProvider.future);
@@ -124,6 +124,7 @@ final scheduledRemindersProvider =
   final recurring = await ref.watch(recurringViewsProvider.future);
   final ious = await ref.watch(iouViewsProvider.future);
   final budgets = await ref.watch(budgetWatchProvider.future);
+  final todos = await ref.watch(todoViewsProvider.future);
   final settings = await ref.watch(appSettingsProvider.future);
   final grouping = ref.watch(numberGroupingProvider);
   final localeCode = ref.watch(localeCodeProvider);
@@ -135,6 +136,7 @@ final scheduledRemindersProvider =
     recurringRules: recurring,
     ious: ious,
     budgetWatch: budgets,
+    todos: todos,
     trackingStart: settings.trackingStartDate,
     leadDays: settings.emiReminderLeadDays,
     now: DateTime.now(),

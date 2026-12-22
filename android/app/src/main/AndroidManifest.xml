@@ -12,10 +12,28 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
 
+    <!-- ===== SMS ingestion (bKash / Rocket / Meghna alerts) =====
+         PERSONAL APK BUILDS ONLY. Google Play restricts READ_SMS to default
+         SMS handlers: remove this line (and disable the SMS sync screen) for
+         any Play Store build. iOS cannot read SMS at all.
+         Least privilege: RECEIVE_SMS is intentionally omitted (no live
+         BroadcastReceiver is registered; inbox-only scanning needs READ_SMS). -->
+    <uses-permission android:name="android.permission.READ_SMS"/>
+    <uses-feature android:name="android.hardware.telephony" android:required="false"/>
+
+    <!-- Security hardening:
+         - allowBackup/fullBackupContent=false + dataExtractionRules block ADB
+           backup, Google Drive Auto Backup, and device-to-device transfer from
+           extracting the local SQLite database.
+         - usesCleartextTraffic=false prevents accidental plaintext HTTP. -->
     <application
         android:label="Taka Tracker"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:usesCleartextTraffic="false">
 
         <activity
             android:name=".MainActivity"

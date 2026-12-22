@@ -20,6 +20,7 @@ import '../presentation/screens/more/backup_export_screen.dart';
 import '../presentation/screens/more/change_password_screen.dart';
 import '../presentation/screens/more/more_screen.dart';
 import '../presentation/screens/more/settings_screen.dart';
+import '../presentation/screens/more/sms_sync_screen.dart';
 import '../presentation/screens/more/sync_status_screen.dart';
 import '../presentation/screens/onboarding/onboarding_screen.dart';
 import '../presentation/screens/plan/plan_screen.dart';
@@ -137,6 +138,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/reports',
         builder: (context, state) => const ReportsScreen(),
+      ),
+      GoRoute(
+        path: '/sms-sync',
+        builder: (context, state) => const SmsSyncScreen(),
       ),
       GoRoute(
         path: '/todos',

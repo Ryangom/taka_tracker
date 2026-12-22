@@ -197,6 +197,14 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         onTap: () => unawaited(context.push('/reports')),
       ),
       _ServiceItem(
+        icon: Icons.sms_outlined,
+        accent: AppColors.teal,
+        title: 'SMS Sync',
+        subtitle: 'bKash, Rocket & Meghna alerts',
+        keywords: 'sms bkash rocket dbbl meghna import auto transaction pending review',
+        onTap: () => unawaited(context.push('/sms-sync')),
+      ),
+      _ServiceItem(
         icon: Icons.checklist_rounded,
         accent: AppColors.teal,
         title: 'To-Do',

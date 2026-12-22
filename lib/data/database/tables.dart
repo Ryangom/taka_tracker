@@ -200,3 +200,28 @@ class SyncLogs extends Table {
   IntColumn get conflicts => integer().withDefault(const Constant(0))();
   TextColumn get message => text().nullable()();
 }
+
+/// Local-only inbox of parsed bank/wallet SMS alerts. `fingerprint` (SHA-256)
+/// is the primary key, so a rescan can never insert the same alert twice.
+/// Not synced to Supabase (raw SMS bodies stay on the device).
+class SmsMessages extends Table {
+  TextColumn get fingerprint => text()();
+  TextColumn get source => text()(); // SmsSource.name
+  TextColumn get sender => text().withDefault(const Constant(''))();
+  TextColumn get direction => text().nullable()(); // credit | debit | null
+  IntColumn get amount => integer()(); // paisa
+  IntColumn get fee => integer().withDefault(const Constant(0))(); // paisa
+  IntColumn get balance => integer().nullable()(); // paisa
+  TextColumn get counterparty => text().nullable()();
+  TextColumn get trxId => text().nullable()();
+  TextColumn get label => text().withDefault(const Constant(''))();
+  TextColumn get rawBody => text()();
+  DateTimeColumn get occurredAt => dateTime()();
+  RealColumn get confidence => real()();
+  TextColumn get status => text()(); // pending | accepted | rejected
+  TextColumn get transactionId => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {fingerprint};
+}

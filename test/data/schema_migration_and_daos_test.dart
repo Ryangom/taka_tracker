@@ -12,8 +12,23 @@ void main() {
 
   tearDown(() async => db.close());
 
-  test('schema version is 4', () {
-    expect(db.schemaVersion, 4);
+  test('schema version is 5', () {
+    expect(db.schemaVersion, 5);
+  });
+
+  test('upgrades v4 database to v5 by creating sms_messages table', () async {
+    final upgraded = AppDatabase.forTesting(
+      NativeDatabase.memory(
+        setup: (rawDb) {
+          rawDb.execute('PRAGMA user_version = 4;');
+        },
+      ),
+    );
+    addTearDown(upgraded.close);
+
+    // Accessing sms_messages triggers onUpgrade(4 -> 5).
+    final rows = await upgraded.select(upgraded.smsMessages).get();
+    expect(rows, isEmpty);
   });
 
   test('IousDao upsert, markPaid, markUnpaid, and softDelete', () async {

@@ -10,6 +10,7 @@ import 'app/theme.dart';
 import 'data/notifications/reminder_notification_service.dart';
 import 'l10n/app_localizations.dart';
 import 'presentation/providers.dart';
+import 'presentation/sms_providers.dart';
 import 'presentation/widgets/app_lock_gate.dart';
 
 Future<void> main() async {
@@ -36,6 +37,7 @@ class TakaTrackerApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
+    ref.watch(smsAutoScanProvider); // silent no-op unless SMS sync is on
     final themeMode = ref.watch(themeModeProvider);
     final localeCode = ref.watch(localeCodeProvider);
     final appLockEnabled = ref.watch(appLockEnabledProvider);

@@ -14,6 +14,7 @@ import 'daos/loans_dao.dart';
 import 'daos/recurring_dao.dart';
 import 'daos/savings_dao.dart';
 import 'daos/settings_dao.dart';
+import 'daos/sms_dao.dart';
 import 'daos/sync_dao.dart';
 import 'daos/transactions_dao.dart';
 import 'daos/todos_dao.dart';
@@ -36,6 +37,7 @@ part 'database.g.dart';
     SyncOutbox,
     SyncLogs,
     TodoTasks,
+    SmsMessages,
   ],
   daos: [
     TransactionsDao,
@@ -49,6 +51,7 @@ part 'database.g.dart';
     SettingsDao,
     SyncDao,
     TodosDao,
+    SmsDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -58,7 +61,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -109,6 +112,10 @@ class AppDatabase extends _$AppDatabase {
           if (from < 4) {
             await m.createTable(todoTasks);
           }
+          // Safe incremental v4 → v5: local SMS ingestion inbox.
+          if (from < 5) {
+            await m.createTable(smsMessages);
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
@@ -128,6 +135,7 @@ class AppDatabase extends _$AppDatabase {
       await delete(recurringRules).go();
       await delete(ious).go();
       await delete(todoTasks).go();
+      await delete(smsMessages).go();
       await delete(settings).go();
       await delete(syncOutbox).go();
       await delete(syncLogs).go();

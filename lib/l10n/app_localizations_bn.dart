@@ -1807,6 +1807,63 @@ class AppLocalizationsBn extends AppLocalizations {
       'নিষ্পত্তি করলে এই এন্ট্রি পরিশোধিত হয়, নগদ/ব্যাংক ব্যালেন্স বদলায় না।';
 
   @override
+  String get iouPartial => 'আংশিক';
+
+  @override
+  String get iouAddPayment => 'পেমেন্ট যোগ করুন';
+
+  @override
+  String get iouPaymentHistory => 'পেমেন্টের ইতিহাস';
+
+  @override
+  String get iouManagePayments => 'পেমেন্ট পরিচালনা';
+
+  @override
+  String get iouPaidSoFar => 'পরিশোধিত';
+
+  @override
+  String get iouRemaining => 'বাকি';
+
+  @override
+  String get iouPaymentDate => 'পেমেন্টের তারিখ';
+
+  @override
+  String get iouPaymentAmountLabel => 'পেমেন্টের পরিমাণ';
+
+  @override
+  String get iouPaymentNotesHint => 'যেমন: বিকাশ, নগদ, ১ম কিস্তি';
+
+  @override
+  String get iouRecordPayment => 'পেমেন্ট সংরক্ষণ করুন';
+
+  @override
+  String get iouFullRemaining => 'সম্পূর্ণ বাকি';
+
+  @override
+  String get iouHalfRemaining => 'অর্ধেক';
+
+  @override
+  String get iouNoPaymentsYet => 'এখনো কোনো পেমেন্ট যোগ করা হয়নি।';
+
+  @override
+  String get iouPaymentImpact =>
+      'পেমেন্ট সংরক্ষণ শুধু পাবো/দিবো বাকি ব্যালেন্স হালনাগাদ করে, নগদ/ব্যাংক ব্যালেন্স বদলায় না।';
+
+  @override
+  String get iouDeletePaymentTitle => 'পেমেন্ট মুছবেন?';
+
+  @override
+  String get iouDeletePaymentConfirm =>
+      'এই পেমেন্ট মুছে ফেললে পরিমাণটি আবার বাকি ব্যালেন্সে যোগ হবে।';
+
+  @override
+  String get iouReopenWithPaymentsTitle => 'অপরিশোধিত করবেন?';
+
+  @override
+  String get iouReopenWithPaymentsBody =>
+      'এই এন্ট্রিতে সংরক্ষিত পেমেন্ট আছে। অপরিশোধিত করলে সব পেমেন্ট মুছে যাবে। শুধু একটি পেমেন্ট মুছতে পেমেন্টের ইতিহাস খুলুন।';
+
+  @override
   String get accountReconcileIntro =>
       'সমন্বয় আজকের তারিখে একটি নিরপেক্ষ ব্যালেন্স সমন্বয় লেনদেন লগ করে, ফলে অতীতের নিট সম্পদ ও মাসিক আয়/ব্যয় অপরিবর্তিত থাকে।';
 

@@ -1794,6 +1794,63 @@ class AppLocalizationsEn extends AppLocalizations {
       'Settling marks this entry Paid without changing Cash/Bank balances.';
 
   @override
+  String get iouPartial => 'Partial';
+
+  @override
+  String get iouAddPayment => 'Add Payment';
+
+  @override
+  String get iouPaymentHistory => 'Payment History';
+
+  @override
+  String get iouManagePayments => 'Manage Payments';
+
+  @override
+  String get iouPaidSoFar => 'Paid';
+
+  @override
+  String get iouRemaining => 'Remaining';
+
+  @override
+  String get iouPaymentDate => 'Payment Date';
+
+  @override
+  String get iouPaymentAmountLabel => 'Payment Amount';
+
+  @override
+  String get iouPaymentNotesHint => 'e.g. bKash, Cash, 1st installment';
+
+  @override
+  String get iouRecordPayment => 'Record Payment';
+
+  @override
+  String get iouFullRemaining => 'Full remaining';
+
+  @override
+  String get iouHalfRemaining => 'Half';
+
+  @override
+  String get iouNoPaymentsYet => 'No payments recorded yet.';
+
+  @override
+  String get iouPaymentImpact =>
+      'Recording a payment updates Pabo/Dibo remaining balance only and does not alter Cash/Bank balances.';
+
+  @override
+  String get iouDeletePaymentTitle => 'Delete payment?';
+
+  @override
+  String get iouDeletePaymentConfirm =>
+      'Removing this payment will add its amount back to the remaining balance.';
+
+  @override
+  String get iouReopenWithPaymentsTitle => 'Mark as unpaid?';
+
+  @override
+  String get iouReopenWithPaymentsBody =>
+      'This entry has recorded payments. Marking unpaid will clear all recorded payments. To remove only one payment, open Payment History instead.';
+
+  @override
   String get accountReconcileIntro =>
       'Reconciliation logs a neutral Balance Adjustment transaction today, so historical Net Worth and monthly Income/Expense stay untouched.';
 

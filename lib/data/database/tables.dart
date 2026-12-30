@@ -159,6 +159,23 @@ class Ious extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Partial payments / installments recorded against an [Ious] entry.
+/// Uses a logical foreign key (iouId) rather than a strict SQL FK so
+/// out-of-order LWW cloud sync can upsert rows safely.
+class IouPayments extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get updatedAt => dateTime()();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+
+  TextColumn get iouId => text()();
+  IntColumn get amount => integer()(); // paisa, always > 0
+  DateTimeColumn get paidDate => dateTime()();
+  TextColumn get notes => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Personal task list / time-based planning ("To-Do").
 ///
 /// Tasks are independent of money: completing one never touches accounts,

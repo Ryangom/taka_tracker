@@ -234,7 +234,7 @@ class ReminderPlan {
       if (!scheduledAt.isAfter(now)) continue;
 
       final amountStr = MoneyFormat.takaWhole(
-        iou.amount,
+        iou.remainingAmount,
         grouping: grouping,
         banglaDigits: banglaDigits,
       );

@@ -3358,6 +3358,114 @@ abstract class AppLocalizations {
   /// **'Settling marks this entry Paid without changing Cash/Bank balances.'**
   String get iouMarkPaidHelper;
 
+  /// No description provided for @iouPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial'**
+  String get iouPartial;
+
+  /// No description provided for @iouAddPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Payment'**
+  String get iouAddPayment;
+
+  /// No description provided for @iouPaymentHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment History'**
+  String get iouPaymentHistory;
+
+  /// No description provided for @iouManagePayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage Payments'**
+  String get iouManagePayments;
+
+  /// No description provided for @iouPaidSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get iouPaidSoFar;
+
+  /// No description provided for @iouRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining'**
+  String get iouRemaining;
+
+  /// No description provided for @iouPaymentDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Date'**
+  String get iouPaymentDate;
+
+  /// No description provided for @iouPaymentAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Amount'**
+  String get iouPaymentAmountLabel;
+
+  /// No description provided for @iouPaymentNotesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. bKash, Cash, 1st installment'**
+  String get iouPaymentNotesHint;
+
+  /// No description provided for @iouRecordPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Record Payment'**
+  String get iouRecordPayment;
+
+  /// No description provided for @iouFullRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Full remaining'**
+  String get iouFullRemaining;
+
+  /// No description provided for @iouHalfRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Half'**
+  String get iouHalfRemaining;
+
+  /// No description provided for @iouNoPaymentsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments recorded yet.'**
+  String get iouNoPaymentsYet;
+
+  /// No description provided for @iouPaymentImpact.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording a payment updates Pabo/Dibo remaining balance only and does not alter Cash/Bank balances.'**
+  String get iouPaymentImpact;
+
+  /// No description provided for @iouDeletePaymentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete payment?'**
+  String get iouDeletePaymentTitle;
+
+  /// No description provided for @iouDeletePaymentConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Removing this payment will add its amount back to the remaining balance.'**
+  String get iouDeletePaymentConfirm;
+
+  /// No description provided for @iouReopenWithPaymentsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as unpaid?'**
+  String get iouReopenWithPaymentsTitle;
+
+  /// No description provided for @iouReopenWithPaymentsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This entry has recorded payments. Marking unpaid will clear all recorded payments. To remove only one payment, open Payment History instead.'**
+  String get iouReopenWithPaymentsBody;
+
   /// No description provided for @accountReconcileIntro.
   ///
   /// In en, this message translates to:

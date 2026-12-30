@@ -33,6 +33,7 @@ part 'database.g.dart';
     Categories,
     RecurringRules,
     Ious,
+    IouPayments,
     Settings,
     SyncOutbox,
     SyncLogs,
@@ -61,7 +62,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -116,6 +117,10 @@ class AppDatabase extends _$AppDatabase {
           if (from < 5) {
             await m.createTable(smsMessages);
           }
+          // Safe incremental v5 → v6: partial payments for Pabo / Dibo IOUs.
+          if (from < 6) {
+            await m.createTable(iouPayments);
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
@@ -134,6 +139,7 @@ class AppDatabase extends _$AppDatabase {
       await delete(categories).go();
       await delete(recurringRules).go();
       await delete(ious).go();
+      await delete(iouPayments).go();
       await delete(todoTasks).go();
       await delete(smsMessages).go();
       await delete(settings).go();

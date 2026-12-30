@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:taka_tracker/data/database/database.dart';
 import 'package:taka_tracker/presentation/providers.dart';
 import 'package:taka_tracker/presentation/screens/ious/iou_form_sheet.dart';
+import 'package:taka_tracker/presentation/screens/ious/iou_payment_sheet.dart';
 import 'package:taka_tracker/presentation/screens/ious/ious_screen.dart';
 
 Widget _wrap(AppDatabase db) {
@@ -256,4 +257,80 @@ void main() {
     expect(find.text('OpenPaboPerson'), findsNothing);
     expect(find.text('OpenDiboPerson'), findsNothing);
   });
+
+  testWidgets(
+    'partial payment workflow updates remaining, shows Partial badge/filter, and auto-settles when paid in full',
+    (tester) async {
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      await db.iousDao.upsert(
+        direction: 'pabo',
+        personName: 'Hasan',
+        amount: 1000000, // ৳10,000
+        givenDate: DateTime.utc(2026, 12, 1),
+      );
+
+      await tester.pumpWidget(_wrap(db));
+      await tester.pumpAndSettle();
+
+      // Open payment sheet from Hasan's card
+      await tester.tap(find.text('Add Payment'));
+      await tester.pumpAndSettle();
+      expect(find.byType(IouPaymentSheet), findsOneWidget);
+
+      // Record first partial payment: ৳2,000
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Payment Amount'),
+        '2000',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Notes (optional)'),
+        '1st installment',
+      );
+      final recordBtn = find.widgetWithText(FilledButton, 'Record Payment');
+      await tester.ensureVisible(recordBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(recordBtn);
+      await tester.pumpAndSettle();
+
+      // Close sheet to verify card & header summary
+      Navigator.of(tester.element(find.byType(IouPaymentSheet))).pop();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Partial'), findsNWidgets(2)); // Filter chip + badge
+      expect(find.text('৳8,000'), findsWidgets); // Header Total Pabo + card remaining
+      expect(find.text('৳2,000'), findsWidgets); // Paid progress + history
+      expect(find.text('1st installment'), findsOneWidget);
+      expect(find.text('+৳8,000'), findsOneWidget); // Net
+
+      // Filter by Partial chip
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Partial'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hasan'), findsOneWidget);
+
+      // Open payment sheet again and pay full remaining ৳8,000
+      final addPaymentAgain = find.text('Add Payment');
+      await tester.ensureVisible(addPaymentAgain);
+      await tester.pumpAndSettle();
+      await tester.tap(addPaymentAgain);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ActionChip, 'Full remaining'));
+      await tester.pumpAndSettle();
+      final recordFinalBtn =
+          find.widgetWithText(FilledButton, 'Record Payment');
+      await tester.ensureVisible(recordFinalBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(recordFinalBtn);
+      await tester.pumpAndSettle();
+
+      // Sheet auto-closed after full settlement; verify totals are now 0
+      expect(find.byType(IouPaymentSheet), findsNothing);
+      expect(find.text('0 open • 1 paid'), findsOneWidget);
+      // Switch to Paid filter to verify Hasan is settled
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Paid'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hasan'), findsOneWidget);
+    },
+  );
 }

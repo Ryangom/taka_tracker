@@ -93,6 +93,19 @@ class SupabaseSyncService {
         }
       }
 
+      var iouPaymentsRemoteAvailable = true;
+      Future<List<Map<String, dynamic>>> fetchIouPaymentsSafely() async {
+        try {
+          return await _fetchTable('iou_payments', since: pullSince);
+        } on PostgrestException catch (e) {
+          if (e.code == '42P01' || e.code == 'PGRST205') {
+            iouPaymentsRemoteAvailable = false;
+            return const <Map<String, dynamic>>[];
+          }
+          rethrow;
+        }
+      }
+
       final remoteFutures = await Future.wait<List<Map<String, dynamic>>>([
         _fetchTable('accounts', since: pullSince),
         _fetchTable('transactions', since: pullSince),
@@ -104,6 +117,7 @@ class SupabaseSyncService {
         _fetchTable('ious', since: pullSince),
         _fetchTable('user_settings'),
         fetchTodosSafely(),
+        fetchIouPaymentsSafely(),
       ]);
 
       final remoteAccounts =
@@ -125,6 +139,9 @@ class SupabaseSyncService {
       final remoteTodos = todoRemoteAvailable
           ? remoteFutures[9].map(_TodoRow.fromJson).toList()
           : const <_TodoRow>[];
+      final remoteIouPayments = iouPaymentsRemoteAvailable
+          ? remoteFutures[10].map(_IouPaymentRow.fromJson).toList()
+          : const <_IouPaymentRow>[];
 
       // Only seed on full syncs: an incremental round that returns no remote
       // changes must never re-seed (e.g. after the user intentionally emptied
@@ -178,6 +195,11 @@ class SupabaseSyncService {
           .toList();
       final allLocalIous =
           (await _db.select(_db.ious).get()).map(_IouRow.fromDrift).toList();
+      final allLocalIouPayments = iouPaymentsRemoteAvailable
+          ? (await _db.iousDao.allPaymentRows())
+              .map(_IouPaymentRow.fromDrift)
+              .toList()
+          : const <_IouPaymentRow>[];
       final allLocalTodos = todoRemoteAvailable
           ? (await _db.todosDao.allRows()).map(_TodoRow.fromDrift).toList()
           : const <_TodoRow>[];
@@ -253,6 +275,17 @@ class SupabaseSyncService {
               since: pullSince!,
             )
           : allLocalIous;
+      final localIouPayments = !iouPaymentsRemoteAvailable
+          ? const <_IouPaymentRow>[]
+          : (isIncremental
+              ? _merger.selectIncrementalLocalCandidates<_IouPaymentRow>(
+                  local: allLocalIouPayments,
+                  remote: remoteIouPayments,
+                  dirtyLocalIds:
+                      dirtyIdsByEntity['iouPayment'] ?? const <String>{},
+                  since: pullSince!,
+                )
+              : allLocalIouPayments);
       final localTodos = !todoRemoteAvailable
           ? const <_TodoRow>[]
           : (isIncremental
@@ -273,6 +306,9 @@ class SupabaseSyncService {
           _merger.conflictCount(localCategories, remoteCategories) +
           _merger.conflictCount(localRecurring, remoteRecurring) +
           _merger.conflictCount(localIous, remoteIous) +
+          (iouPaymentsRemoteAvailable
+              ? _merger.conflictCount(localIouPayments, remoteIouPayments)
+              : 0) +
           (todoRemoteAvailable
               ? _merger.conflictCount(localTodos, remoteTodos)
               : 0);
@@ -285,6 +321,9 @@ class SupabaseSyncService {
       final mergedCategories = _merger.merge(localCategories, remoteCategories);
       final mergedRecurring = _merger.merge(localRecurring, remoteRecurring);
       final mergedIous = _merger.merge(localIous, remoteIous);
+      final mergedIouPayments = iouPaymentsRemoteAvailable
+          ? _merger.merge(localIouPayments, remoteIouPayments)
+          : const <_IouPaymentRow>[];
       final mergedTodos = todoRemoteAvailable
           ? _merger.merge(localTodos, remoteTodos)
           : const <_TodoRow>[];
@@ -332,6 +371,13 @@ class SupabaseSyncService {
         mergedIous,
         sameContent: (a, b) => a.contentEquals(b),
       );
+      final iouPaymentsToPull = iouPaymentsRemoteAvailable
+          ? _merger.diffToApply(
+              localIouPayments,
+              mergedIouPayments,
+              sameContent: (a, b) => a.contentEquals(b),
+            )
+          : const <_IouPaymentRow>[];
       final todosToPull = todoRemoteAvailable
           ? _merger.diffToApply(
               localTodos,
@@ -380,6 +426,13 @@ class SupabaseSyncService {
         mergedIous,
         sameContent: (a, b) => a.contentEquals(b),
       );
+      final iouPaymentsToPush = iouPaymentsRemoteAvailable
+          ? _merger.diffToApply(
+              remoteIouPayments,
+              mergedIouPayments,
+              sameContent: (a, b) => a.contentEquals(b),
+            )
+          : const <_IouPaymentRow>[];
       final todosToPush = todoRemoteAvailable
           ? _merger.diffToApply(
               remoteTodos,
@@ -640,6 +693,27 @@ class SupabaseSyncService {
               );
           rowsPulled++;
         }
+        for (final p in iouPaymentsToPull) {
+          final current = await (_db.select(_db.iouPayments)
+                ..where((r) => r.id.equals(p.id)))
+              .getSingleOrNull();
+          if (current != null &&
+              current.updatedAt.toUtc().isAfter(p.updatedAt.toUtc())) {
+            continue;
+          }
+          await _db.into(_db.iouPayments).insertOnConflictUpdate(
+                IouPaymentsCompanion.insert(
+                  id: p.id,
+                  updatedAt: p.updatedAt,
+                  deleted: Value(p.deleted),
+                  iouId: p.iouId,
+                  amount: p.amount,
+                  paidDate: p.paidDate,
+                  notes: Value(p.notes),
+                ),
+              );
+          rowsPulled++;
+        }
         for (final t in todosToPull) {
           final current = await (_db.select(_db.todoTasks)
                 ..where((r) => r.id.equals(t.id)))
@@ -719,6 +793,22 @@ class SupabaseSyncService {
         'ious',
         iousToPush.map((i) => i.toJson(userId)).toList(),
       );
+      var iouPaymentsPushed = 0;
+      if (iouPaymentsRemoteAvailable && iouPaymentsToPush.isNotEmpty) {
+        try {
+          await _upsertTable(
+            'iou_payments',
+            iouPaymentsToPush.map((p) => p.toJson(userId)).toList(),
+          );
+          iouPaymentsPushed = iouPaymentsToPush.length;
+        } on PostgrestException catch (e) {
+          if (e.code == '42P01' || e.code == 'PGRST205') {
+            iouPaymentsRemoteAvailable = false;
+          } else {
+            rethrow;
+          }
+        }
+      }
       var todosPushed = 0;
       if (todoRemoteAvailable && todosToPush.isNotEmpty) {
         try {
@@ -754,6 +844,7 @@ class SupabaseSyncService {
           categoriesToPush.length +
           recurringToPush.length +
           iousToPush.length +
+          iouPaymentsPushed +
           todosPushed +
           settingsToPush.length;
 
@@ -1443,6 +1534,62 @@ class _IouRow extends VersionedRow {
       givenDate == o.givenDate &&
       dueDate == o.dueDate &&
       isPaid == o.isPaid &&
+      paidDate == o.paidDate &&
+      notes == o.notes;
+}
+
+class _IouPaymentRow extends VersionedRow {
+  const _IouPaymentRow({
+    required String id,
+    required DateTime updatedAt,
+    required bool deleted,
+    required this.iouId,
+    required this.amount,
+    required this.paidDate,
+    required this.notes,
+  }) : super(id, updatedAt, deleted);
+
+  factory _IouPaymentRow.fromDrift(IouPayment p) => _IouPaymentRow(
+        id: p.id,
+        updatedAt: p.updatedAt.toUtc(),
+        deleted: p.deleted,
+        iouId: p.iouId,
+        amount: p.amount,
+        paidDate: p.paidDate.toUtc(),
+        notes: p.notes,
+      );
+
+  factory _IouPaymentRow.fromJson(Map<String, dynamic> j) => _IouPaymentRow(
+        id: j['id'] as String,
+        updatedAt: DateTime.parse(j['updated_at'] as String).toUtc(),
+        deleted: j['deleted'] as bool? ?? false,
+        iouId: j['iou_id'] as String,
+        amount: (j['amount'] as num).toInt(),
+        paidDate: DateTime.parse(j['paid_date'] as String).toUtc(),
+        notes: j['notes'] as String?,
+      );
+
+  final String iouId;
+  final int amount;
+  final DateTime paidDate;
+  final String? notes;
+
+  Map<String, dynamic> toJson(String userId) => <String, dynamic>{
+        'user_id': userId,
+        'id': id,
+        'iou_id': iouId,
+        'amount': amount,
+        'paid_date': paidDate.toUtc().toIso8601String(),
+        'notes': notes,
+        'updated_at': updatedAt.toUtc().toIso8601String(),
+        'deleted': deleted,
+      };
+
+  bool contentEquals(_IouPaymentRow o) =>
+      id == o.id &&
+      deleted == o.deleted &&
+      iouId == o.iouId &&
+      amount == o.amount &&
       paidDate == o.paidDate &&
       notes == o.notes;
 }

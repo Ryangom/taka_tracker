@@ -128,6 +128,86 @@ void main() {
       expect(summaries[2].openCount, 1);
       expect(summaries[2].paidCount, 0);
     });
+
+    test('computes partial payment getters and remaining-based totals accurately', () {
+      final partialIous = [
+        IouView(
+          id: 'p-1',
+          direction: IouDirection.pabo,
+          personName: 'Rahim',
+          amount: 1000000, // ৳10,000
+          givenDate: baseDate,
+          payments: [
+            IouPaymentView(
+              id: 'pay-1',
+              iouId: 'p-1',
+              amount: 200000, // ৳2,000
+              paidDate: DateTime.utc(2026, 11, 5),
+              notes: '1st installment',
+            ),
+            IouPaymentView(
+              id: 'pay-2',
+              iouId: 'p-1',
+              amount: 300000, // ৳3,000
+              paidDate: DateTime.utc(2026, 11, 10),
+            ),
+          ],
+        ),
+        IouView(
+          id: 'd-1',
+          direction: IouDirection.dibo,
+          personName: 'Karim',
+          amount: 600000, // ৳6,000
+          givenDate: baseDate,
+          payments: [
+            IouPaymentView(
+              id: 'pay-3',
+              iouId: 'd-1',
+              amount: 200000, // ৳2,000
+              paidDate: DateTime.utc(2026, 11, 8),
+            ),
+          ],
+        ),
+        IouView(
+          id: 'p-2',
+          direction: IouDirection.pabo,
+          personName: 'Anika',
+          amount: 400000, // ৳4,000 fully paid
+          givenDate: baseDate,
+          isPaid: true,
+          paidDate: DateTime.utc(2026, 11, 12),
+        ),
+      ];
+
+      expect(partialIous[0].isPartiallyPaid, isTrue);
+      expect(partialIous[0].paidAmount, 500000);
+      expect(partialIous[0].remainingAmount, 500000);
+      expect(partialIous[0].paidProgress, 0.5);
+
+      expect(partialIous[1].isPartiallyPaid, isTrue);
+      expect(partialIous[1].paidAmount, 200000);
+      expect(partialIous[1].remainingAmount, 400000);
+      expect(partialIous[1].paidProgress, closeTo(1 / 3, 0.0001));
+
+      expect(partialIous[2].isPartiallyPaid, isFalse);
+      expect(partialIous[2].paidAmount, 400000);
+      expect(partialIous[2].remainingAmount, 0);
+      expect(partialIous[2].paidProgress, 1.0);
+
+      expect(calc.totalPabo(partialIous), 500000);
+      expect(calc.totalDibo(partialIous), 400000);
+      expect(calc.netPaboDibo(partialIous), 100000);
+      expect(calc.paidPabo(partialIous), 900000); // 5000 + 4000
+      expect(calc.paidDibo(partialIous), 200000);
+      expect(calc.openCount(partialIous), 2);
+      expect(calc.partialCount(partialIous), 2);
+      expect(calc.paidCount(partialIous), 1);
+
+      final summaries = calc.personSummaries(partialIous);
+      final rahim = summaries.firstWhere((s) => s.personName == 'Rahim');
+      expect(rahim.openPabo, 500000);
+      expect(rahim.net, 500000);
+    });
   });
 
   group('AccountCalculator UUID-first matching', () {

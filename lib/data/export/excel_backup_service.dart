@@ -20,6 +20,7 @@ class ExcelImportPreview {
     required this.settingsCount,
     required this.errors,
     this.iousCount = 0,
+    this.iouPaymentsCount = 0,
   });
 
   final int transactionsCount;
@@ -30,6 +31,7 @@ class ExcelImportPreview {
   final int categoriesCount;
   final int recurringCount;
   final int iousCount;
+  final int iouPaymentsCount;
   final int settingsCount;
   final List<String> errors;
 
@@ -44,6 +46,7 @@ class ExcelImportPreview {
       categoriesCount +
       recurringCount +
       iousCount +
+      iouPaymentsCount +
       settingsCount;
 }
 
@@ -73,6 +76,7 @@ class ExcelBackupService {
   static const String categoriesSheet = 'Categories';
   static const String recurringRulesSheet = 'RecurringRules';
   static const String iousSheet = 'Ious';
+  static const String iouPaymentsSheet = 'IouPayments';
   static const String settingsSheet = 'Settings';
   static const String metadataSheet = 'Metadata';
   static const int currentFormatVersion = 1;
@@ -90,6 +94,7 @@ class ExcelBackupService {
     final categories = await db.categoriesDao.allRows();
     final recurring = await db.recurringDao.allRows();
     final ious = await db.select(db.ious).get();
+    final iouPayments = await db.iousDao.allPaymentRows();
     final allSettings = await db.settingsDao.getAll();
 
     final excel = Excel.createExcel();
@@ -330,6 +335,29 @@ class ExcelBackupService {
       ]);
     }
 
+    // 8b. IouPayments
+    final iouPaySheet = excel[iouPaymentsSheet];
+    iouPaySheet.appendRow(<CellValue?>[
+      TextCellValue('id'),
+      TextCellValue('iouId'),
+      TextCellValue('amountPaisa'),
+      TextCellValue('paidDate'),
+      TextCellValue('notes'),
+      TextCellValue('updatedAt'),
+      TextCellValue('deleted'),
+    ]);
+    for (final p in iouPayments) {
+      iouPaySheet.appendRow(<CellValue?>[
+        TextCellValue(p.id),
+        TextCellValue(p.iouId),
+        IntCellValue(p.amount),
+        TextCellValue(p.paidDate.toUtc().toIso8601String()),
+        _optText(p.notes),
+        TextCellValue(p.updatedAt.toUtc().toIso8601String()),
+        BoolCellValue(p.deleted),
+      ]);
+    }
+
     // 9. Settings (synced keys only)
     final setSheet = excel[settingsSheet];
     setSheet.appendRow(<CellValue?>[
@@ -391,6 +419,7 @@ class ExcelBackupService {
       categoriesCount: parsed.categories.length,
       recurringCount: parsed.recurring.length,
       iousCount: parsed.ious.length,
+      iouPaymentsCount: parsed.iouPayments.length,
       settingsCount: parsed.settings.length,
       errors: List<String>.unmodifiable(parsed.errors),
     );
@@ -439,6 +468,9 @@ class ExcelBackupService {
       final localIous = (await db.select(db.ious).get())
           .map(_IouRow.fromDrift)
           .toList();
+      final localIouPayments = (await db.iousDao.allPaymentRows())
+          .map(_IouPaymentRow.fromDrift)
+          .toList();
       final localSettings = await db.settingsDao.getAll();
 
       conflicts = _merger.conflictCount(localTxns, parsed.transactions) +
@@ -448,7 +480,8 @@ class ExcelBackupService {
           _merger.conflictCount(localBudgets, parsed.budgets) +
           _merger.conflictCount(localCategories, parsed.categories) +
           _merger.conflictCount(localRecurring, parsed.recurring) +
-          _merger.conflictCount(localIous, parsed.ious);
+          _merger.conflictCount(localIous, parsed.ious) +
+          _merger.conflictCount(localIouPayments, parsed.iouPayments);
 
       final mergedTxns = _merger.merge(localTxns, parsed.transactions);
       final mergedAccounts = _merger.merge(localAccounts, parsed.accounts);
@@ -459,6 +492,8 @@ class ExcelBackupService {
           _merger.merge(localCategories, parsed.categories);
       final mergedRecurring = _merger.merge(localRecurring, parsed.recurring);
       final mergedIous = _merger.merge(localIous, parsed.ious);
+      final mergedIouPayments =
+          _merger.merge(localIouPayments, parsed.iouPayments);
 
       final txnsToApply = _diffToApply(localTxns, mergedTxns);
       final accountsToApply = _diffToApply(localAccounts, mergedAccounts);
@@ -469,6 +504,8 @@ class ExcelBackupService {
           _diffToApply(localCategories, mergedCategories);
       final recurringToApply = _diffToApply(localRecurring, mergedRecurring);
       final iousToApply = _diffToApply(localIous, mergedIous);
+      final iouPaymentsToApply =
+          _diffToApply(localIouPayments, mergedIouPayments);
 
       for (final t in txnsToApply) {
         await db.into(db.transactions).insertOnConflictUpdate(
@@ -616,6 +653,21 @@ class ExcelBackupService {
         await db.syncDao.enqueue(entity: 'iou', entityId: i.id);
       }
 
+      for (final p in iouPaymentsToApply) {
+        await db.into(db.iouPayments).insertOnConflictUpdate(
+              IouPaymentsCompanion.insert(
+                id: p.id,
+                updatedAt: p.updatedAt,
+                deleted: Value(p.deleted),
+                iouId: p.iouId,
+                amount: p.amount,
+                paidDate: p.paidDate,
+                notes: Value(p.notes),
+              ),
+            );
+        await db.syncDao.enqueue(entity: 'iouPayment', entityId: p.id);
+      }
+
       var settingsApplied = 0;
       for (final entry in parsed.settings.entries) {
         if (!SettingsDao.syncedSettingKeys.contains(entry.key)) {
@@ -635,6 +687,7 @@ class ExcelBackupService {
           categoriesToApply.length +
           recurringToApply.length +
           iousToApply.length +
+          iouPaymentsToApply.length +
           settingsApplied;
     });
 
@@ -671,6 +724,7 @@ class ExcelBackupService {
     final categories = _parseCategories(sheets[categoriesSheet], errors);
     final recurring = _parseRecurring(sheets[recurringRulesSheet], errors);
     final ious = _parseIous(sheets[iousSheet], errors);
+    final iouPayments = _parseIouPayments(sheets[iouPaymentsSheet], errors);
     final settings = _parseSettings(sheets[settingsSheet], errors);
     _validateMetadata(sheets[metadataSheet], errors);
 
@@ -683,6 +737,7 @@ class ExcelBackupService {
       categories: categories,
       recurring: recurring,
       ious: ious,
+      iouPayments: iouPayments,
       settings: settings,
       errors: errors,
     );
@@ -1377,6 +1432,52 @@ class ExcelBackupService {
     return result;
   }
 
+  List<_IouPaymentRow> _parseIouPayments(Sheet? sheet, List<String> errors) {
+    if (sheet == null || sheet.rows.isEmpty) return <_IouPaymentRow>[];
+    final headers = _headerMap(sheet.rows.first);
+    final result = <_IouPaymentRow>[];
+
+    for (var i = 1; i < sheet.rows.length; i++) {
+      final row = sheet.rows[i];
+      if (_isBlankRow(row)) continue;
+      final rowNum = i + 1;
+      try {
+        final id = _reqString(row, headers, 'id', iouPaymentsSheet, rowNum);
+        final iouId =
+            _reqString(row, headers, 'iouId', iouPaymentsSheet, rowNum);
+        final amount =
+            _reqInt(row, headers, 'amountPaisa', iouPaymentsSheet, rowNum);
+        if (amount <= 0) {
+          throw _RowParseException(
+            '$iouPaymentsSheet row $rowNum: amount must be greater than zero',
+          );
+        }
+        final paidDate =
+            _reqDate(row, headers, 'paidDate', iouPaymentsSheet, rowNum);
+        final notes = _optString(row, headers, 'notes');
+        final updatedAt =
+            _reqDate(row, headers, 'updatedAt', iouPaymentsSheet, rowNum);
+        final deleted =
+            _optBool(row, headers, 'deleted', iouPaymentsSheet, rowNum);
+
+        result.add(
+          _IouPaymentRow(
+            id: id,
+            updatedAt: updatedAt,
+            deleted: deleted,
+            iouId: iouId,
+            amount: amount,
+            paidDate: paidDate,
+            notes: notes,
+          ),
+        );
+      } on _RowParseException catch (e) {
+        errors.add(e.message);
+      }
+    }
+    return result;
+  }
+
   Map<String, String> _parseSettings(Sheet? sheet, List<String> errors) {
     if (sheet == null || sheet.rows.isEmpty) return <String, String>{};
     final headers = _headerMap(sheet.rows.first);
@@ -1680,6 +1781,7 @@ class _ParsedWorkbook {
     this.categories = const <_CategoryRow>[],
     this.recurring = const <_RecurringRow>[],
     this.ious = const <_IouRow>[],
+    this.iouPayments = const <_IouPaymentRow>[],
     this.settings = const <String, String>{},
     this.errors = const <String>[],
   });
@@ -1692,6 +1794,7 @@ class _ParsedWorkbook {
   final List<_CategoryRow> categories;
   final List<_RecurringRow> recurring;
   final List<_IouRow> ious;
+  final List<_IouPaymentRow> iouPayments;
   final Map<String, String> settings;
   final List<String> errors;
 }
@@ -1987,5 +2090,32 @@ class _IouRow extends VersionedRow {
   final DateTime? dueDate;
   final bool isPaid;
   final DateTime? paidDate;
+  final String? notes;
+}
+
+class _IouPaymentRow extends VersionedRow {
+  const _IouPaymentRow({
+    required String id,
+    required DateTime updatedAt,
+    required bool deleted,
+    required this.iouId,
+    required this.amount,
+    required this.paidDate,
+    required this.notes,
+  }) : super(id, updatedAt, deleted);
+
+  factory _IouPaymentRow.fromDrift(IouPayment p) => _IouPaymentRow(
+        id: p.id,
+        updatedAt: p.updatedAt.toUtc(),
+        deleted: p.deleted,
+        iouId: p.iouId,
+        amount: p.amount,
+        paidDate: p.paidDate.toUtc(),
+        notes: p.notes,
+      );
+
+  final String iouId;
+  final int amount;
+  final DateTime paidDate;
   final String? notes;
 }

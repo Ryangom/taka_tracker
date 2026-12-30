@@ -11,7 +11,10 @@ import '../../../domain/calculators/money_format.dart';
 import '../../../domain/entities/entities.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../providers.dart';
+import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/form_help.dart';
+import '../../widgets/money_text.dart';
+import 'iou_payment_sheet.dart';
 
 /// Add / edit / delete an informal Pabo (owed to me) or Dibo (I owe) entry.
 class IouFormSheet extends ConsumerStatefulWidget {
@@ -338,8 +341,13 @@ class _IouFormSheetState extends ConsumerState<IouFormSheet> {
                             'Tap the quick + chips to add to the amount.',
                       ),
                       validator: (value) {
-                        if (AmountParser.tryParsePaisa(value ?? '') == null) {
+                        final parsed = AmountParser.tryParsePaisa(value ?? '');
+                        if (parsed == null) {
                           return 'Enter a valid amount greater than 0.';
+                        }
+                        final paid = widget.editing?.recordedPaidAmount ?? 0;
+                        if (paid > 0 && parsed < paid) {
+                          return 'Amount cannot be less than already paid (${MoneyFormat.taka(paid)}).';
                         }
                         return null;
                       },
@@ -409,45 +417,121 @@ class _IouFormSheetState extends ConsumerState<IouFormSheet> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Marked as Paid'),
-                      subtitle: Text(
-                        _isPaid
-                            ? 'Settled — excluded from open totals'
-                            : 'Still open in Pabo / Dibo totals',
-                      ),
-                      activeThumbColor: AppColors.green,
-                      value: _isPaid,
-                      onChanged: (value) {
-                        final now = DateTime.now();
-                        setState(() {
-                          _isPaid = value;
-                          if (value && _paidDate == null) {
-                            _paidDate =
-                                DateTime.utc(now.year, now.month, now.day);
-                          }
-                        });
-                      },
-                    ),
-                    if (_isPaid) ...[
-                      const SizedBox(height: 4),
-                      FormFieldCaption(
-                        label: l10n?.iouFormPaidLabel ?? 'Paid date',
-                        helper: l10n?.iouFormPaidHelper ??
-                            'When this entry was settled.',
-                        child: OutlinedButton.icon(
-                          onPressed: _pickPaidDate,
-                          icon: const Icon(
-                            Icons.event_available_rounded,
-                            size: 18,
-                            color: AppColors.green,
-                          ),
-                          label: Text(
-                            'Paid Date: ${_formatDate(effectivePaidDate)}',
+                    if (widget.editing != null &&
+                        widget.editing!.payments.isNotEmpty) ...[
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surfaceContainerHighest
+                              .withValues(alpha: 0.45),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: theme.colorScheme.outlineVariant
+                                .withValues(alpha: 0.6),
                           ),
                         ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    '${widget.editing!.payments.length} payment${widget.editing!.payments.length == 1 ? '' : 's'} recorded',
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                MoneyText(
+                                  paisa: widget.editing!.paidAmount,
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    color: AppColors.green,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                Text(
+                                  '${l10n?.iouRemaining ?? 'Remaining'}: ',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                MoneyText(
+                                  paisa: widget.editing!.remainingAmount,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            OutlinedButton.icon(
+                              onPressed: () {
+                                final editing = widget.editing!;
+                                final nav = Navigator.of(context);
+                                nav.pop();
+                                showAppBottomSheet<void>(
+                                  context: nav.context,
+                                  builder: (_) => IouPaymentSheet(
+                                    iouId: editing.id,
+                                    initialIou: editing,
+                                  ),
+                                );
+                              },
+                              icon: const Icon(Icons.history_rounded, size: 18),
+                              label: Text(
+                                l10n?.iouManagePayments ?? 'Manage Payments',
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
+                    ] else ...[
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Marked as Paid'),
+                        subtitle: Text(
+                          _isPaid
+                              ? 'Settled — excluded from open totals'
+                              : 'Still open in Pabo / Dibo totals',
+                        ),
+                        activeThumbColor: AppColors.green,
+                        value: _isPaid,
+                        onChanged: (value) {
+                          final now = DateTime.now();
+                          setState(() {
+                            _isPaid = value;
+                            if (value && _paidDate == null) {
+                              _paidDate =
+                                  DateTime.utc(now.year, now.month, now.day);
+                            }
+                          });
+                        },
+                      ),
+                      if (_isPaid) ...[
+                        const SizedBox(height: 4),
+                        FormFieldCaption(
+                          label: l10n?.iouFormPaidLabel ?? 'Paid date',
+                          helper: l10n?.iouFormPaidHelper ??
+                              'When this entry was settled.',
+                          child: OutlinedButton.icon(
+                            onPressed: _pickPaidDate,
+                            icon: const Icon(
+                              Icons.event_available_rounded,
+                              size: 18,
+                              color: AppColors.green,
+                            ),
+                            label: Text(
+                              'Paid Date: ${_formatDate(effectivePaidDate)}',
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                     const SizedBox(height: 12),
                     TextFormField(

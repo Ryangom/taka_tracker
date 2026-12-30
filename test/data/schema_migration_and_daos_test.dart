@@ -12,11 +12,11 @@ void main() {
 
   tearDown(() async => db.close());
 
-  test('schema version is 5', () {
-    expect(db.schemaVersion, 5);
+  test('schema version is 6', () {
+    expect(db.schemaVersion, 6);
   });
 
-  test('upgrades v4 database to v5 by creating sms_messages table', () async {
+  test('upgrades v4 database to v6 by creating sms_messages and iou_payments tables', () async {
     final upgraded = AppDatabase.forTesting(
       NativeDatabase.memory(
         setup: (rawDb) {
@@ -26,9 +26,25 @@ void main() {
     );
     addTearDown(upgraded.close);
 
-    // Accessing sms_messages triggers onUpgrade(4 -> 5).
+    // Accessing tables triggers onUpgrade(4 -> 6).
     final rows = await upgraded.select(upgraded.smsMessages).get();
     expect(rows, isEmpty);
+    final payments = await upgraded.select(upgraded.iouPayments).get();
+    expect(payments, isEmpty);
+  });
+
+  test('upgrades v5 database to v6 by creating iou_payments table', () async {
+    final upgraded = AppDatabase.forTesting(
+      NativeDatabase.memory(
+        setup: (rawDb) {
+          rawDb.execute('PRAGMA user_version = 5;');
+        },
+      ),
+    );
+    addTearDown(upgraded.close);
+
+    final payments = await upgraded.select(upgraded.iouPayments).get();
+    expect(payments, isEmpty);
   });
 
   test('IousDao upsert, markPaid, markUnpaid, and softDelete', () async {
@@ -56,6 +72,68 @@ void main() {
 
     await db.iousDao.softDelete(id);
     expect(await db.iousDao.activeIous(), isEmpty);
+  });
+
+  test('IousDao partial payments auto-settle, reopen on delete, settle remaining, and cascade softDelete', () async {
+    final id = await db.iousDao.upsert(
+      direction: 'dibo',
+      personName: 'Sajib',
+      amount: 1000000, // ৳10,000
+      givenDate: DateTime.utc(2026, 12, 1),
+    );
+
+    // 1st partial payment: ৳2,000
+    final p1 = await db.iousDao.addPayment(
+      iouId: id,
+      amount: 200000,
+      paidDate: DateTime.utc(2026, 12, 5),
+      notes: '1st installment',
+    );
+    var row = (await db.iousDao.activeIous()).single;
+    expect(row.isPaid, isFalse);
+    var payments = await db.iousDao.paymentsForIou(id);
+    expect(payments.length, 1);
+    expect(payments.first.amount, 200000);
+
+    // 2nd partial payment: ৳8,000 -> auto-settles parent IOU
+    final p2 = await db.iousDao.addPayment(
+      iouId: id,
+      amount: 800000,
+      paidDate: DateTime.utc(2026, 12, 10),
+    );
+    row = (await db.iousDao.activeIous()).single;
+    expect(row.isPaid, isTrue);
+    expect(row.paidDate?.toUtc(), DateTime.utc(2026, 12, 10));
+
+    // Delete 2nd payment -> reopens parent IOU
+    await db.iousDao.deletePayment(p2);
+    row = (await db.iousDao.activeIous()).single;
+    expect(row.isPaid, isFalse);
+    expect(row.paidDate, isNull);
+    payments = await db.iousDao.paymentsForIou(id);
+    expect(payments.map((p) => p.id), [p1]);
+
+    // markPaid when partial payment exists -> records final settlement payment for ৳8,000
+    final settleDate = DateTime.utc(2026, 12, 15);
+    await db.iousDao.markPaid(id, paidDate: settleDate);
+    row = (await db.iousDao.activeIous()).single;
+    expect(row.isPaid, isTrue);
+    expect(row.paidDate?.toUtc(), settleDate);
+    payments = await db.iousDao.paymentsForIou(id);
+    expect(payments.length, 2);
+    expect(payments.fold<int>(0, (s, p) => s + p.amount), 1000000);
+    expect(
+      payments.any((p) => p.amount == 800000 && p.notes == 'Final settlement'),
+      isTrue,
+    );
+
+    // softDelete cascades to active payments
+    await db.iousDao.softDelete(id);
+    expect(await db.iousDao.activeIous(), isEmpty);
+    expect(await db.iousDao.paymentsForIou(id), isEmpty);
+    // Tombstones remain in allPaymentRows for sync
+    final all = await db.iousDao.allPaymentRows();
+    expect(all.every((p) => p.deleted), isTrue);
   });
 
   test('RecurringDao.processAutoLogDueRules logs due autoLog rules once',

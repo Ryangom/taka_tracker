@@ -179,6 +179,7 @@ void main() {
           'Categories',
           'RecurringRules',
           'Ious',
+          'IouPayments',
           'Settings',
           'Metadata',
         }),
@@ -768,6 +769,62 @@ void main() {
       final result = await service.importWorkbook(db2, corrupt);
       expect(result.errors, isNotEmpty);
       expect(result.rowsApplied, 0);
+    },
+  );
+
+  test(
+    'round-trip export/import preserves IOU partial payments with exact paisa values and dates',
+    () async {
+      final t1 = DateTime.utc(2026, 12, 1, 10, 0, 0);
+      final t2 = DateTime.utc(2026, 12, 5, 11, 0, 0);
+      final t3 = DateTime.utc(2026, 12, 10, 12, 0, 0);
+
+      await db1.iousDao.upsert(
+        id: 'iou-partial-1',
+        direction: 'pabo',
+        personName: 'Rahim',
+        amount: 1000000, // ৳10,000
+        givenDate: t1,
+        notes: 'Loan',
+        updatedAt: t1,
+      );
+      await db1.iousDao.addPayment(
+        id: 'pay-partial-1',
+        iouId: 'iou-partial-1',
+        amount: 200000, // ৳2,000
+        paidDate: t2,
+        notes: '1st bKash',
+        updatedAt: t2,
+      );
+      await db1.iousDao.addPayment(
+        id: 'pay-partial-2',
+        iouId: 'iou-partial-1',
+        amount: 350050, // ৳3,500.50
+        paidDate: t3,
+        notes: '2nd cash',
+        updatedAt: t3,
+      );
+
+      final bytes = await service.exportWorkbookBytes(db1);
+      final preview = service.parseWorkbook(bytes);
+      expect(preview.hasErrors, isFalse);
+      expect(preview.iousCount, 1);
+      expect(preview.iouPaymentsCount, 2);
+
+      final importResult = await service.importWorkbook(db2, bytes);
+      expect(importResult.errors, isEmpty);
+
+      final importedPayments =
+          await db2.iousDao.paymentsForIou('iou-partial-1');
+      expect(importedPayments, hasLength(2));
+      expect(importedPayments[0].id, 'pay-partial-2');
+      expect(importedPayments[0].amount, 350050);
+      expect(importedPayments[0].paidDate.toUtc(), t3);
+      expect(importedPayments[0].notes, '2nd cash');
+      expect(importedPayments[1].id, 'pay-partial-1');
+      expect(importedPayments[1].amount, 200000);
+      expect(importedPayments[1].paidDate.toUtc(), t2);
+      expect(importedPayments[1].notes, '1st bKash');
     },
   );
 }

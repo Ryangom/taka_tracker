@@ -266,6 +266,22 @@ enum IouDirection {
   }
 }
 
+class IouPaymentView {
+  const IouPaymentView({
+    required this.id,
+    required this.iouId,
+    required this.amount,
+    required this.paidDate,
+    this.notes,
+  });
+
+  final String id;
+  final String iouId;
+  final int amount; // paisa, always > 0
+  final DateTime paidDate;
+  final String? notes;
+}
+
 class IouView {
   const IouView({
     required this.id,
@@ -277,6 +293,7 @@ class IouView {
     this.isPaid = false,
     this.paidDate,
     this.notes,
+    this.payments = const <IouPaymentView>[],
   });
 
   final String id;
@@ -288,9 +305,27 @@ class IouView {
   final bool isPaid;
   final DateTime? paidDate;
   final String? notes;
+  final List<IouPaymentView> payments;
 
   bool get isPabo => direction == IouDirection.pabo;
   bool get isDibo => direction == IouDirection.dibo;
+
+  int get recordedPaidAmount => payments.fold(0, (sum, p) => sum + p.amount);
+
+  int get paidAmount => isPaid
+      ? (recordedPaidAmount > amount ? recordedPaidAmount : amount)
+      : (recordedPaidAmount > amount ? amount : recordedPaidAmount);
+
+  int get remainingAmount => isPaid
+      ? 0
+      : (amount - recordedPaidAmount > 0 ? amount - recordedPaidAmount : 0);
+
+  bool get isPartiallyPaid =>
+      !isPaid && recordedPaidAmount > 0 && remainingAmount > 0;
+
+  double get paidProgress => amount <= 0
+      ? (isPaid ? 1.0 : 0.0)
+      : (paidAmount / amount).clamp(0.0, 1.0);
 }
 
 class LoanView {

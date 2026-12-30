@@ -15,10 +15,11 @@ import '../../widgets/money_text.dart';
 import '../../widgets/responsive_layout.dart';
 import '../../widgets/state_views.dart';
 import 'iou_form_sheet.dart';
+import 'iou_payment_sheet.dart';
 
 enum _DirectionFilter { all, pabo, dibo }
 
-enum _StatusFilter { all, unpaid, paid }
+enum _StatusFilter { all, unpaid, partial, paid }
 
 /// Pabo / Dibo ledger screen: tracks who owes you (Pabo) and whom you owe
 /// (Dibo), with given/taken dates, due dates, 1-tap Mark Paid + paid dates,
@@ -122,6 +123,9 @@ class _IousTabBodyState extends ConsumerState<IousTabBody> {
         return false;
       }
       if (_statusFilter == _StatusFilter.unpaid && item.isPaid) {
+        return false;
+      }
+      if (_statusFilter == _StatusFilter.partial && !item.isPartiallyPaid) {
         return false;
       }
       if (_statusFilter == _StatusFilter.paid && !item.isPaid) {
@@ -508,6 +512,12 @@ class _FilterStrip extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 ChoiceChip(
+                  label: Text(l10n?.iouPartial ?? 'Partial'),
+                  selected: statusFilter == _StatusFilter.partial,
+                  onSelected: (_) => onStatusChanged(_StatusFilter.partial),
+                ),
+                const SizedBox(width: 8),
+                ChoiceChip(
                   label: Text(l10n?.iouPaid ?? 'Paid'),
                   selected: statusFilter == _StatusFilter.paid,
                   onSelected: (_) => onStatusChanged(_StatusFilter.paid),
@@ -566,7 +576,44 @@ class _IouCard extends ConsumerWidget {
     );
   }
 
+  Future<void> _openPaymentSheet(BuildContext context) {
+    return showAppBottomSheet<void>(
+      context: context,
+      builder: (_) => IouPaymentSheet(iouId: iou.id, initialIou: iou),
+    );
+  }
+
   Future<void> _markUnpaid(BuildContext context, WidgetRef ref) async {
+    if (iou.payments.isNotEmpty) {
+      final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(
+            l10n?.iouReopenWithPaymentsTitle ?? 'Mark as unpaid?',
+          ),
+          content: Text(
+            l10n?.iouReopenWithPaymentsBody ??
+                'This entry has recorded payments. Marking unpaid will clear all recorded payments. To remove only one payment, open Payment History instead.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(l10n?.actionCancel ?? 'Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(ctx).colorScheme.error,
+                foregroundColor: Theme.of(ctx).colorScheme.onError,
+              ),
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(l10n?.iouMarkUnpaid ?? 'Mark Unpaid'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !context.mounted) return;
+    }
     await ref.read(databaseProvider).iousDao.markUnpaid(iou.id);
     unawaited(ref.read(syncControllerProvider.notifier).syncNow());
     if (!context.mounted) return;
@@ -642,32 +689,65 @@ class _IouCard extends ConsumerWidget {
                                 color: AppColors.green,
                                 icon: Icons.check_circle_outline_rounded,
                               )
-                            else if (overdue)
-                              _PillBadge(
-                                label: l10n?.statusOverdue ?? 'Overdue',
-                                color: AppColors.red,
-                                icon: Icons.error_outline_rounded,
-                              ),
+                            else ...[
+                              if (iou.isPartiallyPaid)
+                                _PillBadge(
+                                  label: l10n?.iouPartial ?? 'Partial',
+                                  color: AppColors.amber,
+                                  icon: Icons.timelapse_rounded,
+                                ),
+                              if (overdue)
+                                _PillBadge(
+                                  label: l10n?.statusOverdue ?? 'Overdue',
+                                  color: AppColors.red,
+                                  icon: Icons.error_outline_rounded,
+                                ),
+                            ],
                           ],
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(width: 8),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: MoneyText(
-                      paisa: iou.amount,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 16,
-                        color: iou.isPaid
-                            ? theme.colorScheme.onSurfaceVariant
-                            : accent,
-                        decoration:
-                            iou.isPaid ? TextDecoration.lineThrough : null,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: MoneyText(
+                          paisa: iou.isPartiallyPaid
+                              ? iou.remainingAmount
+                              : iou.amount,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16,
+                            color: iou.isPaid
+                                ? theme.colorScheme.onSurfaceVariant
+                                : accent,
+                            decoration:
+                                iou.isPaid ? TextDecoration.lineThrough : null,
+                          ),
+                        ),
                       ),
-                    ),
+                      if (iou.isPartiallyPaid)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'of ',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            MoneyText(
+                              paisa: iou.amount,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
                   ),
                 ],
               ),
@@ -729,6 +809,176 @@ class _IouCard extends ConsumerWidget {
                   ),
                 ),
               ],
+              if (iou.isPartiallyPaid) ...[
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: iou.paidProgress,
+                    minHeight: 6,
+                    color: accent,
+                    backgroundColor: accent.withValues(alpha: 0.14),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${l10n?.iouPaidSoFar ?? 'Paid'} ',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            MoneyText(
+                              paisa: iou.paidAmount,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: AppColors.green,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${l10n?.iouRemaining ?? 'Remaining'} ',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            MoneyText(
+                              paisa: iou.remainingAmount,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: accent,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              if (iou.payments.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                InkWell(
+                  onTap: () => _openPaymentSheet(context),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surfaceContainerHighest
+                          .withValues(alpha: 0.45),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: theme.colorScheme.outlineVariant
+                            .withValues(alpha: 0.5),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.history_rounded,
+                              size: 14,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 5),
+                            Expanded(
+                              child: Text(
+                                '${l10n?.iouPaymentHistory ?? 'Payment History'} (${iou.payments.length})',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              'Manage',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: accent,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 5),
+                        for (final p in iou.payments.take(3))
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Row(
+                              children: [
+                                Text(
+                                  _formatDate(p.paidDate),
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                if (p.notes != null &&
+                                    p.notes!.trim().isNotEmpty) ...[
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      p.notes!.trim(),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style:
+                                          theme.textTheme.labelSmall?.copyWith(
+                                        color:
+                                            theme.colorScheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ),
+                                ] else
+                                  const Spacer(),
+                                const SizedBox(width: 6),
+                                MoneyText(
+                                  paisa: p.amount,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: AppColors.green,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        if (iou.payments.length > 3)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 3),
+                            child: Text(
+                              '+${iou.payments.length - 3} more',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 10),
               if (iou.isPaid)
                 Row(
@@ -755,12 +1005,37 @@ class _IouCard extends ConsumerWidget {
                   ],
                 )
               else
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: FilledButton.tonalIcon(
-                    onPressed: () => _confirmMarkPaid(context, ref),
-                    icon: const Icon(Icons.check_rounded, size: 18),
-                    label: Text(l10n?.iouMarkPaid ?? 'Mark Paid'),
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      if (iou.isPartiallyPaid) ...[
+                        FilledButton.tonalIcon(
+                          onPressed: () => _openPaymentSheet(context),
+                          icon: const Icon(Icons.payments_outlined, size: 18),
+                          label: Text(l10n?.iouAddPayment ?? 'Add Payment'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => _confirmMarkPaid(context, ref),
+                          icon: const Icon(Icons.check_rounded, size: 18),
+                          label: Text(l10n?.iouMarkPaid ?? 'Mark Paid'),
+                        ),
+                      ] else ...[
+                        OutlinedButton.icon(
+                          onPressed: () => _openPaymentSheet(context),
+                          icon: const Icon(Icons.payments_outlined, size: 18),
+                          label: Text(l10n?.iouAddPayment ?? 'Add Payment'),
+                        ),
+                        FilledButton.tonalIcon(
+                          onPressed: () => _confirmMarkPaid(context, ref),
+                          icon: const Icon(Icons.check_rounded, size: 18),
+                          label: Text(l10n?.iouMarkPaid ?? 'Mark Paid'),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
             ],
@@ -872,12 +1147,33 @@ class _MarkPaidDialogState extends State<_MarkPaidDialog> {
           ),
           const SizedBox(height: 4),
           MoneyText(
-            paisa: widget.iou.amount,
+            paisa: widget.iou.remainingAmount,
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w800,
               color: widget.iou.isPabo ? AppColors.green : AppColors.red,
             ),
           ),
+          if (widget.iou.isPartiallyPaid) ...[
+            const SizedBox(height: 2),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Remaining of ',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                MoneyText(
+                  paisa: widget.iou.amount,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 14),
           OutlinedButton.icon(
             onPressed: _pickDate,

@@ -496,22 +496,32 @@ TodoTaskView _todoView(TodoTask t) => TodoTaskView(
       sortOrder: t.sortOrder,
     );
 
-/// Streams all active (non-deleted) Pabo / Dibo (IOU) entries.
+/// Streams all active (non-deleted) Pabo / Dibo (IOU) entries with payments.
 final iouViewsProvider = StreamProvider<List<IouView>>((ref) async* {
   final db = ref.watch(databaseProvider);
-  await for (final list in db.iousDao.watchActive()) {
+  await for (final list in db.iousDao.watchActiveWithPayments()) {
     yield list
         .map(
-          (i) => IouView(
-            id: i.id,
-            direction: IouDirection.fromName(i.direction),
-            personName: i.personName,
-            amount: i.amount,
-            givenDate: i.givenDate,
-            dueDate: i.dueDate,
-            isPaid: i.isPaid,
-            paidDate: i.paidDate,
-            notes: i.notes,
+          (entry) => IouView(
+            id: entry.iou.id,
+            direction: IouDirection.fromName(entry.iou.direction),
+            personName: entry.iou.personName,
+            amount: entry.iou.amount,
+            givenDate: entry.iou.givenDate,
+            dueDate: entry.iou.dueDate,
+            isPaid: entry.iou.isPaid,
+            paidDate: entry.iou.paidDate,
+            notes: entry.iou.notes,
+            payments: [
+              for (final p in entry.payments)
+                IouPaymentView(
+                  id: p.id,
+                  iouId: p.iouId,
+                  amount: p.amount,
+                  paidDate: p.paidDate,
+                  notes: p.notes,
+                ),
+            ],
           ),
         )
         .toList();
@@ -526,6 +536,7 @@ class IouSummary {
     required this.net,
     required this.openCount,
     required this.paidCount,
+    this.partialCount = 0,
   });
 
   final int totalPabo;
@@ -533,6 +544,7 @@ class IouSummary {
   final int net;
   final int openCount;
   final int paidCount;
+  final int partialCount;
 }
 
 final iouSummaryProvider = Provider<AsyncValue<IouSummary>>((ref) {
@@ -545,6 +557,7 @@ final iouSummaryProvider = Provider<AsyncValue<IouSummary>>((ref) {
       net: calc.netPaboDibo(list),
       openCount: calc.openCount(list),
       paidCount: calc.paidCount(list),
+      partialCount: calc.partialCount(list),
     ),
   );
 });

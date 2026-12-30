@@ -24,38 +24,41 @@ class PersonIouSummary {
 class IouCalculator {
   const IouCalculator();
 
-  /// Total unpaid amount owed TO the user ("Pabo").
+  /// Total unpaid remaining amount owed TO the user ("Pabo").
   int totalPabo(Iterable<IouView> ious) {
     return ious
         .where((i) => !i.isPaid && i.direction == IouDirection.pabo)
-        .fold(0, (sum, i) => sum + i.amount);
+        .fold(0, (sum, i) => sum + i.remainingAmount);
   }
 
-  /// Total unpaid amount the user owes ("Dibo").
+  /// Total unpaid remaining amount the user owes ("Dibo").
   int totalDibo(Iterable<IouView> ious) {
     return ious
         .where((i) => !i.isPaid && i.direction == IouDirection.dibo)
-        .fold(0, (sum, i) => sum + i.amount);
+        .fold(0, (sum, i) => sum + i.remainingAmount);
   }
 
   /// Net unpaid Pabo − Dibo. Positive means others owe the user more.
   int netPaboDibo(Iterable<IouView> ious) => totalPabo(ious) - totalDibo(ious);
 
-  /// Total already-settled Pabo amount.
+  /// Total already-paid Pabo amount (including partial payments).
   int paidPabo(Iterable<IouView> ious) {
     return ious
-        .where((i) => i.isPaid && i.direction == IouDirection.pabo)
-        .fold(0, (sum, i) => sum + i.amount);
+        .where((i) => i.direction == IouDirection.pabo)
+        .fold(0, (sum, i) => sum + i.paidAmount);
   }
 
-  /// Total already-settled Dibo amount.
+  /// Total already-paid Dibo amount (including partial payments).
   int paidDibo(Iterable<IouView> ious) {
     return ious
-        .where((i) => i.isPaid && i.direction == IouDirection.dibo)
-        .fold(0, (sum, i) => sum + i.amount);
+        .where((i) => i.direction == IouDirection.dibo)
+        .fold(0, (sum, i) => sum + i.paidAmount);
   }
 
   int openCount(Iterable<IouView> ious) => ious.where((i) => !i.isPaid).length;
+
+  int partialCount(Iterable<IouView> ious) =>
+      ious.where((i) => i.isPartiallyPaid).length;
 
   int paidCount(Iterable<IouView> ious) => ious.where((i) => i.isPaid).length;
 
